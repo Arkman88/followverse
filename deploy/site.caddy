@@ -1,0 +1,13 @@
+
+followverse.ru {
+	encode gzip
+	handle /api/* {
+		reverse_proxy 127.0.0.1:18644 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+	handle {
+		root * /srv/social-earth/current
+		file_server
+	}
+}

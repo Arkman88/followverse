@@ -1,0 +1,23 @@
+[Unit]
+Description=Followverse shared world
+After=network.target
+
+[Service]
+User=social-earth
+Group=social-earth
+WorkingDirectory=/opt/social-earth/current
+ExecStart=/usr/bin/node server/main.js
+StateDirectory=social-earth
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=256M
+CPUQuota=20%
+
+[Install]
+WantedBy=multi-user.target

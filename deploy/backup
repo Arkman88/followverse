@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+umask 077
+cd /var/backups/social-earth
+file="world-$(date -u +%Y%m%d-%H%M%S).json"
+cp /var/lib/social-earth/world.json "$file.tmp"
+mv "$file.tmp" "$file"
+find . -maxdepth 1 -type f -name 'world-????????-??????.json' -mtime +14 -delete

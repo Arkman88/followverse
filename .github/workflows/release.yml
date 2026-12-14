@@ -1,0 +1,61 @@
+name: Followverse
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: VITE_SHARED=1 npm run build
+      - name: Package runtime
+        run: |
+          tar -czf "$RUNNER_TEMP/release.tar.gz" server src public/cities.json package.json dist node_modules/three
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: release
+          path: ${{ runner.temp }}/release.tar.gz
+          retention-days: 2
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: followverse-production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Deploy current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.FOLLOWVERSE_DEPLOY_KEY }}
+          KNOWN_HOST: ${{ secrets.FOLLOWVERSE_KNOWN_HOST }}
+        run: |
+          set -eu
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" ]; then
+            umask 077
+            printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/key"
+            printf '%s\n' "$KNOWN_HOST" > "$RUNNER_TEMP/hosts"
+            ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$RUNNER_TEMP/hosts" -i "$RUNNER_TEMP/key" \
+              "followverse-deploy@${KNOWN_HOST%% *}" "$GITHUB_SHA" < release.tar.gz
+          else
+            echo "Skipped superseded commit"
+          fi

@@ -24,7 +24,7 @@ const arrive = person => {
   if (period === null && destination === sites[2]) {
     person.deliveries++
   }
-  if (period === null && resting && region) {
+  if (period === null && resting && region && region.remote !== true) {
     if (person.carrying || canBuild(region.residents, region.growth) === false) {
       contribute(region)
     }

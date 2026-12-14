@@ -1,0 +1,62 @@
+import { createServer } from 'node:http'
+
+import { world } from './world.js'
+
+const { STATE_DIRECTORY, PORT = '18644' } = process.env
+const { join, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
+const arrivals = new Set()
+const server = createServer(async (request, response) => {
+  const { method, headers, url } = request
+  const [path, query] = url.split('?')
+  const offset = Number(new URLSearchParams(query).get('offset'))
+  const address = headers['x-real-ip'] ?? request.socket.remoteAddress
+  const send = (status, body) => {
+    response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    response.end(JSON.stringify(body))
+  }
+
+  if (path === '/api/world' && Number.isSafeInteger(offset) && offset >= 0) {
+    if (method === 'GET') {
+      send(200, snapshot(offset))
+    } else if (method === 'POST' && headers.origin === 'https://followverse.ru' &&
+        headers['content-type'] === 'application/json' && Number(headers['content-length']) <= 512) {
+      const chunks = []
+      let entry
+
+      try {
+        for await (const chunk of request) {
+          chunks.push(chunk)
+        }
+        entry = JSON.parse(Buffer.concat(chunks).toString())
+      } catch {
+        send(400, { error: 'Неверный формат' })
+        return
+      }
+      if (arrivals.has(address)) {
+        send(429, { error: 'Повторите через минуту' })
+      } else {
+        const error = join(entry ?? {})
+
+        if (error) {
+          send(409, { error })
+        } else {
+          arrivals.add(address)
+          send(201, snapshot(offset))
+        }
+      }
+    } else {
+      send(403, { error: 'Запрос отклонён' })
+    }
+  } else {
+    send(404, { error: 'Нет такого маршрута' })
+  }
+})
+
+setInterval(tick, 1000)
+setInterval(save, 15000)
+setInterval(() => arrivals.clear(), 60000)
+process.on('SIGTERM', () => {
+  save()
+  process.exit(0)
+})
+server.listen(Number(PORT), '127.0.0.1')

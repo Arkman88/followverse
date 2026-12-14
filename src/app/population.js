@@ -1,37 +1,13 @@
-import { placement } from '../geography/placement.js'
-import { development } from '../valley/development.js'
-import { huts } from '../valley/layout.js'
-import { addResident } from '../valley/life.js'
-import { initialCount, regions } from '../world/regions.js'
+import { regions } from '../world/regions.js'
+import { createPopulation } from './createPopulation.js'
+import { shared, snapshot } from './sharedWorld.js'
 
 const progressKey = 'newearth.development.v1'
-const savedGrowth = JSON.parse(localStorage.getItem(progressKey) ?? '{}')
-const saved = JSON.parse(localStorage.getItem('newearth.people') ?? 'null')
-const legacy = JSON.parse(localStorage.getItem('newearth.v1') ?? '[]')
+const savedGrowth = snapshot?.growth ?? JSON.parse(localStorage.getItem(progressKey) ?? '{}')
+const saved = snapshot?.records ?? JSON.parse(localStorage.getItem('newearth.people') ?? 'null')
+const legacy = shared ? [] : JSON.parse(localStorage.getItem('newearth.v1') ?? '[]')
 const records = (saved ?? legacy).map(entry => typeof entry === 'string' ? { name: entry } : entry)
-const occupied = new Set(records.map(({ name }) => name.toLowerCase()))
-const examples = ['mira', 'alex', 'luna', 'ivan']
-export const people = []
-
-const place = ({ name, city }) => {
-  const region = people.length < 100 && city === undefined ? regions[people.length % initialCount] : placement(regions, city)
-  const person = addResident(people, name, region.water)
-
-  if (regions.includes(region) === false) {
-    regions.push(region)
-  }
-  if (region.residents.length === 0) {
-    region.key = region.axis.toArray().join(',')
-    region.growth = development(region.water, savedGrowth[region.key])
-  }
-  if (region.water) {
-    person.home = huts[Math.floor(region.residents.length / 4) % huts.length]
-  }
-  person.region = region
-  person.city = city
-  region.residents.push(person)
-  return person
-}
+export const { people, place } = createPopulation(records, savedGrowth)
 
 export const settle = (name, city) => {
   const record = { name, city }
@@ -41,19 +17,8 @@ export const settle = (name, city) => {
   return place(record)
 }
 
-for (let i = 0; records.length < 100; i++) {
-  const name = examples[i] ?? 'terra_' + (i + 1)
-
-  if (occupied.has(name) === false) {
-    records.push({ name })
-  }
-}
-for (const record of records) {
-  place(record)
-}
-
 export const saveDevelopment = () => {
-  const changed = regions.filter(({ growth }) => growth.dirty)
+  const changed = shared ? [] : regions.filter(({ growth }) => growth.dirty)
 
   if (changed.length > 0) {
     for (const { key, growth: { level, progress, experience } } of changed) {

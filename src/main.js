@@ -2,7 +2,8 @@ import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3
 
 import { cityPicker } from './app/cityPicker.js'
 import { pickTarget } from './app/pickTarget.js'
-import { people, saveDevelopment, settle } from './app/population.js'
+import { people, place, saveDevelopment, settle } from './app/population.js'
+import { requestWorld, shared, snapshot } from './app/sharedWorld.js'
 import { createValley } from './app/valley.js'
 import { capacity } from './valley/crowd.js'
 import { describeGrowth } from './valley/development.js'
@@ -138,10 +139,10 @@ admin.onclick = () => {
   managing = !managing
   city.hidden = !managing
   city.value = ''
-  admin.textContent = managing ? 'К поиску' : 'Управление'
+  admin.textContent = managing ? 'К поиску' : shared ? 'Заселиться' : 'Управление'
   submit.textContent = managing ? 'Заселить' : 'Найти'
   input.placeholder = managing ? '@ник подписчика' : 'Найти себя по @нику'
-  hint.textContent = managing ? 'Новые жители сохраняются в этом браузере' : 'Выберите жителя на карте или по нику'
+  hint.textContent = managing ? shared ? 'Ник и выбранный город будут видны всем' : 'Новые жители сохраняются в этом браузере' : 'Выберите жителя на карте или по нику'
   input.value = ''
   if (managing) {
     picker.open()
@@ -185,7 +186,54 @@ canvas.onclick = ({ clientX, clientY }) => {
     }
   }
 }
-form.onsubmit = event => {
+const showArrival = person => {
+  if (regions.length > settlements.length) {
+    const settlement = createValley(person.region)
+
+    prepareSettlement(person.region.axis)
+    sky.clearTrees(person.region.axis)
+    settlements.push(settlement)
+    space.add(settlement.root)
+  }
+  register(person)
+}
+
+const applyGrowth = ({ growth }) => {
+  for (const [index, region] of regions.entries()) {
+    region.remote = true
+    Object.assign(region.growth, growth[index])
+  }
+}
+
+const synchronize = async record => {
+  const offset = people.length
+  const result = await requestWorld(offset, record)
+
+  for (const entry of result.records.slice(people.length - offset)) {
+    showArrival(place(entry))
+  }
+  if (people.length === result.total) {
+    applyGrowth(result)
+  }
+}
+
+const poll = async () => {
+  try {
+    await synchronize()
+  } catch {
+    hint.textContent = 'Нет связи с миром. Повторяем подключение…'
+  } finally {
+    setTimeout(poll, 10000)
+  }
+}
+
+if (shared) {
+  admin.textContent = 'Заселиться'
+  applyGrowth(snapshot)
+  setTimeout(poll, 10000)
+}
+
+form.onsubmit = async event => {
   const name = input.value.replace(/^@/, '')
   const existing = people.find(person => person.name.toLowerCase() === name.toLowerCase())
 
@@ -197,24 +245,35 @@ form.onsubmit = event => {
     }
   } else if (managing && people.length < capacity) {
     const origin = picker.read()
+    let person
 
     if (origin === undefined) {
       city.focus()
       return
     }
-    const person = settle(name, origin)
+    if (shared) {
+      const publicInfo = '@' + name + (origin ? ' · ' + origin.label : '')
 
-    if (regions.length > settlements.length) {
-      const settlement = createValley(person.region)
-
-      prepareSettlement(person.region.axis)
-      sky.clearTrees(person.region.axis)
-      settlements.push(settlement)
-      space.add(settlement.root)
+      if (window.confirm('Опубликовать в общем мире ' + publicInfo + '? Данные будут видны всем.') === false) {
+        return
+      }
+      submit.disabled = true
+      try {
+        await synchronize({ name, cityId: origin?.id })
+        person = people.find(resident => resident.name === name)
+      } catch (error) {
+        hint.textContent = error.message
+        return
+      } finally {
+        submit.disabled = false
+      }
+    } else {
+      person = settle(name, origin)
+      showArrival(person)
     }
+
     city.value = ''
 
-    register(person)
     selectResident(person)
     input.value = ''
     hint.textContent = '@' + name + ' · ' + person.region.name + ' · Жителей: ' + person.region.residents.length
