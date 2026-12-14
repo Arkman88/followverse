@@ -1,3 +1,4 @@
+import { setupSources } from './app/setupSources.js'
 import { setupMusic } from './app/setupMusic.js'
 import { requestWorld, shared } from './app/sharedWorld.js'
 
@@ -14,5 +15,6 @@ const start = async () => {
   }
 }
 
+setupSources()
 setupMusic()
 start()

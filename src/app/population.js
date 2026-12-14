@@ -2,19 +2,30 @@ import { regions } from '../world/regions.js'
 import { createPopulation } from './createPopulation.js'
 import { shared, snapshot } from './sharedWorld.js'
 
-const progressKey = 'newearth.development.v1'
+const peopleKey = 'newearth.people.v2'
+const progressKey = 'newearth.development.v2'
 const savedGrowth = snapshot?.growth ?? JSON.parse(localStorage.getItem(progressKey) ?? '{}')
-const saved = snapshot?.records ?? JSON.parse(localStorage.getItem('newearth.people') ?? 'null')
-const legacy = shared ? [] : JSON.parse(localStorage.getItem('newearth.v1') ?? '[]')
-const records = (saved ?? legacy).map(entry => typeof entry === 'string' ? { name: entry } : entry)
+const records = snapshot?.records ?? JSON.parse(localStorage.getItem(peopleKey) ?? '[]')
+
 export const { people, place } = createPopulation(records, savedGrowth)
 
 export const settle = (name, city) => {
   const record = { name, city }
 
-  localStorage.setItem('newearth.people', JSON.stringify([...records, record]))
+  localStorage.setItem(peopleKey, JSON.stringify([...records, record]))
   records.push(record)
   return place(record)
+}
+
+export const settleMany = (names, showArrival) => {
+  const entries = names.map(name => ({ name }))
+
+  localStorage.setItem(peopleKey, JSON.stringify([...records, ...entries]))
+  records.push(...entries)
+  for (const entry of entries) {
+    showArrival(place(entry))
+  }
+  return entries.length
 }
 
 export const saveDevelopment = () => {

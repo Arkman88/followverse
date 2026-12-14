@@ -28,7 +28,7 @@ export const cityPicker = (field, list, hint) => {
     } else if (query) {
       hint.textContent = search ? 'Выберите город из списка с учётом страны' : 'Загружаю каталог городов…'
     } else {
-      hint.textContent = 'Без города житель подселится к одинокому соседу'
+      hint.textContent = 'Без города место для жителя выберется автоматически'
     }
   }
   const open = async () => {

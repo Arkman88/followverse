@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 import { createPopulation } from '../src/app/createPopulation.js'
-import { capacity } from '../src/valley/crowd.js'
+import { planArrivals } from '../src/app/planArrivals.js'
 import { advance } from '../src/valley/life.js'
 import { regions } from '../src/world/regions.js'
 import { localMinutes } from '../src/world/solarClock.js'
@@ -15,7 +15,9 @@ export const world = path => {
     [id, { id, label: name + ', ' + country, ancient }]))
   const save = () => {
     for (const { key, growth: { level, progress, experience } } of regions) {
-      growth[key] = { level, progress, experience }
+      if (key) {
+        growth[key] = { level, progress, experience }
+      }
     }
     writeFileSync(path + '.tmp', JSON.stringify(data), { mode: 0o600, flush: true })
     renameSync(path + '.tmp', path)
@@ -32,27 +34,38 @@ export const world = path => {
     total: records.length,
     growth: regions.map(({ growth: { level, progress, experience } }) => ({ level, progress, experience }))
   })
-  const join = ({ name, cityId }) => {
+  const importResidents = (tokens, cityId) => {
     const city = cities.get(cityId)
-    const record = { name, city }
 
-    if (typeof name === 'string' && /^[A-Za-zА-Яа-яЁё0-9_.]{1,25}$/.test(name) &&
+    if (Array.isArray(tokens) && tokens.length > 0 && tokens.every(token => typeof token === 'string') &&
         (cityId === undefined || city?.ancient)) {
-      if (records.some(record => record.name.toLowerCase() === name.toLowerCase())) {
-        return 'Этот ник уже заселён'
-      }
-      if (records.length >= capacity) {
-        return 'Достигнут лимит жителей'
-      }
+      const { names, invalid, available } = planArrivals(tokens, records)
 
-      records.push(record)
-      place(record)
-      save()
-      return null
+      if (invalid.length > 0) {
+        return { error: 'Проверьте ники' }
+      }
+      if (names.length > available) {
+        return { error: 'Свободных мест — ' + available }
+      }
+      if (names.length > 0) {
+        for (const name of names) {
+          const entry = { name, city }
+
+          records.push(entry)
+          place(entry)
+        }
+        save()
+      }
+      return { added: names.length }
     }
-    return 'Проверьте ник и город'
+    return { error: 'Проверьте ник и город' }
+  }
+  const join = ({ name, cityId }) => {
+    const { added, error } = importResidents([name], cityId)
+
+    return added === 0 ? 'Этот ник уже заселён' : error ?? null
   }
 
   save()
-  return { join, save, snapshot, tick }
+  return { join, importResidents, save, snapshot, tick }
 }

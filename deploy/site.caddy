@@ -1,5 +1,5 @@
-
 followverse.ru {
+	tls /etc/caddy/followverse/fullchain.pem /etc/caddy/followverse/privkey.pem
 	encode gzip
 	@backend path /api/* /admin /admin/
 	handle @backend {
@@ -11,4 +11,9 @@ followverse.ru {
 		root * /srv/social-earth/current
 		file_server
 	}
+}
+
+www.followverse.ru {
+	tls /etc/caddy/followverse/fullchain.pem /etc/caddy/followverse/privkey.pem
+	redir https://followverse.ru{uri} permanent
 }

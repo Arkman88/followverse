@@ -12,6 +12,7 @@ export const cloudLayer = () => {
     transparent: true,
     depthWrite: false
   })
+  const clouds = new Mesh(geometry, material)
   const vertices = []
   const indices = []
   const center = new Vector3()
@@ -65,8 +66,9 @@ export const cloudLayer = () => {
       indices.push(edge, edge + layer, edge + 1, edge + 1, edge + layer, edge + layer + 1)
     }
   }
+  clouds.name = 'clouds'
   geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
-  return new Mesh(geometry, material)
+  return clouds
 }

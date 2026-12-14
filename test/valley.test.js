@@ -63,8 +63,8 @@ test('Flights to every settlement stay above the globe and center the destinatio
   }
 })
 
-test('Every resident belongs to one settlement, including newly added names', async () => {
-  const entries = new Map()
+test('Local world starts empty, preserves earlier saves and only restores manual arrivals', async () => {
+  const entries = new Map([['newearth.people', '[{"name":"old"}]'], ['newearth.v1', '["legacy"]']])
   const storage = {
     getItem: key => entries.get(key) ?? null,
     setItem: (key, value) => entries.set(key, value)
@@ -73,13 +73,17 @@ test('Every resident belongs to one settlement, including newly added names', as
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
   const { people, settle } = await import('../src/app/population.js')
 
-  assert.equal(people.length, 100)
-  assert.ok(regions.every(({ residents }) => residents.length === 20))
+  assert.equal(people.length, 0)
+  assert.ok(regions.every(({ residents }) => residents.length === 0))
   settle('newcomer')
-  assert.equal(new Set(regions.flatMap(({ residents }) => residents)).size, 101)
-  for (const person of people) {
-    assert.ok(regions[person.id % regions.length].residents.includes(person))
+  assert.equal(new Set(regions.flatMap(({ residents }) => residents)).size, 1)
+  assert.equal(entries.get('newearth.people'), '[{"name":"old"}]')
+  for (const region of regions) {
+    region.residents.length = 0
   }
+  const restored = await import('../src/app/population.js?reopen')
+
+  assert.deepEqual(restored.people.map(({ name }) => name), ['newcomer'])
 })
 
 test('Selecting a visible neighbor holds the exact shot, including during pointer down', () => {
@@ -108,4 +112,26 @@ test('Selecting a visible neighbor holds the exact shot, including during pointe
   nav.selectResident(regions[1].axis.clone().multiplyScalar(185), false)
   nav.update(.1)
   assert.ok(camera.position.distanceTo(position) > .01)
+})
+
+test('Rotation refits the globe during overview and preserves a close view', () => {
+  const camera = new PerspectiveCamera(43, 1, .08, 7000)
+  const nav = orbit(camera, null)
+  const point = nav.proxy.position.clone().setLength(180)
+  const resizeAndUpdate = aspect => {
+    nav.resize(aspect)
+    return nav.update(1)
+  }
+  const landscape = resizeAndUpdate(2)
+  const portrait = resizeAndUpdate(.45)
+
+  assert.ok(portrait > landscape)
+  nav.fly(point, 8)
+  nav.update(5)
+  assert.ok(Math.abs(resizeAndUpdate(2) - 8) < 1e-6)
+  nav.overview()
+  nav.update(.1)
+  nav.resize(.45)
+  assert.ok(Math.abs(nav.update(5) - portrait) < 1e-6)
+  assert.ok(Math.abs(resizeAndUpdate(2) - landscape) < 1e-6)
 })

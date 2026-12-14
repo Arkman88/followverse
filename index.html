@@ -1,21 +1,48 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Followverse · Земля</title>
 <link rel="stylesheet" href="/src/app/style.css">
 <main>
   <canvas></canvas>
-  <header><div>◉ &nbsp; FOLLOWVERSE</div><h1>Земля</h1><small>150 млн лет назад　·　<b></b> жителей</small><aside id="growth"></aside></header>
+  <header><div>◉ &nbsp; FOLLOWVERSE</div><h1>Земля</h1><small>150 млн лет назад　·　<b>0</b> жителей</small><aside id="growth"></aside></header>
   <audio src="/dawn.ogg" preload="none" loop></audio>
-  <nav><button id="music" aria-label="Фоновая музыка" title="Фоновая музыка" aria-pressed="false">♪</button><button id="world">Вся Земля</button><button id="film">9∶16</button><button id="admin" hidden>Управление</button></nav>
+  <nav><button id="music" aria-label="Фоновая музыка" title="Фоновая музыка" aria-pressed="false">♪</button><button id="world">Вся Земля</button><button id="admin" hidden>Управление</button></nav>
   <output hidden></output>
   <footer>
     <article hidden><button id="close" aria-label="Закрыть">×</button><strong></strong><p></p><div id="origin"></div><details><summary>Последние действия</summary><section></section></details></article>
-    <form><input id="city" hidden list="cities" aria-label="Современный город" placeholder="Город (необязательно)" autocomplete="off"><datalist id="cities"></datalist><input id="nickname" aria-label="Ник" placeholder="Найти себя по @нику" required maxlength="25" pattern="@?[A-Za-zА-Яа-яЁё0-9_.]+" autocomplete="off" list="names"><datalist id="names"></datalist><button id="submit">Найти</button></form>
-    <small id="hint" role="status">Выберите жителя или введите @mira</small>
-    <a class="sources" href="/sources.txt" target="_blank">Источники карты</a>
+    <form><input id="city" hidden list="cities" aria-label="Современный город" placeholder="Город (необязательно)" autocomplete="off"><datalist id="cities"></datalist><input id="nickname" aria-label="Ник" placeholder="Найти себя по @нику" required maxlength="30" pattern="@?[A-Za-zА-Яа-яЁё0-9_.]+" autocomplete="off" list="names"><datalist id="names"></datalist><button id="submit">Найти</button></form>
+    <div id="import-actions" hidden>
+      <button id="open-instagram">Выгрузить новых подписчиков</button>
+      <button id="open-import" hidden>Заселить списком</button>
+    </div>
+    <small id="hint" role="status">Загружаем мир…</small>
+    <a class="sources" href="/sources.txt" aria-haspopup="dialog" aria-controls="map-sources">Источники карты</a>
   </footer>
 </main>
+<dialog id="map-sources" aria-labelledby="sources-title">
+  <div class="sources-heading">
+    <h2 id="sources-title">Источники карты</h2>
+    <button type="button" aria-label="Закрыть источники">×</button>
+  </div>
+  <div class="sources-content"><!-- map-sources --></div>
+</dialog>
+<dialog id="import-residents" aria-labelledby="import-title">
+  <div class="import-heading"><h2 id="import-title">Заселение списком</h2><button id="close-import" aria-label="Закрыть">×</button></div>
+  <div id="instagram-source" hidden>
+    <a href="https://www.instagram.com/followverse_planet/followers/" target="_blank" rel="noopener noreferrer">Открыть подписчиков @followverse_planet ↗</a>
+    <div class="instagram-actions">
+      <button id="retry-instagram">Повторить</button>
+      <label>Выбрать ZIP или JSON<input id="instagram-export" type="file" accept=".zip,.json" multiple></label>
+    </div>
+    <div id="instagram-info" role="status"></div>
+  </div>
+  <label id="import-help" for="import-list">Вставьте ники через пробел, запятую или с новой строки. Места жительства выберутся автоматически.</label>
+  <textarea id="import-list" rows="5" placeholder="@mira&#10;@alex" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus></textarea>
+  <div class="import-status" role="status"></div>
+  <div class="import-preview"></div>
+  <button id="confirm-import" disabled>Заселить</button>
+</dialog>
 <script type="module" src="/src/start.js"></script>
 </html>

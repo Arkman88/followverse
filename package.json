@@ -1,1 +1,1 @@
-{"name":"followverse","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","test":"node --test"},"dependencies":{"three":"0.175.0"},"devDependencies":{"vite":"7.3.8"}}
+{"name":"followverse","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","test":"node --test"},"dependencies":{"fflate":"^0.8.4","three":"0.175.0"},"devDependencies":{"vite":"7.3.8"}}

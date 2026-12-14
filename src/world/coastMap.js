@@ -2,6 +2,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, SR
 
 import { heightAt } from '../geography/heightAt.js'
 
+import { groundDryness } from './groundDryness.js'
 import { mapPixel } from './terrainPalette.js'
 
 export const coastMap = () => {
@@ -19,7 +20,7 @@ export const coastMap = () => {
       const longitude = (x + .5) * 360 / width - 270
       const meters = heightAt(longitude, latitude)
 
-      pixels[y * width + x] = mapPixel(meters)
+      pixels[y * width + x] = mapPixel(meters, groundDryness(longitude, latitude, meters))
     }
   }
   map.colorSpace = SRGBColorSpace

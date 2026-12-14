@@ -5,7 +5,7 @@ import { metersAt } from '../world/terrain.js'
 import { terrainTint } from '../world/terrainPalette.js'
 import { river } from './layout.js'
 
-export const ground = (scene, { position: center, quaternion }, { base, bank, width, water }) => {
+export const ground = (scene, { position: center, quaternion }, { base, bank, width, water, dry }) => {
   const geometry = new PlaneGeometry(42, 42, 144, 144)
   const { attributes: { position } } = geometry
   const colors = new Float32Array(position.count * 3)
@@ -36,7 +36,7 @@ export const ground = (scene, { position: center, quaternion }, { base, bank, wi
     const slope = Math.sqrt(localRadius * localRadius - distance * distance) - radius
 
     position.setY(i, MathUtils.lerp(depth, slope - .6, edge) - Math.max(0, distance - 19))
-    terrainTint(metersAt(axis), color)
+    terrainTint(metersAt(axis), color, dry)
     color.lerp(base, 1 - edge).multiplyScalar(shade)
     color.lerp(bank, (1 - MathUtils.smoothstep(stream, width - .3, width + .65)) * (1 - edge))
     color.toArray(colors, i * 3)

@@ -85,8 +85,11 @@ test('Reload restores completed projects and partial deliveries for each settlem
 
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
   const { regions } = await import('../src/world/regions.js')
-  const { saveDevelopment } = await import('../src/app/population.js')
+  const { saveDevelopment, settle } = await import('../src/app/population.js')
 
+  for (let i = 0; i < 8; i++) {
+    settle('person' + i, { id: 524901, ancient: [40.3897, 49.6964] })
+  }
   for (let i = 0; i < 9; i++) {
     contribute(regions[0])
   }

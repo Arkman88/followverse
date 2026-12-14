@@ -5,7 +5,7 @@ import { requireAdmin } from './requireAdmin.js'
 import { world } from './world.js'
 
 const { ADMIN_PASSWORD, STATE_DIRECTORY, PORT = '18644' } = process.env
-const { join, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
+const { join, importResidents, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
 const arrivals = new Set()
 const server = createServer(async (request, response) => {
   const { method, headers, url } = request
@@ -32,7 +32,7 @@ const server = createServer(async (request, response) => {
     if (method === 'GET') {
       send(200, snapshot(offset))
     } else if (method === 'POST' && headers.origin === 'https://followverse.ru' &&
-        headers['content-type'] === 'application/json' && Number(headers['content-length']) <= 512) {
+        headers['content-type'] === 'application/json' && Number(headers['content-length']) <= 65536) {
       if (requireAdmin(request, response, ADMIN_PASSWORD)) {
         const chunks = []
         let entry
@@ -49,13 +49,17 @@ const server = createServer(async (request, response) => {
         if (arrivals.has(address)) {
           send(429, { error: 'Повторите через минуту' })
         } else {
-          const error = join(entry ?? {})
+          const { added, error } = Array.isArray(entry?.names)
+            ? importResidents(entry.names)
+            : { error: join(entry ?? {}), added: 1 }
 
           if (error) {
             send(409, { error })
           } else {
-            arrivals.add(address)
-            send(201, snapshot(offset))
+            if (added > 0) {
+              arrivals.add(address)
+            }
+            send(added > 0 ? 201 : 200, { ...snapshot(offset), added })
           }
         }
       }

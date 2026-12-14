@@ -2,7 +2,7 @@ import { Color, InstancedMesh, MathUtils, MeshStandardMaterial, Object3D, Vector
 
 import { planet } from './planet.js'
 import { regions, size } from './regions.js'
-import { elevation } from './terrain.js'
+import { vegetation } from './vegetation.js'
 import { treeGeometry } from './treeGeometry.js'
 
 const clearance = 23
@@ -10,7 +10,7 @@ const up = new Vector3(0, 1, 0)
 
 export const forest = scene => {
   const { geometry: { attributes: { position } } } = planet
-  const trees = [[], []]
+  const stands = new Map()
   const point = new Vector3()
   const axis = new Vector3()
   const pose = new Object3D()
@@ -21,29 +21,34 @@ export const forest = scene => {
   for (let i = 0; i < position.count; i += 3) {
     const u = .17 + Math.random() * .44
     const v = (.28 + Math.random() * .44) * (1 - u)
-    const height = elevation(axis.fromBufferAttribute(position, i).multiplyScalar(1 - u - v)
+    const candidate = axis.fromBufferAttribute(position, i).multiplyScalar(1 - u - v)
       .addScaledVector(point.fromBufferAttribute(position, i + 1), u)
-      .addScaledVector(point.fromBufferAttribute(position, i + 2), v).normalize())
-    const density = height > .32 && height < .65 ? .48 : .095
+      .addScaledVector(point.fromBufferAttribute(position, i + 2), v).normalize()
+    const { density, trees } = vegetation(candidate)
 
-    if (height > .08 && height < .76 && Math.random() < density) {
-      const evergreen = height > .5 || Math.abs(axis.y) > .65 || Math.random() < .22
-
+    if (Math.random() < density) {
       let distance = Infinity
 
       for (const region of regions) {
         distance = Math.min(distance, region.axis.distanceToSquared(axis))
       }
       if (Math.random() < MathUtils.smoothstep(Math.sqrt(distance) * size, clearance, 39)) {
-        trees[Number(evergreen)].push({ i, u, v })
+        const species = trees[Math.floor(Math.random() * trees.length)]
+
+        if (stands.has(species) === false) {
+          stands.set(species, [])
+        }
+        stands.get(species).push({ i, u, v })
       }
     }
   }
-  trees.forEach((entries, type) => {
-    const mesh = new InstancedMesh(treeGeometry(type === 1), material, entries.length)
+  stands.forEach((entries, species) => {
+    const mesh = new InstancedMesh(treeGeometry(species), material, entries.length)
 
     entries.forEach(({ i, u, v }, index) => {
       const scale = .63 + Math.random() * .74
+      const breadth = .82 + .36 * v
+      const golden = species === 'ginkgo' && u > .55
 
       pose.position.fromBufferAttribute(position, i).multiplyScalar(1 - u - v)
         .addScaledVector(point.fromBufferAttribute(position, i + 1), u)
@@ -51,11 +56,17 @@ export const forest = scene => {
       axis.copy(pose.position).normalize()
       pose.quaternion.setFromUnitVectors(up, axis)
       pose.rotateY(Math.random() * Math.PI * 2)
-      pose.scale.set(scale, scale * (.85 + Math.random() * .33), scale)
+      pose.scale.set(scale * breadth, scale * (.79 + Math.random() * .49), scale)
       pose.updateMatrix()
       mesh.setMatrixAt(index, pose.matrix)
-      mesh.setColorAt(index, tint.setRGB(.82 + Math.random() * .38, .8 + Math.random() * .28, .74 + Math.random() * .4))
+      if (golden) {
+        tint.setRGB(1.75, .94, .51)
+      } else {
+        tint.setRGB(.78 + Math.random() * .46, .84 + Math.random() * .3, .78 + Math.random() * .46)
+      }
+      mesh.setColorAt(index, tint)
     })
+    mesh.name = species
     mesh.receiveShadow = true
     meshes.push(mesh)
     scene.add(mesh)

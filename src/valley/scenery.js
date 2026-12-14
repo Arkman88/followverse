@@ -1,25 +1,56 @@
-import { ConeGeometry, CylinderGeometry, MeshBasicMaterial, PointLight, SphereGeometry } from 'three'
+import { ConeGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, PointLight, SphereGeometry } from 'three'
 
+import { frondGeometry } from '../world/frondGeometry.js'
+import { treeGeometry } from '../world/treeGeometry.js'
 import { batch } from './batch.js'
 import { fire, huts, river, sites } from './layout.js'
 
-export const scenery = (scene, { density, foliage, path, bank, width }) => {
+const fern = frondGeometry(7, 1, .19, .69, .36)
+const barkAndLeaves = new MeshStandardMaterial({ vertexColors: true })
+const houses = [
+  { wall: 0xffce91, thatch: [0xa64c29, 0xe17a35, 0xffb94e] },
+  { wall: 0xffdeac, thatch: [0x80402c, 0xbf5532, 0xe9854c] },
+  { wall: 0xe6ae75, thatch: [0x93602e, 0xd39239, 0xffcf67] }
+]
+
+export const scenery = (scene, { density, foliage, path, bank, width, trees, dry }) => {
   const sphere = new SphereGeometry(1, 14, 10)
   const { put: ball } = batch(scene, sphere, 1400)
   const { put: pole } = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 120)
   const { put: roof } = batch(scene, new ConeGeometry(1, 1, 16), 18)
+  const ferns = batch(scene, fern, 270)
+  const [species] = trees
   const glow = batch(scene, sphere, 12, new MeshBasicMaterial())
   const foam = batch(scene, sphere, 100, new MeshBasicMaterial())
   const light = new PointLight(0xff872b, 12, 5)
   const wood = 0x885032
 
-  for (let i = 0; i < 750 * density; i++) {
+  if (species) {
+    const treesAtEdge = batch(scene, treeGeometry(species), 7, barkAndLeaves)
+
+    for (let i = 0; i < Math.ceil(7 * density); i++) {
+      const angle = i * 2.4 + .48
+      const radius = 11.7 + .9 * Math.sin(i * 4)
+      const x = Math.cos(angle) * radius
+      const z = Math.sin(angle) * radius
+      const scale = .56 + i % 3 * .12
+
+      if (Math.abs(x - river(z)) > width + .6 && huts.every(hut => Math.hypot(hut.x - x, hut.z - z) > 2.6)) {
+        treesAtEdge.put(x, 0, z, scale, scale, scale, 0xffffff, angle)
+      }
+    }
+  }
+  for (let i = 0; i < 450 * density; i++) {
     const x = Math.random() * 25 - 12
     const z = Math.random() * 25 - 12
     const size = .045 + Math.random() * .13
 
     if (Math.abs(x - river(z)) > width + .7) {
-      ball(x, .025, z, size, size, size * .7, i % 6 ? foliage : bank)
+      if (i % 2 === 0 && Math.hypot(x, z) < 13) {
+        ferns.put(x, .01, z, size * 1.6, size * 2, size * 1.6, i % 4 ? foliage : 0x62933c, i)
+      } else {
+        ball(x, .025, z, size, size, size * .7, i % 6 ? foliage : bank)
+      }
     }
   }
   for (let i = 0; i < 140; i++) {
@@ -40,15 +71,22 @@ export const scenery = (scene, { density, foliage, path, bank, width }) => {
   for (let j = 0; j < 12; j++) {
     pole(-5 + j * .26, .01, 6, .16, 3.7, .16, 0xb67846, 0, 0, Math.PI / 2)
   }
-  for (const { x, z } of huts) {
+  for (const [index, { x, z }] of huts.entries()) {
     const yaw = Math.atan2(fire.x - x, -z)
+    const { wall, thatch } = houses[index % houses.length]
+    const rise = index % 2 * .17
+    const windowAngle = yaw + (index % 2 ? 1 : -1) * Math.PI / 3
+    const windowX = x + Math.sin(windowAngle) * 1.3
+    const windowZ = z + Math.cos(windowAngle) * 1.3
 
-    pole(x, .7, z, 1.37, 1.4, 1.37, 0xf6c083)
+    pole(x, .7, z, 1.37, 1.4, 1.37, wall)
+    ball(windowX, .81, windowZ, .25, .25, .065, 0x623827, windowAngle)
+    pole(windowX, .81, windowZ, .035, .48, .035, wood)
     ball(x + Math.sin(yaw) * 1.31, .34, z + Math.cos(yaw) * 1.31, .46, .78, .13, 0x543328, yaw)
     for (let j = 0; j < 3; j++) {
       const radius = 1.84 - j * .43
 
-      roof(x, 2.04 + j * .39, z, radius, 1.68 - j * .27, radius, [0xbc592b, 0xe18031, 0xffb546][j])
+      roof(x, 2.04 + j * .39 + rise * .5, z, radius, 1.68 - j * .27 + rise, radius, thatch[j])
     }
     for (let j = 0; j < 12; j++) {
       const a = yaw + (j + .5) * Math.PI / 6
@@ -64,14 +102,27 @@ export const scenery = (scene, { density, foliage, path, bank, width }) => {
     pole(8 + j % 2 * .5, .23 + Math.floor(j / 2) * .44, -6, .24, 2, .24, wood, 0, 0, Math.PI / 2)
   }
   for (let i = 0; i < 16; i++) {
-    ball(-2 + Math.sin(i) * .8, .38, -6 + Math.cos(i) * .6, .45, .42, .46, 0x39894a)
-    ball(-2 + Math.sin(i) * .8, .8, -6 + Math.cos(i) * .6, .1, .1, .1, 0xef4452)
+    const z = i - 7.5
+    const x = river(z) + (width + .18) * (i % 2 ? 1 : -1)
+    const height = .35 + .25 * Math.sin(i * 4) ** 2
+
+    pole(x, height / 2, z, .038, height, .038, 0x577236)
+    ferns.put(x, height * .42, z, .18, .09, .18, 0x7da141, i)
+    ferns.put(x, height * .73, z, .12, .06, .12, 0x90b349, i)
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = -2 + Math.sin(i * 2.4) * .84
+    const z = -5 + Math.cos(i * 2.4) * .73
+
+    ferns.put(x, .01, z, .42, .64, .42, dry > .6 ? 0x959445 : 0x458944, i)
+    ball(x + .2, .06, z, .07, .065, .12, 0xa86a34, i)
   }
   glow.mesh.castShadow = false
   foam.mesh.castShadow = false
   light.position.set(fire.x, 1.2, 0)
   scene.add(light)
   return time => {
+    light.intensity = 12 + .84 * Math.sin(time * 7) + .47 * Math.sin(time * 13)
     glow.begin()
     foam.begin()
     for (let i = 0; i < 9; i++) {

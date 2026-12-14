@@ -56,10 +56,10 @@ test('A new floating village attracts an unlocated subscriber and survives reloa
   regions.pop()
   const { people } = await import('../src/app/population.js?reload')
 
-  assert.equal(people[100].city.id, rome.id)
-  assert.equal(people[100].region, people[101].region)
-  assert.equal(people[101].region.water, true)
-  assert.equal(people[100].region.residents.length, 3)
+  assert.equal(people[0].city.id, rome.id)
+  assert.equal(people[0].region, people[1].region)
+  assert.equal(people[1].region.water, true)
+  assert.equal(people[0].region.residents.length, 3)
 })
 
 test('Settlement floors follow local terrain and the outer ground blends into the globe', () => {

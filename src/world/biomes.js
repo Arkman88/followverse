@@ -2,7 +2,6 @@ import { Ray, Vector3 } from 'three'
 
 import { planet } from './planet.js'
 import { size, surface } from './regions.js'
-import { elevation } from './terrain.js'
 
 const { geometry: { attributes: { position } } } = planet
 const cells = new Map()
@@ -17,21 +16,6 @@ const triangle = index => {
   a.fromBufferAttribute(position, index)
   b.fromBufferAttribute(position, index + 1)
   c.fromBufferAttribute(position, index + 2)
-}
-
-export const biomeName = direction => {
-  const h = elevation(direction)
-
-  if (h > .65) {
-    return 'Высокогорье'
-  }
-  if (h > .32) {
-    return 'Древний лес'
-  }
-  if (h > .06) {
-    return 'Зелёная равнина'
-  }
-  return h > -.12 ? 'Побережье' : 'Океан'
 }
 
 // Index triangles on the reference sphere so steep slopes share the same lookup as the camera.

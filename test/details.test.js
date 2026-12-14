@@ -37,3 +37,41 @@ test('Forest instances leave all settlement footprints clear', () => {
     }
   }
 })
+
+test('Crowd grows in place and uploads only the occupied matrices after arrivals', () => {
+  const { draw, mesh, parts } = crowd(new Scene())
+  const people = []
+  const ray = new Raycaster()
+
+  for (let id = 0; id < 9; id++) {
+    const x = id * 3
+
+    people.push({ x, z: 0, angle: 0, id, wait: 0, carrying: true })
+    draw(people, .5)
+    assert.equal(mesh.count, people.length * parts)
+    assert.ok(mesh.instanceMatrix.count >= mesh.count)
+    assert.ok(mesh.instanceMatrix.count < mesh.count * 2)
+    assert.equal(mesh.instanceColor.count, mesh.instanceMatrix.count)
+    assert.deepEqual(mesh.instanceMatrix.updateRanges, [{ start: 0, count: mesh.count * 16 }])
+    ray.set(new Vector3(x, .72, 2), new Vector3(0, 0, -1))
+    assert.equal(Math.floor(ray.intersectObject(mesh)[0].instanceId / parts), id)
+  }
+})
+
+test('Movement keeps colors on the GPU while a change of resident refreshes them', () => {
+  const { mesh, draw } = crowd(new Scene())
+  const person = { x: 0, z: 0, angle: 0, id: 1, wait: 0 }
+
+  draw([person], 0)
+  const { instanceColor, instanceMatrix } = mesh
+  const { version } = instanceColor
+  const initial = instanceColor.array.slice()
+  const pose = instanceMatrix.array.slice()
+
+  draw([person], .5)
+  assert.equal(instanceColor.version, version)
+  assert.notDeepEqual(instanceMatrix.array, pose)
+  draw([{ ...person, id: 2 }], .5)
+  assert.ok(instanceColor.version > version)
+  assert.notDeepEqual(instanceColor.array, initial)
+})

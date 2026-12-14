@@ -25,7 +25,6 @@ export const createRegion = (name, axis) => {
   return { axis, name, water, floor, residents: [], growth: development(water) }
 }
 
-export const initialCount = initial.length
 export const regions = initial.map(([name, coordinates]) => {
   const axis = directionOf(coordinates)
 

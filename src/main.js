@@ -1,6 +1,7 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 
 import { cityPicker } from './app/cityPicker.js'
+import { setupImport } from './app/setupImport.js'
 import { pickTarget } from './app/pickTarget.js'
 import { people, place, saveDevelopment, settle } from './app/population.js'
 import { requestWorld, shared, snapshot } from './app/sharedWorld.js'
@@ -8,13 +9,13 @@ import { createValley } from './app/valley.js'
 import { capacity } from './valley/crowd.js'
 import { describeGrowth } from './valley/development.js'
 import { advance } from './valley/life.js'
-import { biomeName } from './world/biomes.js'
+import { vegetation } from './world/vegetation.js'
 import { planet, prepareSettlement } from './world/planet.js'
 import { clockText, localMinutes } from './world/solarClock.js'
 import { solarSystem } from './world/solarSystem.js'
 import { orbit } from './world/orbit.js'
 import { environment } from './world/environment.js'
-import { directionOf, plateau, regions } from './world/regions.js'
+import { directionOf, regions } from './world/regions.js'
 
 const canvas = document.querySelector('canvas')
 const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true })
@@ -25,7 +26,7 @@ const updateSun = solarSystem(space)
 const pointer = new Vector2()
 const start = new Vector2()
 const ray = new Raycaster()
-const settlements = regions.map(createValley)
+const settlements = new Map()
 const sky = environment(space)
 const focusPoint = new Vector3()
 const target = new Vector3()
@@ -37,9 +38,9 @@ const count = document.querySelector('b')
 const input = document.querySelector('#nickname')
 const city = document.querySelector('#city')
 const names = document.querySelector('datalist')
-const film = document.querySelector('#film')
 const world = document.querySelector('#world')
 const admin = document.querySelector('#admin')
+const openImport = document.querySelector('#open-import')
 const submit = document.querySelector('#submit')
 const hint = document.querySelector('#hint')
 const info = document.querySelector('p')
@@ -48,13 +49,15 @@ const form = document.querySelector('form')
 const picker = cityPicker(city, document.querySelector('#cities'), hint)
 let dragged = false
 let selected = null
-let initialized = false
 let managing = false
 let previous = performance.now()
 let time = 0
 let refreshAt = 0
 let nextSave = 0
 let nextStatus = 0
+const showSearchHint = () => {
+  hint.textContent = people.length > 0 ? 'Выберите золотую метку или найдите жителя по нику' : 'На Земле пока нет жителей'
+}
 const clearSelection = () => {
   selected = null
   card.hidden = true
@@ -63,21 +66,18 @@ const clearSelection = () => {
 const overview = () => {
   clearSelection()
   navigation.overview()
-  hint.textContent = 'Выберите золотую метку поселения или жителя'
+  showSearchHint()
 }
 const resize = () => {
   const { clientWidth, clientHeight } = canvas
 
-  camera.aspect = clientWidth / clientHeight
-  camera.updateProjectionMatrix()
-  renderer.setSize(clientWidth, clientHeight, false)
-  if (initialized === false) {
-    navigation.proxy.position.setLength(Math.max(455, 590 / camera.aspect - plateau))
-    initialized = true
+  if (clientWidth > 0 && clientHeight > 0) {
+    navigation.resize(clientWidth / clientHeight)
+    renderer.setSize(clientWidth, clientHeight, false)
   }
 }
 const locate = (point, { region, x, z }, height) => {
-  const { root } = settlements[regions.indexOf(region)]
+  const { root } = settlements.get(region)
 
   return point.set(x, height, z).applyQuaternion(root.quaternion).add(root.position)
 }
@@ -109,20 +109,21 @@ const track = () => {
     refreshAt = time + .25
   }
 }
-const register = ({ name }) => {
+const register = ({ name, region }) => {
   const option = document.createElement('option')
 
+  if (settlements.has(region) === false) {
+    const settlement = createValley(region)
+
+    settlements.set(region, settlement)
+    space.add(settlement.root)
+  }
   option.value = '@' + name
   names.append(option)
   count.textContent = people.length
 }
-const toggleFilm = () => {
-  const active = document.body.classList.toggle('film')
 
-  film.textContent = active ? 'Выйти' : '9∶16'
-}
-
-space.add(planet, ...settlements.map(({ root }) => root))
+space.add(planet)
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = PCFSoftShadowMap
@@ -130,8 +131,7 @@ canvas.addEventListener('wheel', clearSelection)
 resize()
 new ResizeObserver(resize).observe(canvas)
 people.forEach(register)
-hint.textContent = 'Выберите золотую метку или найдите @' + people[0].name
-film.onclick = toggleFilm
+showSearchHint()
 window.addEventListener('pagehide', saveDevelopment)
 world.onclick = overview
 document.querySelector('#close').onclick = overview
@@ -140,24 +140,23 @@ if (location.pathname === '/admin' || location.pathname === '/admin/') {
   admin.onclick = () => {
     managing = !managing
     city.hidden = !managing
+    openImport.hidden = !managing
     city.value = ''
     admin.textContent = managing ? 'К поиску' : 'Управление'
     submit.textContent = managing ? 'Заселить' : 'Найти'
     input.placeholder = managing ? '@ник подписчика' : 'Найти себя по @нику'
-    hint.textContent = managing ? shared ? 'Ник и выбранный город будут видны всем' : 'Новые жители сохраняются в этом браузере' : 'Выберите жителя на карте или по нику'
     input.value = ''
     if (managing) {
+      hint.textContent = shared ? 'Ник и выбранный город будут видны всем' : 'Новые жители сохраняются в этом браузере'
       picker.open()
+    } else {
+      showSearchHint()
     }
   }
 }
 window.onkeydown = ({ key }) => {
   if (key === 'Escape') {
-    if (document.body.classList.contains('film')) {
-      toggleFilm()
-    } else {
-      overview()
-    }
+    overview()
   }
 }
 canvas.onpointerdown = ({ clientX, clientY, isPrimary }) => {
@@ -176,7 +175,7 @@ canvas.onclick = ({ clientX, clientY }) => {
   if (dragged === false && pointer.set(clientX, clientY).distanceToSquared(start) < 25) {
     pointer.set((clientX - left) * 2 / width - 1, 1 - (clientY - top) * 2 / height)
     ray.setFromCamera(pointer, camera)
-    const hit = pickTarget(ray, settlements)
+    const hit = pickTarget(ray, settlements.values())
 
     if (hit?.resident) {
       selectResident(hit.resident)
@@ -190,15 +189,16 @@ canvas.onclick = ({ clientX, clientY }) => {
   }
 }
 const showArrival = person => {
-  if (regions.length > settlements.length) {
-    const settlement = createValley(person.region)
+  const { region } = person
 
-    prepareSettlement(person.region.axis)
-    sky.clearTrees(person.region.axis)
-    settlements.push(settlement)
-    space.add(settlement.root)
+  if (region.residents.length === 1) {
+    prepareSettlement(region.axis)
+    sky.clearTrees(region.axis)
   }
   register(person)
+  if (people.length === 1 && managing === false) {
+    showSearchHint()
+  }
 }
 
 const applyGrowth = ({ growth }) => {
@@ -218,6 +218,11 @@ const synchronize = async record => {
   if (people.length === result.total) {
     applyGrowth(result)
   }
+  return result.added
+}
+
+if (admin.hidden === false) {
+  setupImport(openImport, synchronize, showArrival)
 }
 
 const poll = async () => {
@@ -286,17 +291,16 @@ form.onsubmit = async event => {
 const renderWorld = (altitude, timestampMs) => {
   let closest = 65
   let local = null
-  let regionName = altitude < 70 ? biomeName(target.copy(camera.position).normalize()) : 'Земля'
+  let regionName = altitude < 70 ? vegetation(target.copy(camera.position).normalize()).name : 'Земля'
 
   updateSun(altitude, time, camera.position, timestampMs)
   sky.update(altitude, time, camera.position)
-  for (let index = 0; index < settlements.length; index++) {
-    const settlement = settlements[index]
+  for (const [region, settlement] of settlements) {
     const distance = settlement.root.position.distanceTo(camera.position)
 
     settlement.update(camera.position, time)
     if (distance < closest) {
-      local = regions[index]
+      local = region
       closest = distance
       regionName = settlement.name
     }

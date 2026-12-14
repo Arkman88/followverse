@@ -8,7 +8,7 @@ export const sites = [
   { x: -3.35, z: 6, activity: 'Ловит рыбу', role: 'Рыбак', mood: '🐟' },
   { x: 8, z: -5, activity: 'Собирает древесину', role: 'Лесоруб', mood: '🪵' },
   { x: 9, z: 5, activity: 'Работает у хижины', role: 'Строитель', mood: '🔨' },
-  { x: -2, z: -5, activity: 'Собирает ягоды', role: 'Собиратель', mood: '🍓' }
+  { x: -2, z: -5, activity: 'Собирает семена', role: 'Собиратель', mood: '🌿' }
 ]
 
 export const marineSites = [

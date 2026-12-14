@@ -9,17 +9,30 @@ const hair = [0x472522, 0x29202b, 0xce6632, 0x61372b, 0xfac659, 0x302126]
 export const capacity = 1000
 
 export const crowd = scene => {
-  const shape = new SphereGeometry(1, 10, 8)
-  const parts = 14
+  const shape = new SphereGeometry(1, 8, 7)
+  const parts = 20
   const lieDown = new Matrix4()
   const part = new Matrix4()
   const pivot = new Matrix4()
-  const cargo = batch(scene, new BoxGeometry(), capacity)
-  const body = batch(scene, shape, capacity * parts)
+  const cargo = batch(scene, new BoxGeometry(), 2)
+  const body = batch(scene, shape, parts)
   const { mesh, put, begin } = body
+  const paletteIds = []
   const draw = (people, time) => {
-    begin()
-    cargo.begin()
+    let colorsChanged = paletteIds.length !== people.length
+
+    // Body colors depend on resident identity, even when the pose changes.
+    for (let i = 0; i < people.length; i++) {
+      const { id } = people[i]
+
+      if (paletteIds[i] !== id) {
+        paletteIds[i] = id
+        colorsChanged = true
+      }
+    }
+    paletteIds.length = people.length
+    begin(people.length * parts, colorsChanged)
+    cargo.begin(people.length * 2)
     for (const { x, z, id, angle, wait, period, carrying, mood } of people) {
       const moving = wait === 0
       const asleep = sleeping(period) && wait > 0
@@ -33,18 +46,37 @@ export const crowd = scene => {
       const face = skin[id % skin.length]
       const top = hair[id % hair.length]
       const shirt = shirts[id % shirts.length]
+      const belt = id % 2 ? 0x72442e : 0x49313a
       const blink = asleep || (time + id * 1.73) % 4.7 < .12
 
-      put(x, y + .38, z, .193, .235, .15, shirt, angle)
+      put(x, y + .385, z, .185, .214, .148, shirt, angle)
       put(x, y + .69, z, .204, .214, .201, face)
       put(x - dz * .035, y + .8, z - dx * .035, .222, .15, .215, top)
       put(x - dz * .15, y + .78 + .13 * (id % 3), z - dx * .15, .119, .135, .119, top)
       put(x, y + .24, z, .166, .105, .133, 0x533638, angle)
-      for (const side of [-1, 1]) {
-        put(x + side * (.085 * dx + stride * dz), y + .11, z + side * (-.085 * dz + stride * dx), .07, .147, .09, 0x503237, angle)
-        put(x + side * (.19 * dx - stride * dz), y + .38, z - side * (.19 * dz + stride * dx), .069, .146, .07, face, angle, side * (dancing ? 1.9 + swing * .7 : .22), moving ? side * stride * 4 : playing ? -1.4 : -.7 + swing * .45)
-      }
-      for (const side of [-1, 1]) {
+      put(x, y + .293, z, .179, .039, .146, belt, angle)
+      put(x + dz * .143, y + .293, z + dx * .143, .041, .028, .014, 0xffca67, angle)
+      for (let side = -1; side <= 1; side += 2) {
+        const step = side * stride
+        const footX = x + side * .082 * dx + step * dz
+        const footZ = z - side * .082 * dz + step * dx
+        const reach = carrying ? 1.26 : playing ? 2.03 : moving ? -step * 5 : .23 + swing * .14
+        const spread = side * (dancing ? 2.1 + swing * .64 : .19)
+        const outward = Math.sin(spread)
+        const forward = Math.cos(spread) * Math.sin(reach)
+        const armX = dx * outward + dz * forward
+        const armY = -Math.cos(spread) * Math.cos(reach)
+        const armZ = -dz * outward + dx * forward
+        const shoulderX = x + side * dx * .15
+        const shoulderZ = z - side * dz * .15
+
+        put(footX - step * dz * .5, y + .145, footZ - step * dx * .5,
+          .067, .126, .072, 0x453346, angle, 0, -step * 4.5)
+        put(footX + .026 * dz, y + .032, footZ + .026 * dx, .075, .058, .108, belt, angle)
+        put(shoulderX + armX * .061, y + .47 + armY * .061, shoulderZ + armZ * .061,
+          .077, .105, .078, shirt, angle, spread, -reach)
+        put(shoulderX + armX * .195, y + .47 + armY * .195, shoulderZ + armZ * .195,
+          .058, .102, .059, face, angle, spread, -reach)
         put(x + dz * .182 + side * dx * .075, y + .685, z + dx * .182 - side * dz * .075,
           blink ? .032 : .024, blink ? .007 : .034, .016, 0x251821, angle)
         put(x + dz * .184 + side * dx * .028, y + .619, z + dx * .184 - side * dz * .028,
@@ -66,7 +98,8 @@ export const crowd = scene => {
         }
       }
     }
-    mesh.boundingSphere = null
+    body.finish()
+    cargo.finish()
   }
 
   return { mesh, draw, parts }

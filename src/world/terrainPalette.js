@@ -6,9 +6,8 @@ const palette = [
   [1950, 0xa78161], [2600, 0xe7d4ad], [3400, 0xfff4df]
 ]
 
-const createPalette = () => {
+const createPalette = dry => {
   const ramp = new Uint8Array(8401 * 4)
-
   const colors = new Uint32Array(ramp.buffer)
 
   for (let i = 1; i < palette.length; i++) {
@@ -21,8 +20,10 @@ const createPalette = () => {
 
       for (let channel = 0; channel < 3; channel++) {
         const shift = 16 - channel * 8
+        const original = ((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t
+        const ochre = (0xe4ae69 >> shift) & 255
 
-        ramp[offset + channel] = ((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t
+        ramp[offset + channel] = original * (1 - dry) + ochre * dry
       }
       ramp[offset + 3] = 255
     }
@@ -30,12 +31,14 @@ const createPalette = () => {
   return { colors, ramp }
 }
 
-const { colors, ramp } = createPalette()
+const levels = 16
+const shades = Array.from({ length: levels + 1 }, (_, i) => createPalette(.8 * i / levels))
 
-export const mapPixel = meters => colors[Math.round(meters) + 5000]
+export const mapPixel = (meters, dry) => shades[Math.round(dry * levels)].colors[Math.round(meters) + 5000]
 
-export const terrainTint = (meters, color) => {
+export const terrainTint = (meters, color, dry) => {
   const offset = (Math.round(meters) + 5000) * 4
+  const { ramp } = shades[Math.round(dry * levels)]
 
   return color.setRGB(ramp[offset] / 255, ramp[offset + 1] / 255, ramp[offset + 2] / 255).convertSRGBToLinear()
 }

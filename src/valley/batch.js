@@ -1,10 +1,12 @@
-import { Color, InstancedMesh, MeshStandardMaterial, Object3D } from 'three'
+import { Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D } from 'three'
 
 const pose = new Object3D()
 const color = new Color()
 
 export const batch = (scene, geometry, limit, material = new MeshStandardMaterial()) => {
   const mesh = new InstancedMesh(geometry, material, limit)
+  let updateColors = true
+
   const put = (x, y, z, w, h, d, tint, yaw = 0, tilt = 0, pitch = 0) => {
     const index = mesh.count++
 
@@ -13,17 +15,44 @@ export const batch = (scene, geometry, limit, material = new MeshStandardMateria
     pose.scale.set(w, h, d)
     pose.updateMatrix()
     mesh.setMatrixAt(index, pose.matrix)
-    mesh.setColorAt(index, color.set(tint))
+    if (updateColors) {
+      mesh.setColorAt(index, color.set(tint))
+    }
   }
-  const begin = () => {
+  const begin = (required = 0, colorsChanged = true) => {
+    const { instanceMatrix } = mesh
+
+    if (required > instanceMatrix.count) {
+      const capacity = Math.max(required, instanceMatrix.count * 2)
+
+      // All instances are rebuilt below. Release the previous GPU buffers before replacing them.
+      mesh.dispose()
+      mesh.instanceMatrix = new InstancedBufferAttribute(new Float32Array(capacity * 16), 16)
+      mesh.instanceColor = null
+    }
+    updateColors = colorsChanged || mesh.instanceColor === null
     mesh.count = 0
-    mesh.instanceMatrix.needsUpdate = true
     mesh.frustumCulled = false
+    mesh.instanceMatrix.needsUpdate = true
+  }
+  const finish = () => {
+    const { count, instanceMatrix, instanceColor } = mesh
+
+    instanceMatrix.clearUpdateRanges()
+    if (count > 0) {
+      instanceMatrix.addUpdateRange(0, count * instanceMatrix.itemSize)
+      if (updateColors) {
+        instanceColor.clearUpdateRanges()
+        instanceColor.addUpdateRange(0, count * instanceColor.itemSize)
+        instanceColor.needsUpdate = true
+      }
+    }
+    mesh.boundingSphere = null
   }
 
   mesh.count = 0
   mesh.castShadow = true
   mesh.receiveShadow = true
   scene.add(mesh)
-  return { mesh, put, begin }
+  return { mesh, put, begin, finish }
 }

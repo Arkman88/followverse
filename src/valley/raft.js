@@ -38,13 +38,12 @@ export const raft = (scene, residents) => {
 
     while (cabins < target) {
       const { x, z } = huts[cabins]
-
-      poles.put(x, .6, z, 1.15, 1.2, 1.15, 0xf7cc85)
-      roofs.put(x, 1.88, z, 1.63, 1.56, 1.63, 0xd75329)
       const side = cabins % 2 ? 1 : -1
       const dockX = side === 1 ? 15.5 : -7.5
       const dockZ = -8 + Math.floor(cabins / 2) * 8
 
+      poles.put(x, .6, z, 1.15, 1.2, 1.15, cabins % 2 ? 0xf7cc85 : 0xffdfab)
+      roofs.put(x, 1.88, z, 1.63, 1.56, 1.63, cabins % 2 ? 0xd75329 : 0x318e92)
       bridges.put(dockX, -.1, dockZ, 3.2, .23, 1.6, 0xe2ad6a)
       boats.put(dockX + side * 2.3, -.55, dockZ, .73, .42, 2.1, 0x743d23)
       boats.put(dockX + side * 2.3, -.31, dockZ, .52, .22, 1.61, 0xe7b66f)

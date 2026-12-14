@@ -34,7 +34,7 @@ test('Clouds remain outside the planet and air replaces the space background dur
   const scene = new Scene()
   const update = environment(scene).update
   const point = new Vector3(0, 0, size + 450)
-  const clouds = scene.children.find(mesh => mesh.isMesh && mesh.material.transparent)
+  const clouds = scene.getObjectByName('clouds')
   const center = new Vector3()
   const { geometry: { attributes: { position } } } = clouds
 
@@ -76,30 +76,38 @@ test('Click descent keeps the horizon upright in both hemispheres and across a p
   }
 })
 
-test('Manual rotation keeps latitude fixed before and after a flight', () => {
-  const nav = orbit(new PerspectiveCamera(), null)
-  const { controls, proxy } = nav
-  const destination = new Vector3(1, -.6, .5).normalize()
+test('Zooming out from either pole restores the initial tilt and keeps longitude', () => {
+  for (const aspect of [.45, 1.8]) {
+    // OrbitControls stops just short of the axis, where longitude is still defined.
+    for (const pole of [1e-6, Math.PI - 1e-6]) {
+      const camera = new PerspectiveCamera()
+      const nav = orbit(camera, null)
+      const { proxy, controls } = nav
+      const initial = proxy.position.angleTo(new Vector3(0, 1, 0))
+      const longitude = 1.3
+      const previous = camera.quaternion.clone()
+      let home
 
-  nav.update(1 / 60)
-  for (const altitude of [455, 38]) {
-    const latitude = proxy.position.y / proxy.position.length()
-    const longitude = controls.getAzimuthalAngle()
-
-    proxy.position.setFromSphericalCoords(altitude, .4, longitude + .7)
-    controls.update()
-    assert.ok(Math.abs(proxy.position.y / proxy.position.length() - latitude) < 1e-8)
-    assert.ok(Math.abs(controls.getAzimuthalAngle() - longitude) > .6)
-    assert.ok(Math.abs(proxy.position.length() - altitude) < 1e-8)
-    nav.fly(destination, 38)
-    for (let i = 0; i < 240; i++) {
+      nav.resize(aspect)
+      home = nav.update(1 / 60)
+      proxy.position.setLength(home * .5)
       nav.update(1 / 60)
+      proxy.position.setFromSphericalCoords(home * .5, pole, longitude)
+      nav.update(1 / 60)
+      assert.ok(Math.abs(controls.getPolarAngle() - pole) < .00001)
+      proxy.position.setLength(home)
+      for (let i = 0; i < 90; i++) {
+        previous.copy(camera.quaternion)
+        nav.update(1 / 60)
+        assert.ok(previous.angleTo(camera.quaternion) < .06)
+      }
+      assert.ok(Math.abs(controls.getPolarAngle() - initial) < 1e-6)
+      assert.ok(Math.abs(controls.getAzimuthalAngle() - longitude) < 1e-6)
     }
-    assert.ok(proxy.position.angleTo(destination) < 1e-6)
   }
 })
 
-test('Mouse and touch drags keep the globe axis steady and stop on release', () => {
+test('Mouse and touch lock latitude at overview and reach both poles when zoomed in', () => {
   for (const pointerType of ['mouse', 'touch']) {
     const canvas = Object.assign(new EventTarget(), {
       style: {}, clientHeight: 800, getRootNode: () => canvas,
@@ -135,6 +143,44 @@ test('Mouse and touch drags keep the globe axis steady and stop on release', () 
       assert.ok(end.distanceTo(camera.position) < 1e-6)
       assert.ok(axis.clone().multiplyScalar(size).project(camera).distanceTo(pole) < 1e-6)
     }
+    nav.proxy.position.setLength(250)
+    nav.update(1 / 60)
+    send('pointerdown', 300, 400)
+    for (let i = 1; i <= 4; i++) {
+      send('pointermove', 300, 400 + i * 250)
+    }
+    assert.ok(nav.controls.getPolarAngle() < .00001)
+    for (let i = 1; i <= 6; i++) {
+      send('pointermove', 300, 1400 - i * 300)
+    }
+    send('pointerup', 300, -400)
+    assert.ok(nav.controls.getPolarAngle() > Math.PI - .00001)
+    nav.overview()
+    for (let frame = 0; frame < 240; frame++) {
+      nav.update(1 / 60)
+    }
+    assert.ok(camera.position.distanceTo(end) < 1e-5)
     nav.controls.dispose()
   }
+})
+
+test('Zooming out after a flight across the pole leaves north upright', () => {
+  const camera = new PerspectiveCamera()
+  const nav = orbit(camera, null)
+  const home = nav.proxy.position.length()
+  const north = new Vector3(0, 1, 0)
+  const destination = new Vector3(0, 1, -.04).normalize()
+
+  nav.proxy.position.set(0, 1, .04).setLength(180)
+  nav.update(1 / 60)
+  nav.fly(destination, 120)
+  for (let frame = 0; frame < 100; frame++) {
+    nav.update(1 / 60)
+  }
+  nav.proxy.position.setLength(home)
+  for (let frame = 0; frame < 180; frame++) {
+    nav.update(1 / 60)
+  }
+  north.projectOnPlane(nav.proxy.position).normalize()
+  assert.ok(camera.up.dot(north) > .99999)
 })

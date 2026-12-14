@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, DataTexture, DirectionalLight, HemisphereLight, LinearFilter,
+  AdditiveBlending, Color, DataTexture, DirectionalLight, HemisphereLight, LinearFilter, MathUtils,
   Mesh, MeshBasicMaterial, SphereGeometry, Sprite, SpriteMaterial, Vector3
 } from 'three'
 
@@ -40,6 +40,11 @@ export const solarSystem = scene => {
   const sun = new Mesh(new SphereGeometry(88, 48, 32), new MeshBasicMaterial({ color: 0xfff7d1, fog: false }))
   const light = new DirectionalLight(0xffefd9, 3.25)
   const ambient = new HemisphereLight(0xb7d4ff, 0x94afff, .29)
+  const noon = light.color.clone()
+  const golden = new Color(0xffad69)
+  const sky = ambient.color.clone()
+  const reflected = new Color(0xffcfac)
+  const axis = new Vector3()
   const moon = createMoon()
   const { shadow } = light
   let local = null
@@ -53,8 +58,16 @@ export const solarSystem = scene => {
   return (altitude, time, cameraPosition, timestampMs = Date.now()) => {
     const angle = 2.28 + time * 2 * Math.PI / orbitPeriodSeconds
     const close = altitude < 60
+    const direction = sunDirection(timestampMs, sunlight)
+    const elevation = axis.copy(cameraPosition).normalize().dot(direction)
+    const localLight = 1 - MathUtils.smoothstep(altitude, 38, 115)
+    const warmth = localLight * (1 - MathUtils.smoothstep(Math.abs(elevation), 0, .34))
+    const day = MathUtils.smoothstep(elevation, -.15, .25)
 
-    sunDirection(timestampMs, sunlight)
+    light.color.copy(noon).lerp(golden, warmth)
+    sun.material.color.copy(light.color)
+    ambient.color.copy(sky).lerp(reflected, warmth * .55)
+    ambient.intensity = .29 + localLight * (.08 + .26 * day + .1 * warmth)
     sun.position.copy(sunlight).multiplyScalar(3300)
     moon.position.set(Math.sin(angle), 0, Math.cos(angle)).applyAxisAngle(orbitAxis, .14).multiplyScalar(orbitRadius)
     moon.lookAt(0, 0, 0)

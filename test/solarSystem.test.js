@@ -71,3 +71,17 @@ test('Daylight follows Moscow time at the first village even when simulation tim
   update(455, 0, axis, Date.UTC(2026, 11, 21, 9))
   assert.ok(sunlight.y < -.39)
 })
+
+test('Sunset warms local lighting without tinting the whole planet', () => {
+  const scene = new Scene()
+  const update = solarSystem(scene)
+  const light = scene.children.find(child => child.isDirectionalLight)
+  const { axis } = regions[0]
+  const sunset = Date.UTC(2026, 2, 20, 15)
+  const neutral = light.color.clone()
+
+  update(8, 0, axis, sunset)
+  assert.ok(light.color.b < neutral.b)
+  update(455, 0, axis, sunset)
+  assert.ok(light.color.equals(neutral))
+})

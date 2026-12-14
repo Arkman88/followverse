@@ -21,6 +21,9 @@ export const orbit = (camera, canvas) => {
   const east = new Vector3()
   const eye = new Vector3()
   const north = new Vector3(0, 1, 0)
+  const initialDirection = new Vector3(-.36, .12, 1).normalize()
+  const homePolar = initialDirection.angleTo(north)
+  const overviewPoint = new Vector3()
   let elapsed = 0
   let duration = 0
   let from = 0
@@ -58,9 +61,25 @@ export const orbit = (camera, canvas) => {
       fly(point, 8, point)
     }
   }
+  const resize = aspect => {
+    const flying = elapsed < duration
+    const returning = flying && to === home
+    const atHome = Math.abs(proxy.position.length() - home) < 1e-6
+
+    camera.aspect = aspect
+    camera.updateProjectionMatrix()
+    home = Math.min(controls.maxDistance, plateau * (Math.max(3.4, 3.2 / aspect) - 1))
+    if (returning) {
+      to = home
+    } else if (flying === false && atHome) {
+      proxy.position.setLength(home)
+    }
+  }
   const overview = () => {
-    home = plateau * (Math.max(3.4, 3.2 / camera.aspect) - 1)
-    fly(proxy.position, home)
+    const { x, z } = proxy.position
+
+    overviewPoint.setFromSphericalCoords(1, homePolar, Math.atan2(x, z))
+    fly(overviewPoint, home)
   }
   const move = dt => {
     const active = elapsed < duration
@@ -78,11 +97,14 @@ export const orbit = (camera, canvas) => {
     } else if (tracking) {
       proxy.position.copy(tracking).setLength(altitude)
     }
-    // Flights set the latitude. Pointer and touch gestures can only change longitude.
-    const polarAngle = proxy.position.angleTo(north)
+    // Keep the full polar range until the last part of the zoom back to the globe.
+    const manual = active === false && tracking === null
+    const alignment = manual ? MathUtils.smoothstep(altitude / home, .65, 1) : 0
+    const polar = proxy.position.angleTo(north)
+    const step = dt * 2.5
 
-    controls.minPolarAngle = polarAngle
-    controls.maxPolarAngle = polarAngle
+    controls.minPolarAngle = Math.min(homePolar * alignment, polar + step)
+    controls.maxPolarAngle = Math.max(MathUtils.lerp(Math.PI, homePolar, alignment), polar - step)
     controls.rotateSpeed = Math.min(.78, (altitude + lift) / 930)
     controls.update(dt)
     direction.copy(proxy.position).normalize()
@@ -101,10 +123,16 @@ export const orbit = (camera, canvas) => {
 
       target.lerp(tracking, Math.max(0, (progress - .85) / .15))
     }
-    if (active || tracking) {
-      // Preserve the horizon through polar crossings during automatic flights.
-      transport.setFromUnitVectors(previousDirection, direction)
-      tangent.applyQuaternion(transport).projectOnPlane(direction).normalize()
+    if (manual) {
+      // Apply yaw first so even a large horizontal drag follows the same parallel.
+      const yaw = Math.atan2(direction.x, direction.z) - Math.atan2(previousDirection.x, previousDirection.z)
+
+      previousDirection.applyAxisAngle(north, yaw)
+      tangent.applyAxisAngle(north, yaw)
+    }
+    transport.setFromUnitVectors(previousDirection, direction)
+    tangent.applyQuaternion(transport).projectOnPlane(direction).normalize()
+    if (active || tracking || alignment > 0) {
       east.crossVectors(north, direction)
       if (east.lengthSq() > .01) {
         const correction = Math.atan2(tangent.dot(east), tangent.dot(north))
@@ -112,11 +140,6 @@ export const orbit = (camera, canvas) => {
 
         tangent.applyAxisAngle(direction, MathUtils.clamp(correction, -limit, limit))
       }
-    } else {
-      // Rotate the entire view around the world axis without a delayed roll correction.
-      const yaw = Math.atan2(direction.x, direction.z) - Math.atan2(previousDirection.x, previousDirection.z)
-
-      tangent.applyAxisAngle(north, yaw).projectOnPlane(direction).normalize()
     }
     previousDirection.copy(direction)
     camera.position.copy(target)
@@ -148,6 +171,6 @@ export const orbit = (camera, canvas) => {
   controls.maxDistance = 2600
   controls.zoomSpeed = 1.65
   controls.addEventListener('start', hold)
-  proxy.position.set(-.36, .12, 1).setLength(home)
-  return { update, overview, fly, selectResident, controls, proxy }
+  proxy.position.copy(initialDirection).multiplyScalar(home)
+  return { update, resize, overview, fly, selectResident, controls, proxy }
 }

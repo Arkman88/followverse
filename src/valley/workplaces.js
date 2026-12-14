@@ -17,7 +17,7 @@ export const workplaces = (scene, { growth, residents, water }) => {
         boards.put(x, .09, z + row * .48, 2.2, .18, .42, 0x874627)
         for (let i = -2; i <= 2; i++) {
           goods.put(x + i * .41, .24, z + row * .48, .19, .2, .18, i % 2 ? 0x98ca32 : 0x498e32)
-          goods.put(x + i * .41, .37, z + row * .48, .09, .1, .09, 0xff9e2a)
+          goods.put(x + i * .41, .37, z + row * .48, .09, .1, .09, 0x91b34a)
         }
       }
     } else if (model === 'market') {
@@ -27,7 +27,7 @@ export const workplaces = (scene, { growth, residents, water }) => {
       boards.put(x, .49, z, 2.3, .26, .92, wood)
       for (let i = -3; i <= 3; i++) {
         boards.put(x + i * .34, 1.69, z, .34, .13, 1.6, i % 2 ? linen : 0xd44b36, 0, 0, .12)
-        goods.put(x + i * .29, .73, z, .14, .15, .22, water ? 0x91deea : i % 2 ? 0xffbb36 : 0xc84243)
+        goods.put(x + i * .29, .73, z, .14, .15, .22, water ? 0x91deea : i % 2 ? 0xd5a565 : 0x9b6339)
       }
     } else if (model === 'lighthouse' || model === 'observatory') {
       posts.put(x, 1.2, z, .71, 2.4, .71, linen)
