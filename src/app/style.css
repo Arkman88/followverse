@@ -1,0 +1,39 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #081624; color: #fff; font: 15px system-ui; display: grid; place-items: center; height: 100dvh }
+main { position: relative; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at center,#18435f,#060e21) }
+canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+main::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#102a4090,transparent 23%, transparent 74%,#0d222ca3); pointer-events: none }
+header, footer, nav, output { position: absolute; z-index: 1 }
+header { top: 4%; left: 4%; pointer-events: none; text-shadow: 0 1px 8px #1425089c }
+header div { font-weight: 800; font-size: 11px; letter-spacing: .18em; color: #edffae }
+h1 { margin: 4px 0; font-size: clamp(23px,3vw,38px); letter-spacing: -.05em }
+nav { top: 4%; right: 4%; display: flex; gap: 6px }
+button, input { border: none; color: inherit; background: transparent; font: inherit; padding: 11px 17px; border-radius: 26px }
+button { background: #e0ff93; color: #1a3323; font-weight: 700; cursor: pointer }
+nav button, form, article, output { background: #112935e6; box-shadow: 0 5px 22px #15261e2b; border: 1px solid #ffffff33 }
+nav button { color: white; font-size: 13px }
+footer { bottom: 4%; left: 50%; transform: translateX(-50%); width: min(92%,390px); text-align: center }
+form { margin: 10px auto; display: flex; padding: 5px; border-radius: 32px }
+input { min-width: 0; flex: 1; font-size: 16px }
+input::placeholder { color: #e0eff2 }
+small { font-size: 13px; text-shadow: 0 1px 4px #122 }
+article { border-radius: 22px; text-align: left; padding: 16px 22px }
+p { margin: 6px 0 }
+summary { cursor: pointer; font-size: 13px; color: #e0ff93 }
+section { font-size: 13px; margin-top: 6px }
+#close { float: right; padding: 1px 8px; color: white; background: transparent; font-size: 22px }
+output { top: 39%; left: 50%; transform: translate(-50%,-100%); padding: 6px 12px; border-radius: 16px; pointer-events: none; white-space: nowrap }
+.film main { width: min(100vw,56.25dvh); height: min(100dvh,177.7778vw) }
+.film footer, .film header, .film nav button:not(#film), .film main::after { display: none }
+.film nav { opacity: 0 }
+.film nav:hover { opacity: 1 }
+@media(max-width:650px) {
+  nav { top: 12px; right: 12px }
+  nav button { padding: 8px 12px }
+  header { top: 62px }
+}
+form { flex-wrap: wrap }
+#city { flex-basis: 100%; border-bottom: 1px solid #ffffff26; border-radius: 20px 20px 0 0 }
+#origin { font-size: 12px; margin-bottom: 8px; color: #bbe7eb }
+.sources { display: block; margin-top: 5px; color: #daf0ff; font-size: 11px }
+#growth:not(:empty) { margin-top: 8px; width: fit-content; max-width: min(88vw, 430px); padding: 7px 12px; font-size: 13px; border-radius: 12px; background: #112935ce }

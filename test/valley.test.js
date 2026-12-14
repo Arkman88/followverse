@@ -1,0 +1,111 @@
+import { strict as assert } from 'node:assert'
+import { test } from 'node:test'
+
+import { createValley } from '../src/app/valley.js'
+import { regions, settlementRadius, surface } from '../src/world/regions.js'
+import { orbit } from '../src/world/orbit.js'
+import { PerspectiveCamera } from 'three'
+import { addResident, advance } from '../src/valley/life.js'
+
+test('A full village works, rests and completes a hut without losing residents', () => {
+  const people = []
+
+  for (let id = 0; id < 100; id++) {
+    addResident(people, 'person' + id)
+  }
+  const { root, update, villagers } = createValley({ ...regions[0], residents: people })
+
+  update(root.position, 0)
+  for (let tick = 0; tick < 3000; tick++) {
+    advance(people, .1, 600)
+  }
+  update(root.position, 300)
+  assert.equal(people.length, 100)
+  assert.equal(new Set(people.map(person => person.id)).size, 100)
+  assert.ok(people.reduce((total, person) => total + person.deliveries, 0) >= 104)
+  for (const { history, site, x, z } of people) {
+    assert.ok(history.includes(site.activity))
+    assert.ok(history.includes('Отдыхает у огня'))
+    assert.ok(Number.isFinite(x + z))
+    assert.equal(history.length, 5)
+  }
+  assert.equal(villagers.mesh.count, villagers.parts * people.length)
+  for (const mesh of root.children[1].children) {
+    if (mesh.isInstancedMesh) {
+      assert.ok(mesh.count <= mesh.instanceMatrix.count)
+      assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+    }
+  }
+})
+
+test('Flights to every settlement stay above the globe and center the destination', () => {
+  const camera = new PerspectiveCamera(43, 1, .08, 7000)
+  const nav = orbit(camera, null)
+
+  for (const region of regions) {
+    const { axis } = region
+    const destination = axis.clone().multiplyScalar(settlementRadius(region))
+
+    assert.ok(Math.abs(axis.length() - 1) < 1e-6)
+    nav.fly(destination, 8, destination)
+    for (let frame = 0; frame < 240; frame++) {
+      const direction = camera.position.clone()
+
+      nav.update(1 / 60)
+      direction.copy(camera.position).normalize()
+      assert.ok(camera.position.length() > surface(direction))
+    }
+    const elevation = Math.asin(camera.position.clone().sub(destination).normalize().dot(axis))
+
+    assert.ok(elevation > .35 && elevation < .52)
+    assert.ok(destination.distanceTo(camera.position) < 11)
+    assert.ok(Math.abs(destination.clone().project(camera).y) < 1e-6)
+  }
+})
+
+test('Every resident belongs to one settlement, including newly added names', async () => {
+  const entries = new Map()
+  const storage = {
+    getItem: key => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value)
+  }
+
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
+  const { people, settle } = await import('../src/app/population.js')
+
+  assert.equal(people.length, 100)
+  assert.ok(regions.every(({ residents }) => residents.length === 20))
+  settle('newcomer')
+  assert.equal(new Set(regions.flatMap(({ residents }) => residents)).size, 101)
+  for (const person of people) {
+    assert.ok(regions[person.id % regions.length].residents.includes(person))
+  }
+})
+
+test('Selecting a visible neighbor holds the exact shot, including during pointer down', () => {
+  const camera = new PerspectiveCamera(43, 1, .08, 7000)
+  const nav = orbit(camera, null)
+  const point = regions[0].axis.clone().multiplyScalar(185.48)
+  const position = camera.position.clone()
+  const rotation = camera.quaternion.clone()
+
+  nav.selectResident(point, false)
+  for (let i = 0; i < 240; i++) {
+    nav.update(1 / 60)
+  }
+  position.copy(camera.position)
+  rotation.copy(camera.quaternion)
+  nav.controls.dispatchEvent({ type: 'start' })
+  nav.update(1 / 60)
+  point.x += 1
+  nav.selectResident(point, true)
+  for (let i = 0; i < 120; i++) {
+    point.x += .01
+    nav.update(1 / 60)
+    assert.ok(camera.position.equals(position))
+    assert.ok(camera.quaternion.equals(rotation))
+  }
+  nav.selectResident(regions[1].axis.clone().multiplyScalar(185), false)
+  nav.update(.1)
+  assert.ok(camera.position.distanceTo(position) > .01)
+})

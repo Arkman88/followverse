@@ -1,0 +1,71 @@
+import {
+  AdditiveBlending, DataTexture, DirectionalLight, HemisphereLight, LinearFilter,
+  Mesh, MeshBasicMaterial, SphereGeometry, Sprite, SpriteMaterial, Vector3
+} from 'three'
+
+import { createMoon } from './moon.js'
+import { plateau, size } from './regions.js'
+
+import { sunDirection } from './sunDirection.js'
+
+export const sunlight = sunDirection(Date.now(), new Vector3())
+const orbitAxis = new Vector3(1, 0, 0)
+const orbitRadius = size * 6
+const orbitPeriodSeconds = 900
+
+const corona = () => {
+  const width = 128
+  const pixels = new Uint8Array(width * width * 4)
+  const map = new DataTexture(pixels, width, width)
+  const sprite = new Sprite(new SpriteMaterial({
+    map, color: 0xffbb60, blending: AdditiveBlending, depthWrite: false, fog: false
+  }))
+
+  for (let i = 0; i < width * width; i++) {
+    const x = (i % width + .5) / width - .5
+    const y = (Math.floor(i / width) + .5) / width - .5
+    const r = Math.hypot(x, y) * 2
+    const glow = Math.min(1, .018 / (r * r + .001)) * Math.max(0, 1 - r) ** 2
+
+    pixels.fill(255, i * 4, i * 4 + 3)
+    pixels[i * 4 + 3] = Math.round(255 * glow)
+  }
+  map.magFilter = LinearFilter
+  map.needsUpdate = true
+  sprite.scale.setScalar(1600)
+  return sprite
+}
+
+export const solarSystem = scene => {
+  const sun = new Mesh(new SphereGeometry(88, 48, 32), new MeshBasicMaterial({ color: 0xfff7d1, fog: false }))
+  const light = new DirectionalLight(0xffefd9, 3.25)
+  const ambient = new HemisphereLight(0xb7d4ff, 0x94afff, .29)
+  const moon = createMoon()
+  const { shadow } = light
+  let local = null
+
+  sun.add(corona())
+  light.castShadow = true
+  shadow.mapSize.set(2048, 2048)
+  shadow.normalBias = .045
+  scene.add(sun, light, light.target, ambient, moon)
+
+  return (altitude, time, cameraPosition, timestampMs = Date.now()) => {
+    const angle = 2.28 + time * 2 * Math.PI / orbitPeriodSeconds
+    const close = altitude < 60
+
+    sunDirection(timestampMs, sunlight)
+    sun.position.copy(sunlight).multiplyScalar(3300)
+    moon.position.set(Math.sin(angle), 0, Math.cos(angle)).applyAxisAngle(orbitAxis, .14).multiplyScalar(orbitRadius)
+    moon.lookAt(0, 0, 0)
+    if (local !== close) {
+      const extent = close ? 32 : size + 40
+
+      local = close
+      Object.assign(shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, far: 900 })
+      shadow.camera.updateProjectionMatrix()
+    }
+    light.target.position.copy(cameraPosition).setLength(close ? plateau : 0)
+    light.position.copy(light.target.position).addScaledVector(sunlight, 450)
+  }
+}

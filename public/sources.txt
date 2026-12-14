@@ -1,0 +1,18 @@
+Новая Земля · Поздняя юра · 150 млн лет назад
+
+Рельеф и глубины
+C. R. Scotese & N. Wright (2018), PALEOMAP Paleodigital Elevation Models (PaleoDEMs), Map33_150Ma, 1° × 1°.
+https://www.earthbyte.org/paleodem-resource-scotese-and-wright-2018/
+https://www.earthbyte.org/webdav/ftp/Data_Collections/Scotese_Wright_2018_PaleoDEM/License.txt
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Преобразовано в сетку JSON. Артефакт у северного полюса заменён соседним значением. Применены интерполяция, стилизованные цвета, преувеличение высот и выравнивание участков под поселения.
+
+Современные населённые пункты
+GeoNames, cities15000, https://www.geonames.org/ и https://download.geonames.org/export/dump/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Выбраны названия, варианты написания, координаты центров городов и коды стран.
+
+Древние координаты
+GPlates Web Service, модель PALEOMAP, 150 Ma
+https://gwsdoc.gplates.org/reconstruction/reconstruct-points/
+Координаты центров городов перенесены по модели движения плит. Города без результата не классифицируются. Древние положения и границы суши приблизительны, особенно у берегов. Поселения объединяют соседние точки одного типа. Позиции фигурок, растительность, постройки и поведение жителей условны.

@@ -1,0 +1,28 @@
+import { ConeGeometry, CylinderGeometry } from 'three'
+
+import { batch } from './batch.js'
+import { sites } from './layout.js'
+
+export const building = scene => {
+  const { x, z } = sites[2]
+  const wall = batch(scene, new CylinderGeometry(1, 1, 1, 12), 12)
+  const roof = batch(scene, new ConeGeometry(1.65, 1.45, 16), 1)
+  let stage = 0
+
+  return deliveries => {
+    const next = Math.min(13, Math.floor(deliveries / 8))
+
+    while (stage < next) {
+      if (stage < 12) {
+        wall.put(x, .06 + .11 * stage, z, 1.06, .12, 1.06, 0xe2a569)
+        wall.mesh.instanceMatrix.needsUpdate = true
+        wall.mesh.instanceColor.needsUpdate = true
+        wall.mesh.boundingSphere = null
+      } else {
+        roof.put(x, 1.93, z, 1, 1, 1, 0xff9f42)
+        roof.mesh.boundingSphere = null
+      }
+      stage++
+    }
+  }
+}
