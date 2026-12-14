@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Followverse · Земля</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/src/app/style.css">
 <main>
   <canvas></canvas>
@@ -18,16 +19,11 @@
       <button id="open-import" hidden>Заселить списком</button>
     </div>
     <small id="hint" role="status">Загружаем мир…</small>
-    <a class="sources" href="/sources.txt" aria-haspopup="dialog" aria-controls="map-sources">Источники карты</a>
+    <a class="sources" href="/sources.html" target="_blank" rel="noopener" title="Открыть в новой вкладке">Источники карты</a>
+    <button id="logout" form="sign-out" name="action" value="logout">Выйти</button>
   </footer>
 </main>
-<dialog id="map-sources" aria-labelledby="sources-title">
-  <div class="sources-heading">
-    <h2 id="sources-title">Источники карты</h2>
-    <button type="button" aria-label="Закрыть источники">×</button>
-  </div>
-  <div class="sources-content"><!-- map-sources --></div>
-</dialog>
+<form id="sign-out" hidden method="post" action="/admin"></form>
 <dialog id="import-residents" aria-labelledby="import-title">
   <div class="import-heading"><h2 id="import-title">Заселение списком</h2><button id="close-import" aria-label="Закрыть">×</button></div>
   <div id="instagram-source" hidden>

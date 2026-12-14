@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Источники карты · Followverse</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/sources.css">
+</head>
+<body>
+  <header><strong>FOLLOWVERSE</strong><a href="/">← К карте</a></header>
+  <main>
+    <h1>Источники карты</h1>
+    <section>
+      <h2>Рельеф и глубины</h2>
+      <div>
+        <cite>C. R. Scotese &amp; N. Wright (2018), PALEOMAP Paleodigital Elevation Models (PaleoDEMs), Map33_150Ma, 1° × 1°.</cite>
+        <a href="https://www.earthbyte.org/paleodem-resource-scotese-and-wright-2018/">PALEOMAP</a>
+        <a href="https://www.earthbyte.org/webdav/ftp/Data_Collections/Scotese_Wright_2018_PaleoDEM/License.txt">Условия</a>
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+        <details><summary>Как мы обработали рельеф</summary><p>Преобразовано в сетку JSON. Артефакт у северного полюса заменён соседним значением. Применены интерполяция, стилизованные цвета, преувеличение высот и выравнивание участков под поселения.</p></details>
+      </div>
+    </section>
+    <section>
+      <h2>Климат</h2>
+      <div>
+        <cite>Pohl et al. (2022), Phanerozoic continental climate and Köppen–Geiger climate classes, FOAM.</cite>
+        <a href="https://doi.org/10.5281/zenodo.6620441">Данные FOAM</a>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9278035/">Статья</a>
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+        <details>
+          <summary>Как мы совместили две модели</summary>
+          <p>Для приблизительной оценки климата на 150 млн лет назад использованы два соседних среза, 160 и 140 млн лет назад. Сетка 128 × 128 с шагом 2,8125° по долготе и 1,40625° по широте. Ячейки идут с запада на восток от 0° и с юга на север. Из ежемесячных значений рассчитаны средняя температура верхнего слоя почвы (°C) и ориентировочные годовые осадки (мм, среднее за сутки × 365). Месяцы имеют равный вес.</p>
+          <p>Где суша есть в обоих срезах, взято среднее. Где только в одном, взяты его данные. Пробелы заполнены послойным усреднением соседних ячеек с переносом через нулевой меридиан. Значения округлены, при отображении применяется билинейная интерполяция. Сушу и океан определяет рельеф PALEOMAP на 150 млн лет назад. Оценки особенно условны вблизи берегов и на высоких широтах.</p>
+        </details>
+      </div>
+    </section>
+    <section>
+      <h2>Растительность</h2>
+      <div>
+        <cite>National Park Service · The Morrison Formation</cite>
+        <a href="https://www.nps.gov/subjects/fossils/the-morrison-formation.htm">Флора формации Моррисон</a>
+        <details><summary>Насколько точны леса на карте</summary><p>Формы растений, границы растительных зон, густота леса и цвет почвы заданы для игры. Точные ареалы отдельных видов по ископаемым находкам не восстанавливались.</p></details>
+      </div>
+    </section>
+    <section>
+      <h2>Современные города</h2>
+      <div>
+        <cite>GeoNames · cities15000</cite>
+        <a href="https://www.geonames.org/">GeoNames</a>
+        <a href="https://download.geonames.org/export/dump/">Каталог данных</a>
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      </div>
+    </section>
+    <section>
+      <h2>Древние координаты</h2>
+      <div>
+        <cite>GPlates Web Service, модель PALEOMAP, 150 Ma</cite>
+        <a href="https://gwsdoc.gplates.org/reconstruction/reconstruct-points/">Реконструкция точек в GPlates</a>
+        <details><summary>Как читать карту поселений</summary><p>Координаты центров городов перенесены по модели движения плит. Города без результата не классифицируются. Древние положения и границы суши приблизительны, особенно у берегов. Поселения объединяют соседние точки одного типа. Позиции фигурок, растительность, постройки и поведение жителей условны.</p></details>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

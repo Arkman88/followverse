@@ -6,6 +6,9 @@ import { world } from './world.js'
 
 const { ADMIN_PASSWORD, STATE_DIRECTORY, PORT = '18644' } = process.env
 const { join, importResidents, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
+const { authorize, active } = requireAdmin({
+  password: ADMIN_PASSWORD, directory: STATE_DIRECTORY, origin: 'https://followverse.ru'
+})
 const arrivals = new Set()
 const server = createServer(async (request, response) => {
   const { method, headers, url } = request
@@ -17,8 +20,8 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(body))
   }
 
-  if (method === 'GET' && (path === '/admin' || path === '/admin/')) {
-    if (requireAdmin(request, response, ADMIN_PASSWORD)) {
+  if (path === '/admin' || path === '/admin/') {
+    if (await authorize(request, response)) {
       try {
         const page = await readFile('/srv/social-earth/current/index.html')
 
@@ -33,7 +36,7 @@ const server = createServer(async (request, response) => {
       send(200, snapshot(offset))
     } else if (method === 'POST' && headers.origin === 'https://followverse.ru' &&
         headers['content-type'] === 'application/json' && Number(headers['content-length']) <= 65536) {
-      if (requireAdmin(request, response, ADMIN_PASSWORD)) {
+      if (active(headers)) {
         const chunks = []
         let entry
 
@@ -62,6 +65,8 @@ const server = createServer(async (request, response) => {
             send(added > 0 ? 201 : 200, { ...snapshot(offset), added })
           }
         }
+      } else {
+        send(ADMIN_PASSWORD ? 401 : 503, { error: 'Войдите в управление заново' })
       }
     } else {
       send(403, { error: 'Запрос отклонён' })

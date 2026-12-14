@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход · Followverse</title>
+<style>
+body { background: #081624; color: #edf6ff; font: 16px/1.5 system-ui; margin: 0 }
+main { max-width: 340px; margin: 12vh auto; padding: 24px }
+strong, a { color: #e0ff93 }
+strong { font-size: 12px; letter-spacing: .16em }
+h1 { margin: 8px 0 24px; font-size: 26px }
+input, button { box-sizing: border-box; width: 100%; padding: 13px 16px; border-radius: 14px; font: inherit }
+input { margin-top: 6px; background: #112935; color: white; border: 1px solid #567485 }
+button { border: none; background: #e0ff93; color: #112935; font-weight: bold; cursor: pointer }
+p { color: #bad0df; font-size: 14px }
+[role=alert] { color: #ffbbaa }
+</style>
+<main>
+  <strong>FOLLOWVERSE</strong>
+  <h1>Вход в управление</h1>
+  <form method="post" action="/admin">
+    <label>Пароль администратора<input type="password" name="password" autocomplete="current-password" required></label>
+    <p role="alert"><!--message--></p>
+    <button>Войти</button>
+    <p>На этом устройстве вход сохранится на 30 дней.</p>
+  </form>
+  <a href="/">← К карте</a>
+</main>
+</html>

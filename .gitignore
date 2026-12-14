@@ -3,3 +3,5 @@ dist/
 
 DEPLOY.local.md
 .env*
+
+/media/reel-*/
