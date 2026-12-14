@@ -135,17 +135,20 @@ film.onclick = toggleFilm
 window.addEventListener('pagehide', saveDevelopment)
 world.onclick = overview
 document.querySelector('#close').onclick = overview
-admin.onclick = () => {
-  managing = !managing
-  city.hidden = !managing
-  city.value = ''
-  admin.textContent = managing ? 'К поиску' : shared ? 'Заселиться' : 'Управление'
-  submit.textContent = managing ? 'Заселить' : 'Найти'
-  input.placeholder = managing ? '@ник подписчика' : 'Найти себя по @нику'
-  hint.textContent = managing ? shared ? 'Ник и выбранный город будут видны всем' : 'Новые жители сохраняются в этом браузере' : 'Выберите жителя на карте или по нику'
-  input.value = ''
-  if (managing) {
-    picker.open()
+if (location.pathname === '/admin' || location.pathname === '/admin/') {
+  admin.hidden = false
+  admin.onclick = () => {
+    managing = !managing
+    city.hidden = !managing
+    city.value = ''
+    admin.textContent = managing ? 'К поиску' : 'Управление'
+    submit.textContent = managing ? 'Заселить' : 'Найти'
+    input.placeholder = managing ? '@ник подписчика' : 'Найти себя по @нику'
+    hint.textContent = managing ? shared ? 'Ник и выбранный город будут видны всем' : 'Новые жители сохраняются в этом браузере' : 'Выберите жителя на карте или по нику'
+    input.value = ''
+    if (managing) {
+      picker.open()
+    }
   }
 }
 window.onkeydown = ({ key }) => {
@@ -228,7 +231,6 @@ const poll = async () => {
 }
 
 if (shared) {
-  admin.textContent = 'Заселиться'
   applyGrowth(snapshot)
   setTimeout(poll, 10000)
 }

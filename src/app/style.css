@@ -24,6 +24,8 @@ section { font-size: 13px; margin-top: 6px }
 #close { float: right; padding: 1px 8px; color: white; background: transparent; font-size: 22px }
 output { top: 39%; left: 50%; transform: translate(-50%,-100%); padding: 6px 12px; border-radius: 16px; pointer-events: none; white-space: nowrap }
 .film main { width: min(100vw,56.25dvh); height: min(100dvh,177.7778vw) }
+#music { padding-inline: 10px }
+#music[aria-pressed="true"] { background: #e0ff93; color: #1a3323 }
 .film footer, .film header, .film nav button:not(#film), .film main::after { display: none }
 .film nav { opacity: 0 }
 .film nav:hover { opacity: 1 }
