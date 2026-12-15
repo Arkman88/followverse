@@ -2,7 +2,8 @@ import { canBuild, contribute, festival } from './development.js'
 import { fire, huts, marineSites, sites } from './layout.js'
 import { evening, schedule, sleeping } from './schedule.js'
 
-const rest = { activity: 'Отдыхает у огня', mood: '😊' }
+export const DANCE_MOOD = '🕺'
+export const rest = { activity: 'Отдыхает у огня', mood: '😊' }
 const solo = { activity: 'Греется у костра', mood: '🔥' }
 const chores = [
   { x: 2, z: -3, activity: 'Плетёт корзину', mood: '🧺' },

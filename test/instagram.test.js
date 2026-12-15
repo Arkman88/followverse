@@ -78,6 +78,36 @@ test('Only the requested profile and links before recommendations contribute han
   }
 })
 
+test('A loading dialog can be replaced before the first follower appears', async () => {
+  const origin = 'https://www.instagram.com'
+  const profile = 'followverse_planet'
+  const loading = { isConnected: true, querySelector: () => null, querySelectorAll: () => [] }
+  const ready = {
+    isConnected: true,
+    querySelector: () => null,
+    querySelectorAll: selector => selector === 'a[href]' ? [{ href: origin + '/mira/', textContent: 'mira' }] : []
+  }
+  let elapsed = 0
+  const { setTimeout } = globalThis
+
+  globalThis.location = { origin, pathname: '/' + profile + '/followers/' }
+  globalThis.document = { querySelector: () => elapsed >= 5000 ? ready : loading }
+  globalThis.setTimeout = (resolve, delay) => {
+    elapsed += delay
+    if (elapsed >= 5000) {
+      loading.isConnected = false
+    }
+    resolve()
+  }
+  try {
+    assert.deepEqual((await collectFollowers(profile)).names, ['mira'])
+  } finally {
+    globalThis.setTimeout = setTimeout
+    delete globalThis.document
+    delete globalThis.location
+  }
+})
+
 test('Extension requests are limited to admin tabs and a fixed Instagram profile', async () => {
   const page = 'https://www.instagram.com/followverse_planet/followers/'
   const message = { type: 'read-followverse-followers' }

@@ -10,6 +10,7 @@ import { createValley } from './app/valley.js'
 import { cityName } from './geography/cityName.js'
 import { capacity } from './valley/crowd.js'
 import { describeGrowth } from './valley/development.js'
+import { DANCE_STEP_SECONDS, describeDance, spreadDance } from './valley/fireDance.js'
 import { advance } from './valley/life.js'
 import { vegetation } from './world/vegetation.js'
 import { planet, prepareSettlement } from './world/planet.js'
@@ -57,6 +58,7 @@ let previous = performance.now()
 let time = 0
 let refreshAt = 0
 let nextSave = 0
+let nextDance = 0
 let nextStatus = 0
 const showSearchHint = () => {
   hint.textContent = people.length > 0 ? 'Выберите золотую метку или найдите жителя по нику' : 'На Земле пока нет жителей'
@@ -154,7 +156,16 @@ people.forEach(register)
 showSearchHint()
 window.addEventListener('pagehide', saveDevelopment)
 world.onclick = overview
-document.querySelector('#close').onclick = overview
+document.querySelector('#close').onclick = () => {
+  const region = selected?.region
+
+  navigation.hold()
+  clearSelection()
+  if (region) {
+    visited = region
+    showSettlementHint(region)
+  }
+}
 if (location.pathname === '/admin' || location.pathname === '/admin/') {
   admin.hidden = false
   admin.onclick = () => {
@@ -328,7 +339,7 @@ const renderWorld = (altitude, timestampMs) => {
     }
   }
   if (time >= nextStatus || title.textContent !== regionName) {
-    const status = local ? describeGrowth(local) : ''
+    const status = local ? describeGrowth(local) + describeDance(local) : ''
 
     nextStatus = time + .5
     if (growthLabel.textContent !== status) {
@@ -351,6 +362,10 @@ renderer.setAnimationLoop(now => {
   time += dt
   for (const { residents, axis } of regions) {
     advance(residents, dt, localMinutes(axis, timestampMs), elapsed > 30)
+  }
+  if (time >= nextDance) {
+    nextDance = time + DANCE_STEP_SECONDS
+    spreadDance(regions, time).catch(console.error)
   }
   if (time >= nextSave) {
     saveDevelopment()

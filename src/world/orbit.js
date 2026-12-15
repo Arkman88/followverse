@@ -173,5 +173,5 @@ export const orbit = (camera, canvas) => {
   controls.zoomSpeed = 1.65
   controls.addEventListener('start', hold)
   proxy.position.copy(initialDirection).multiplyScalar(home)
-  return { update, resize, overview, fly, selectResident, controls, proxy }
+  return { update, resize, overview, fly, hold, selectResident, controls, proxy }
 }

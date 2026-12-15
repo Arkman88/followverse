@@ -1,5 +1,6 @@
 import { BoxGeometry, Matrix4, SphereGeometry } from 'three'
 
+import { DANCE_MOOD } from './life.js'
 import { sleeping } from './schedule.js'
 import { batch } from './batch.js'
 
@@ -36,9 +37,10 @@ export const crowd = scene => {
     for (const { x, z, id, angle, wait, period, carrying, mood } of people) {
       const moving = wait === 0
       const asleep = sleeping(period) && wait > 0
-      const dancing = mood === '💃'
+      const together = mood === DANCE_MOOD
+      const dancing = together || mood === '💃'
       const playing = mood === '🎶'
-      const swing = Math.sin(time * (moving ? 9 : dancing ? 7 : 3) + id)
+      const swing = Math.sin(time * (moving ? 9 : dancing ? 7 : 3) + (together ? 0 : id))
       const stride = moving ? swing * .105 : 0
       const y = (moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
       const dx = Math.cos(angle)

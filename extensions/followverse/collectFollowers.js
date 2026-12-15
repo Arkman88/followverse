@@ -8,25 +8,26 @@ export const collectFollowers = async account => {
   const excluded = /^(?:suggested for you|suggested accounts|suggestions for you|рекомендации для вас|рекомендации|рекомендуемые аккаунты)$/i
   const started = Date.now()
   const deadline = started + 45000
-  let dialog = document.querySelector('[role="dialog"]')
+  const firstRowDeadline = started + 15000
+  const searchSelector = 'input[type="text"],input[type="search"]'
+  const hasSearch = dialog => Boolean(dialog.querySelector(searchSelector)?.value.trim())
   let scroller
   let idle = 0
+  let dialog
 
-  while (onProfile() && dialog === null && Date.now() - started < 8000) {
-    await new Promise(resolve => setTimeout(resolve, 400))
-    dialog = document.querySelector('[role="dialog"]')
-  }
-  const search = dialog?.querySelector('input[type="text"],input[type="search"]')
+  while (onProfile() && Date.now() < deadline) {
+    if (names.size === 0) {
+      dialog = document.querySelector('[role="dialog"]')
+    }
 
-  if (search?.value.trim()) {
-    return { error: 'Очистите поиск в окне подписчиков Instagram и повторите чтение.' }
-  }
-  if (onProfile() && dialog) {
-    while (onProfile() && dialog.isConnected && idle < 4 && Date.now() < deadline) {
+    if (dialog?.isConnected) {
       const before = names.size
       const boundary = Array.from(dialog.querySelectorAll('h2,h3,h4,span,[role="heading"]'))
         .find(element => excluded.test(element.textContent.trim()))
 
+      if (hasSearch(dialog)) {
+        return { error: 'Очистите поиск в окне подписчиков Instagram и повторите чтение.' }
+      }
       for (const link of dialog.querySelectorAll('a[href]')) {
         const { origin, pathname } = new URL(link.href, location.href)
         const handle = profile.exec(pathname)?.[1]
@@ -47,18 +48,23 @@ export const collectFollowers = async account => {
           }
         }
       }
-      if (boundary || (scroller === undefined && names.size > 0)) {
-        break
-      }
-      if (scroller) {
+      if (names.size > 0) {
+        idle = names.size === before ? idle + 1 : 0
+        if (boundary || scroller === undefined || idle >= 4) {
+          return { names: [...names], timedOut: false }
+        }
         scroller.scrollTop += Math.max(1, Math.floor(scroller.clientHeight * .85))
       }
-      idle = names.size === before ? idle + 1 : 0
-      await new Promise(resolve => setTimeout(resolve, 800))
+    } else if (names.size > 0) {
+      break
     }
-    if (onProfile() && dialog.isConnected && names.size > 0 && (search?.value.trim() ?? '') === '') {
-      return { names: [...names], timedOut: Date.now() >= deadline }
+    if (names.size === 0 && Date.now() >= firstRowDeadline) {
+      break
     }
+    await new Promise(resolve => setTimeout(resolve, names.size > 0 ? 800 : 400))
+  }
+  if (onProfile() && dialog?.isConnected && names.size > 0 && hasSearch(dialog) === false) {
+    return { names: [...names], timedOut: true }
   }
   return { error: 'Откройте окно подписчиков @' + account + ' без поиска и дождитесь загрузки ников.' }
 }

@@ -114,6 +114,23 @@ test('Selecting a visible neighbor holds the exact shot, including during pointe
   assert.ok(camera.position.distanceTo(position) > .01)
 })
 
+test('Closing a resident card during flight keeps the current camera view', () => {
+  const camera = new PerspectiveCamera(43, 1, .08, 7000)
+  const nav = orbit(camera, null)
+  const point = regions[0].axis.clone().multiplyScalar(settlementRadius(regions[0]) + .48)
+  const position = camera.position.clone()
+  const rotation = camera.quaternion.clone()
+
+  nav.selectResident(point, false)
+  nav.update(.5)
+  position.copy(camera.position)
+  rotation.copy(camera.quaternion)
+  nav.hold()
+  nav.update(.1)
+  assert.ok(camera.position.equals(position))
+  assert.ok(camera.quaternion.equals(rotation))
+})
+
 test('Rotation refits the globe during overview and preserves a close view', () => {
   const camera = new PerspectiveCamera(43, 1, .08, 7000)
   const nav = orbit(camera, null)
