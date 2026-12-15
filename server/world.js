@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { createPopulation } from '../src/app/createPopulation.js'
 import { planArrivals } from '../src/app/planArrivals.js'
+import { spreadDance } from '../src/valley/fireDance.js'
+import { socialSnapshot } from '../src/valley/socialSnapshot.js'
 import { advance } from '../src/valley/life.js'
 import { regions, size } from '../src/world/regions.js'
 import { localMinutes } from '../src/world/solarClock.js'
@@ -11,13 +13,19 @@ import { migrateWorld } from './migrateWorld.js'
 export const world = path => {
   const data = migrateWorld(JSON.parse(readFileSync(path, 'utf8')))
   const { records, growth } = data
-  const { place, people } = createPopulation(records, growth)
+  const { place, people } = createPopulation(records, growth, data.social)
   const restored = Object.fromEntries(regions.filter(({ residents }) => residents.length > 0)
     .map(({ key, growth: { level, progress, experience } }) => [key, { level, progress, experience }]))
   const rows = JSON.parse(readFileSync(new URL('../public/cities.json', import.meta.url), 'utf8'))
   const cities = new Map(rows.map(([id, name, country, , , ancient]) =>
     [id, { id, label: name + ', ' + country, ancient }]))
+  const socialFields = () => {
+    const social = socialSnapshot(regions)
+
+    return Object.keys(social).length > 0 ? { social } : {}
+  }
   const save = () => {
+    Object.assign(data, socialFields())
     for (const { key, residents, growth: { level, progress, experience } } of regions) {
       if (residents.length > 0) {
         growth[key] = { level, progress, experience }
@@ -32,8 +40,10 @@ export const world = path => {
     for (const { residents, axis } of regions) {
       advance(residents, 1, localMinutes(axis, now))
     }
+    return spreadDance(regions, now / 1000, true)
   }
   const snapshot = offset => ({
+    ...socialFields(),
     records: records.slice(offset),
     total: records.length,
     growth: regions.map(({ growth: { level, progress, experience } }) => ({ level, progress, experience }))

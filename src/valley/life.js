@@ -1,5 +1,9 @@
 import { canBuild, contribute, festival } from './development.js'
 import { fire, huts, marineSites, sites } from './layout.js'
+import { remember } from './remember.js'
+import { personality } from './personality.js'
+import { walkMap } from './walkMap.js'
+import { walkTo } from './walkTo.js'
 import { evening, schedule, sleeping } from './schedule.js'
 
 export const DANCE_MOOD = '🕺'
@@ -27,7 +31,12 @@ const arrive = person => {
   }
   if (period === null && resting && region && region.remote !== true) {
     if (person.carrying || canBuild(region.residents, region.growth) === false) {
+      const { level, plan } = region.growth
+
       contribute(region)
+      if (region.social && region.growth.level > level) {
+        remember(region, [person.id], '@' + person.name + ' завершает строительство · ' + plan[level].name)
+      }
     }
   }
   person.carrying = false
@@ -39,7 +48,13 @@ const arrive = person => {
   person.history.length = Math.min(5, person.history.length)
   if (period === evening) {
     person.wait = 40 + id % 21
-    person.destination = resting ? leisure[(id + person.outings++) % leisure.length] : fire
+    if (resting) {
+      const visit = person.outings++
+
+      person.destination = person.trait.music && visit % 2 === 0 ? leisure[0] : leisure[(id + visit) % leisure.length]
+    } else {
+      person.destination = fire
+    }
     person.phase = id + Math.random() * 6
   } else if (period === null) {
     const growth = region?.growth
@@ -70,7 +85,8 @@ export const addResident = (people, name, water = false) => {
   const site = tasks[id % tasks.length]
   const t = Math.random()
   const person = {
-    id, name, site, home: huts[id % huts.length], period: undefined, deliveries: 0, destination: site,
+    shiftX: 0, shiftZ: 0, trait: personality(name), contacts: new Map(), pendingGifts: new Set(), encounter: null, availableAt: 0,
+    id, name, site, water, path: [], home: huts[id % huts.length], period: undefined, deliveries: 0, destination: site,
     x: fire.x + (site.x - fire.x) * t + Math.random() * 2 - 1,
     z: fire.z + (site.z - fire.z) * t + Math.random() * 2 - 1,
     carrying: false, trips: 0, outings: 0, phase: id, angle: 0, wait: 0, activity: 'Осматривается', mood: '👋', history: ['Прибыл в долину']
@@ -83,15 +99,22 @@ export const addResident = (people, name, water = false) => {
 export const advance = (people, dt, minutes, resumed = false) => {
   const period = schedule(minutes)
   const night = sleeping(period)
+  const map = people.length > 0 ? walkMap(people, people[0].region, people[0].water) : null
 
   for (const person of people) {
-    const { id, home, site, x, z } = person
+    const { id, home, site } = person
     const initial = person.period === undefined || resumed
 
     person.minutes = minutes
+    if (person.map !== map) {
+      map.settle(person)
+      person.map = map
+    }
 
     if (initial || person.period !== period) {
+      person.encounter = null
       person.carrying = false
+      person.target = null
       person.period = period
       person.wait = 0
       if (night) {
@@ -105,27 +128,21 @@ export const advance = (people, dt, minutes, resumed = false) => {
         person.phase = id
       }
     }
-    if (person.wait > 0) {
+    if (person.encounter) {
+      person.encounter.remaining -= dt
+      if (person.encounter.remaining <= 0) {
+        person.angle = person.encounter.angle
+        person.encounter = null
+      }
+    } else if (person.wait > 0) {
       person.wait = Math.max(0, person.wait - dt)
     } else {
-      const { destination, phase } = person
-      const nearCenter = destination === fire || destination === sites[2]
-      const spread = night ? 1.97 : nearCenter ? 1.6 + id % 7 * .24 : .45 + id % 5 * .27
-      const goalX = destination.x + Math.cos(phase) * spread
-      const goalZ = destination.z + Math.sin(phase) * spread
-      const dx = goalX - x
-      const dz = goalZ - z
-      const distance = Math.hypot(dx, dz)
+      const { destination } = person
       const step = (.65 + id % 9 * .052) * dt
 
-      if ((initial && period) || distance <= step) {
-        person.x = goalX
-        person.z = goalZ
+      if (walkTo(person, map, step, night, initial && period)) {
         arrive(person)
       } else {
-        person.angle = Math.atan2(dx, dz)
-        person.x += dx * step / distance
-        person.z += dz * step / distance
         if (person.carrying) {
           person.activity = 'Несёт материалы к костру'
           person.mood = '📦'

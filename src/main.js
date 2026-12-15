@@ -1,5 +1,8 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 
+import { director } from './app/director.js'
+import { describeSocial } from './app/describeSocial.js'
+import { socialMemory } from './valley/socialMemory.js'
 import { cityPicker } from './app/cityPicker.js'
 import { settlementLabels } from './app/settlementLabels.js'
 import { setupImport } from './app/setupImport.js'
@@ -47,6 +50,8 @@ const openImport = document.querySelector('#open-import')
 const submit = document.querySelector('#submit')
 const hint = document.querySelector('#hint')
 const info = document.querySelector('p')
+const profile = document.querySelector('#profile')
+const memories = document.querySelector('#memories')
 const historyList = document.querySelector('section')
 const form = document.querySelector('form')
 const picker = cityPicker(city, document.querySelector('#cities'), hint)
@@ -93,10 +98,10 @@ const resize = () => {
     renderer.setSize(clientWidth, clientHeight, false)
   }
 }
-const locate = (point, { region, x, z }, height) => {
+const locate = (point, { region, x, z, shiftX, shiftZ }, height) => {
   const { root } = settlements.get(region)
 
-  return point.set(x, height, z).applyQuaternion(root.quaternion).add(root.position)
+  return point.set(x + shiftX, height, z + shiftZ).applyQuaternion(root.quaternion).add(root.position)
 }
 const describeOrigin = ({ region: { name, water, axis }, city }) => {
   const place = water ? 'Плавучее поселение' : 'Деревня'
@@ -116,14 +121,21 @@ const selectResident = person => {
   describeOrigin(person)
   hint.textContent = person.region.name
 }
+const directorButton = document.querySelector('#director')
+const cameraDirector = director(directorButton, people, selectResident)
 const track = () => {
-  const { name, mood, activity, history } = selected
+  const { name, history, encounter } = selected
+  const { mood, activity } = encounter ?? selected
 
   locate(target, selected, 1.23).project(camera)
   label.hidden = camera.position.distanceTo(focusPoint) > 35
   label.style.left = (target.x + 1) * 50 + '%'
   label.style.top = (1 - target.y) * 50 + '%'
   if (time >= refreshAt) {
+    const social = describeSocial(selected, people)
+
+    profile.textContent = social.profile
+    memories.textContent = social.memories
     label.textContent = mood + ' @' + name
     info.textContent = clockText(selected.minutes) + ' · ' + mood + ' ' + activity
     historyList.textContent = history.join(' ← ')
@@ -145,6 +157,14 @@ const register = ({ name, region }) => {
   count.textContent = people.length
 }
 
+const manualControl = ({ target, key }) => {
+  if (target !== directorButton || key === 'Escape') {
+    cameraDirector.stop()
+  }
+}
+document.addEventListener('pointerdown', manualControl, true)
+document.addEventListener('keydown', manualControl)
+canvas.addEventListener('wheel', cameraDirector.stop)
 space.add(planet)
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
 renderer.shadowMap.enabled = true
@@ -234,9 +254,12 @@ const showArrival = person => {
   }
 }
 
-const applyGrowth = ({ growth }) => {
+const applyGrowth = ({ growth, social }) => {
   for (const [index, region] of regions.entries()) {
     region.remote = true
+    if (social?.[region.key]) {
+      socialMemory(region, social[region.key])
+    }
     Object.assign(region.growth, growth[index])
   }
 }
@@ -365,8 +388,9 @@ renderer.setAnimationLoop(now => {
   }
   if (time >= nextDance) {
     nextDance = time + DANCE_STEP_SECONDS
-    spreadDance(regions, time).catch(console.error)
+    spreadDance(regions, time, true).catch(console.error)
   }
+  cameraDirector.update(time)
   if (time >= nextSave) {
     saveDevelopment()
     nextSave = time + 5

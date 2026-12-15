@@ -23,8 +23,10 @@ summary { cursor: pointer; font-size: 13px; color: #e0ff93 }
 section { font-size: 13px; margin-top: 6px }
 #close { float: right; padding: 1px 8px; color: white; background: transparent; font-size: 22px }
 output { top: 39%; left: 50%; transform: translate(-50%,-100%); padding: 6px 12px; border-radius: 16px; pointer-events: none; white-space: nowrap }
-#music { padding-inline: 10px }
-#music[aria-pressed="true"] { background: #e0ff93; color: #1a3323 }
+#profile, #memories { white-space: pre-line; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; margin-bottom: 6px }
+#memories:not(:empty) { margin-top: 8px; color: #bbe7eb }
+#director, #music { padding-inline: 10px }
+nav button[aria-pressed="true"] { background: #e0ff93; color: #1a3323 }
 form { flex-wrap: wrap }
 #city { flex-basis: 100%; border-bottom: 1px solid #ffffff26; border-radius: 20px 20px 0 0 }
 #origin { font-size: 12px; margin-bottom: 8px; color: #bbe7eb }

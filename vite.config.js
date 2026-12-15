@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 
 import { requireAdmin } from './server/requireAdmin.js'
@@ -22,6 +23,14 @@ const protectAdmin = ({ middlewares, config: { mode } }) => {
 
 export default defineConfig({
   plugins: [{
+    name: 'local-world',
+    apply: 'serve',
+    transformIndexHtml() {
+      if (existsSync('local-world/start.js')) {
+        return [{ tag: 'script', attrs: { type: 'module', src: '/local-world/start.js' }, injectTo: 'head' }]
+      }
+    }
+  }, {
     name: 'followverse-admin',
     configureServer: protectAdmin,
     configurePreviewServer: protectAdmin

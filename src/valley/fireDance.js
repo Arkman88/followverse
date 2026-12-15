@@ -1,71 +1,97 @@
 import { createFlow } from 'slapflow'
 
 import { DANCE_MOOD, rest } from './life.js'
+import { meetResidents } from './meetResidents.js'
+import { remember } from './remember.js'
 import { evening } from './schedule.js'
+import { socialMemory } from './socialMemory.js'
 
-const traditions = new WeakMap()
+const nextDance = new WeakMap()
+const learners = new WeakMap()
 export const DANCE_STEP_SECONDS = 1
 const BREAK_SECONDS = 45
 
 const gather = ({ context: { regions, time, groups } }) => {
-  for (const { residents } of regions) {
-    const tradition = traditions.get(residents)
+  for (const region of regions) {
+    const { residents, remote, social } = region
+    const tradition = social?.dance
 
-    if (residents.length >= 2 && time >= (tradition?.next ?? 0)) {
+    if (residents.length >= 2 && time >= (nextDance.get(residents) ?? 0) && (remote !== true || tradition)) {
       const audience = []
+      const known = learners.get(tradition) ?? new Set(tradition?.learned)
       let dancers = 0
       let leader
 
       for (const person of residents) {
-        const { wait, mood, activity } = person
+        const { wait, mood, activity, encounter, id } = person
 
-        if (wait > 0 && mood === DANCE_MOOD) {
+        if (wait > 0 && mood === DANCE_MOOD && encounter === null) {
           dancers++
-        } else if (wait > DANCE_STEP_SECONDS && (activity === rest.activity || activity === evening.activity)) {
+        } else if (wait > DANCE_STEP_SECONDS && encounter === null &&
+          (activity === rest.activity || activity === evening.activity) && (remote !== true || known.has(id))) {
           audience.push(person)
-          if (tradition?.learned.has(person)) {
+          if (known.has(id)) {
             leader = person
           }
         }
       }
-      if (dancers > 0 || audience.length >= 2) {
-        groups.push({ residents, tradition, audience, dancers, leader })
+      if (audience.length && (dancers || (audience.length >= 2 && (leader || tradition === undefined)))) {
+        groups.push({ region, audience, dancers, leader, known })
       }
     }
   }
 }
 
 const dance = ({ context: { groups, time } }) => {
-  for (const { residents, tradition, audience, dancers, leader } of groups) {
-    const author = tradition?.author ?? audience[Math.floor(Math.random() * audience.length)]
-    const state = tradition ?? { author, learned: new WeakSet(), count: 0 }
+  for (const { region, audience, dancers, leader, known } of groups) {
+    const { residents, social } = region
+    const author = social.dance
+      ? residents.find(person => person.id === social.dance.author)
+      : audience[Math.floor(Math.random() * audience.length)]
     const starters = dancers > 0 ? audience.slice(0, dancers) : [leader ?? author]
 
-    if (dancers > 0 || leader || tradition === undefined) {
-      for (const person of starters) {
-        const known = state.learned.has(person)
-        const activity = person === author
-          ? 'Начинает танец у огня'
-          : (known ? 'Танцует как @' : 'Повторяет танец @') + author.name
+    if (social.dance === undefined) {
+      social.dance = { author: author.id, learned: [] }
+      remember(region, [author.id], '@' + author.name + ' придумывает танец у огня')
+    }
+    learners.set(social.dance, known)
+    for (const person of starters) {
+      const learned = known.has(person.id)
+      const activity = person === author
+        ? 'Начинает танец у огня'
+        : (learned ? 'Танцует как @' : 'Повторяет танец @') + author.name
 
-        if (known === false) {
-          state.learned.add(person)
-          state.count++
-        }
-        person.mood = DANCE_MOOD
-        person.activity = activity
-        person.history.unshift(activity)
-        person.history.length = Math.min(5, person.history.length)
+      if (learned === false) {
+        known.add(person.id)
+        social.dance.learned.push(person.id)
+        region.socialDirty = true
       }
-      state.next = time + (audience.length === starters.length ? BREAK_SECONDS : DANCE_STEP_SECONDS)
-      traditions.set(residents, state)
+      person.mood = DANCE_MOOD
+      person.activity = activity
+      person.history.unshift(activity)
+      person.history.length = Math.min(5, person.history.length)
+    }
+    nextDance.set(residents, time + (audience.length === starters.length ? BREAK_SECONDS : DANCE_STEP_SECONDS))
+  }
+}
+
+const socialize = ({ context: { regions, time, meetings } }) => {
+  for (const region of regions) {
+    if (region.residents.length >= 2) {
+      if (region.social === undefined) {
+        socialMemory(region)
+      }
+      if (meetings) {
+        meetResidents(region, time)
+      }
     }
   }
 }
 
 const flow = createFlow({
-  actions: { gather, dance },
+  actions: { socialize, gather, dance },
   strategies: {
+    socialize: { fn: 'socialize', then: ['gather'] },
     gather: { fn: 'gather', then: ['dance'] },
     dance: { fn: 'dance' }
   }
@@ -73,16 +99,21 @@ const flow = createFlow({
 
 flow.start()
 
-export const spreadDance = async (regions, time) => {
-  const { status } = await flow.runner.run('gather', { regions, time, groups: [] }, {})
+export const spreadDance = async (regions, time, meetings = false) => {
+  const { status, error } = await flow.runner.run('socialize', { regions, time, meetings, groups: [] }, {})
 
   if (status === 'failed') {
-    throw new Error('Не удалось обновить танец у костра')
+    throw new Error('Не удалось обновить жизнь поселения', { cause: error })
   }
 }
 
-export const describeDance = ({ residents }) => {
-  const tradition = traditions.get(residents)
+export const describeDance = ({ residents, social }) => {
+  const tradition = social?.dance
 
-  return tradition ? ' · Танец @' + tradition.author.name + ' · Освоили ' + tradition.count : ''
+  if (tradition) {
+    const author = residents.find(person => person.id === tradition.author)
+
+    return ' · Танец @' + author.name + ' · Освоили ' + tradition.learned.length
+  }
+  return ''
 }

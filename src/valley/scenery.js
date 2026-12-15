@@ -3,7 +3,7 @@ import { ConeGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial
 import { frondGeometry } from '../world/frondGeometry.js'
 import { treeGeometry } from '../world/treeGeometry.js'
 import { batch } from './batch.js'
-import { fire, huts, sites } from './layout.js'
+import { fire, huts, pier, sites } from './layout.js'
 
 const fern = frondGeometry(7, 1, .19, .69, .36)
 const barkAndLeaves = new MeshStandardMaterial({ vertexColors: true })
@@ -68,8 +68,8 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
     }
   }
   ball(fire.x, -.08, 0, 3.2, .12, 3.2, path)
-  for (let j = 0; j < 12; j++) {
-    pole(-5 + j * .26, .01, 6, .16, 3.7, .16, 0xb67846, 0, 0, Math.PI / 2)
+  for (let j = 0; j < pier.logs; j++) {
+    pole(pier.start + j * pier.spacing, pier.y, pier.z, pier.radius, pier.length, pier.radius, 0xb67846, 0, 0, Math.PI / 2)
   }
   for (const [index, { x, z }] of huts.entries()) {
     const yaw = Math.atan2(fire.x - x, -z)

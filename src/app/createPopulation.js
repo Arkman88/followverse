@@ -2,10 +2,11 @@ import { cityName } from '../geography/cityName.js'
 import { placement } from '../geography/placement.js'
 import { development } from '../valley/development.js'
 import { huts } from '../valley/layout.js'
+import { socialMemory } from '../valley/socialMemory.js'
 import { addResident } from '../valley/life.js'
 import { originalRadius, regions } from '../world/regions.js'
 
-export const createPopulation = (records, savedGrowth) => {
+export const createPopulation = (records, savedGrowth, social = {}) => {
   const people = []
 
   // Replay each arrival on the globe that was in use when it was recorded.
@@ -19,6 +20,7 @@ export const createPopulation = (records, savedGrowth) => {
       regions.push(region)
     }
     if (region.residents.length === 0) {
+      socialMemory(region)
       cityNames.clear()
       region.name = region.defaultName
       region.key = region.axis.toArray().join(',')
@@ -41,5 +43,14 @@ export const createPopulation = (records, savedGrowth) => {
     place(record)
   }
 
+  for (const [key, memory] of Object.entries(social)) {
+    const region = regions.find(item => item.key === key && item.residents.length > 0)
+
+    if (region) {
+      socialMemory(region, memory)
+    } else {
+      throw new Error('Unknown settlement in social history')
+    }
+  }
   return { people, place }
 }

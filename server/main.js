@@ -76,7 +76,7 @@ const server = createServer(async (request, response) => {
   }
 })
 
-setInterval(tick, 1000)
+setInterval(() => tick().catch(console.error), 1000)
 setInterval(save, 15000)
 setInterval(() => arrivals.clear(), 60000)
 process.on('SIGTERM', () => {

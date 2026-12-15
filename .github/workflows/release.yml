@@ -25,7 +25,7 @@ jobs:
       - run: VITE_SHARED=1 npm run build
       - name: Package runtime
         run: |
-          tar -czf "$RUNNER_TEMP/release.tar.gz" server src public/cities.json package.json dist node_modules/three
+          tar -czf "$RUNNER_TEMP/release.tar.gz" server src public/cities.json package.json dist node_modules/three node_modules/slapflow node_modules/objwalk
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

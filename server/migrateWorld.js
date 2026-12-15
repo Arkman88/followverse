@@ -3,6 +3,10 @@ export const migrateWorld = data => {
 
   if ((version === 0 || version === 1) && Array.isArray(records) &&
       growth && typeof growth === 'object' && Array.isArray(growth) === false) {
+    // Version 1 allows optional social memory, so older releases retain it on save.
+    if ('social' in data && (data.social === null || typeof data.social !== 'object' || Array.isArray(data.social))) {
+      throw new Error('Invalid social memory')
+    }
     // Legacy worlds stored these same fields without a format version.
     return { ...data, version: 1 }
   }

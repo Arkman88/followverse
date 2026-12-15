@@ -5,3 +5,5 @@ DEPLOY.local.md
 .env*
 
 media/
+
+/local-world/

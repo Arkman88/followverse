@@ -16,3 +16,6 @@ export const marineSites = [
   { x: 9, z: 5, activity: 'Укрепляет плот', role: 'Плотник', mood: '🔨' },
   { x: -2, z: -5, activity: 'Собирает водоросли', role: 'Собиратель', mood: '🌿' }
 ]
+
+export const pier = { start: -5, logs: 12, spacing: .26, radius: .16, length: 3.7, y: .01, z: sites[0].z }
+pier.edge = pier.start + (pier.logs - 1) * pier.spacing + pier.radius

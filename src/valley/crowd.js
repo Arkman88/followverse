@@ -1,5 +1,7 @@
 import { BoxGeometry, Matrix4, SphereGeometry } from 'three'
 
+import { personalSpace } from './personalSpace.js'
+import { pier } from './layout.js'
 import { DANCE_MOOD } from './life.js'
 import { sleeping } from './schedule.js'
 import { batch } from './batch.js'
@@ -10,6 +12,7 @@ const hair = [0x472522, 0x29202b, 0xce6632, 0x61372b, 0xfac659, 0x302126]
 export const capacity = 1000
 
 export const crowd = scene => {
+  const separate = personalSpace()
   const shape = new SphereGeometry(1, 8, 7)
   const parts = 20
   const lieDown = new Matrix4()
@@ -34,15 +37,23 @@ export const crowd = scene => {
     paletteIds.length = people.length
     begin(people.length * parts, colorsChanged)
     cargo.begin(people.length * 2)
-    for (const { x, z, id, angle, wait, period, carrying, mood } of people) {
-      const moving = wait === 0
+    separate(people, time)
+    for (const person of people) {
+      const { id, water, angle, wait, period, carrying, encounter = null } = person
+      const { mood } = encounter ?? person
+      const x = person.x + person.shiftX
+      const z = person.z + person.shiftZ
+      const moving = wait === 0 && encounter === null
       const asleep = sleeping(period) && wait > 0
       const together = mood === DANCE_MOOD
       const dancing = together || mood === '💃'
       const playing = mood === '🎶'
       const swing = Math.sin(time * (moving ? 9 : dancing ? 7 : 3) + (together ? 0 : id))
       const stride = moving ? swing * .105 : 0
-      const y = (moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
+      const deck = water === false && Math.abs(z - pier.z) <= pier.length / 2 && x >= pier.start - pier.radius
+        ? (pier.y + pier.radius) * Math.min(1, Math.max(0, (pier.edge + .45 - x) / .45))
+        : 0
+      const y = deck + (moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
       const dx = Math.cos(angle)
       const dz = Math.sin(angle)
       const face = skin[id % skin.length]
@@ -62,8 +73,8 @@ export const crowd = scene => {
         const step = side * stride
         const footX = x + side * .082 * dx + step * dz
         const footZ = z - side * .082 * dz + step * dx
-        const reach = carrying ? 1.26 : playing ? 2.03 : moving ? -step * 5 : .23 + swing * .14
-        const spread = side * (dancing ? 2.1 + swing * .64 : .19)
+        const reach = encounter ? 1 + swing * .32 : carrying ? 1.26 : playing ? 2.03 : moving ? -step * 5 : .23 + swing * .14
+        const spread = side * (encounter && mood === '👋' && side === 1 ? 2.3 + swing * .4 : dancing ? 2.1 + swing * .64 : .19)
         const outward = Math.sin(spread)
         const forward = Math.cos(spread) * Math.sin(reach)
         const armX = dx * outward + dz * forward
@@ -85,6 +96,10 @@ export const crowd = scene => {
           .024, .009, .012, 0x652e29, angle, asleep ? 0 : side * .45)
       }
       put(x + dz * .182, y + (asleep ? .619 : .612), z + dx * .182, .026, .01, .014, 0x652e29, angle)
+      if (mood === '🎁') {
+        cargo.put(x + dz * .34, y + .38, z + dx * .34, .28, .24, .25, 0xe45751, angle)
+        cargo.put(x + dz * .34, y + .38, z + dx * .34, .055, .26, .27, 0xffda61, angle)
+      }
       if (playing) {
         cargo.put(x + dz * .27, y + .6, z + dx * .27, .55, .04, .045, 0xe3a24b, angle)
       }
