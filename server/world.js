@@ -49,12 +49,28 @@ export const world = path => {
     total: records.length,
     growth: regions.map(({ growth: { level, progress, experience } }) => ({ level, progress, experience }))
   })
-  const importResidents = (tokens, cityId) => {
-    const row = cities.get(cityId)
-    const city = row && { id: cityId, label: row[1] + ', ' + row[2], ...position(row) }
+  const importResidents = entries => {
+    const tokens = []
+    const byName = new Map()
+    const invalidEntry = { error: 'Проверьте ник и город' }
 
-    if (Array.isArray(tokens) && tokens.length > 0 && tokens.every(token => typeof token === 'string') &&
-        (cityId === undefined || city?.ancient)) {
+    if (Array.isArray(entries) && entries.length > 0) {
+      for (const entry of entries) {
+        const { name, cityId } = typeof entry === 'string' ? { name: entry } : entry ?? {}
+        const row = cities.get(cityId)
+        const city = row && { id: cityId, label: row[1] + ', ' + row[2], ...position(row) }
+
+        if (typeof name === 'string' && (cityId === undefined || city?.ancient)) {
+          const key = name.trim().replace(/^@/, '').toLowerCase()
+
+          tokens.push(name)
+          if (byName.has(key) === false) {
+            byName.set(key, city)
+          }
+        } else {
+          return invalidEntry
+        }
+      }
       const { names, invalid, available } = planArrivals(tokens, records)
 
       if (invalid.length > 0) {
@@ -65,6 +81,7 @@ export const world = path => {
       }
       if (names.length > 0) {
         for (const name of names) {
+          const city = byName.get(name.toLowerCase())
           const entry = city ? { name, city, placementRadius: size } : { name }
 
           records.push(entry)
@@ -74,10 +91,10 @@ export const world = path => {
       }
       return { added: names.length }
     }
-    return { error: 'Проверьте ник и город' }
+    return invalidEntry
   }
   const join = ({ name, cityId }) => {
-    const { added, error } = importResidents([name], cityId)
+    const { added, error } = importResidents([{ name, cityId }])
 
     return added === 0 ? 'Этот ник уже заселён' : error ?? null
   }

@@ -36,6 +36,11 @@
   </div>
   <label id="import-help" for="import-list">Вставьте ники через пробел, запятую или с новой строки. Места жительства выберутся автоматически.</label>
   <textarea id="import-list" rows="5" placeholder="@mira&#10;@alex" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus></textarea>
+  <fieldset id="follower-review" hidden>
+    <label><input type="checkbox"> Только требующие проверки</label>
+    <div class="follower-list"></div>
+    <datalist id="import-cities"></datalist>
+  </fieldset>
   <div class="import-status" role="status"></div>
   <div class="import-preview"></div>
   <button id="confirm-import" disabled>Заселить</button>

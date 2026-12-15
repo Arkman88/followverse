@@ -117,3 +117,18 @@ main:has(#admin:not([hidden])) #logout { display: inline-block; grid-column: 2; 
   -webkit-line-clamp: 2;
 }
 .settlement-label:hover, .settlement-label:focus-visible { background: #ffe497; color: #16383c }
+
+#import-residents:has(#follower-review:not([hidden])) { width: min(94vw, 760px) }
+#follower-review { min-width: 0; margin: 12px 0; border: 0; padding: 0 }
+.follower-list { max-height: 40dvh; overflow: auto; margin-top: 8px }
+.follower-list > div:not([hidden]) { display: grid; grid-template-columns: 1fr minmax(140px, 42%) auto auto; gap: 6px; align-items: center; padding: 9px 0; border-top: 1px solid #ffffff26 }
+.follower-list small { display: block; color: #b8dbe5; white-space: pre-line; max-height: 6em; overflow: auto }
+.follower-list input { background: #081624; border-radius: 10px; padding: 9px }
+.follower-list input[aria-invalid="true"] { outline: 1px solid #ffbe76 }
+.follower-list button { background: #193847; color: white; padding: 8px; font-size: 13px }
+@media (max-width: 540px) {
+  .follower-list > div:not([hidden]) { grid-template-columns: 1fr auto auto }
+  .follower-list > div > div { grid-column: 1 / -1 }
+}
+.follower-list small span { display: block; color: #e0ff93; margin: 3px 0 6px }
+.follower-list small:last-child { color: #ffcf96 }

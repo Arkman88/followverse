@@ -20,8 +20,12 @@ export const settle = (name, city) => {
   return place(record)
 }
 
-export const settleMany = (names, showArrival) => {
-  const entries = names.map(name => ({ name }))
+export const settleMany = (names, showArrival, cities) => {
+  const entries = names.map(name => {
+    const city = cities.get(name)
+
+    return city ? { name, city, placementRadius: size } : { name }
+  })
 
   localStorage.setItem(peopleKey, JSON.stringify([...records, ...entries]))
   records.push(...entries)
