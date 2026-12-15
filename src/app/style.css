@@ -6,7 +6,7 @@ main::after { content: ''; position: absolute; inset: 0; background: linear-grad
 header, footer, nav, output { position: absolute; z-index: 1 }
 header { top: 4%; left: 4%; pointer-events: none; text-shadow: 0 1px 8px #1425089c }
 header div { font-weight: 800; font-size: 11px; letter-spacing: .18em; color: #edffae }
-h1 { margin: 4px 0; font-size: clamp(23px,3vw,38px); letter-spacing: -.05em }
+h1 { max-width: min(90vw, 640px); overflow-wrap: anywhere; max-height: 18dvh; overflow-y: auto; pointer-events: auto; margin: 4px 0; font-size: clamp(23px,3vw,38px); letter-spacing: -.05em }
 nav { top: 4%; right: 4%; display: flex; gap: 6px }
 button, input { border: none; color: inherit; background: transparent; font: inherit; padding: 11px 17px; border-radius: 26px }
 button { background: #e0ff93; color: #1a3323; font-weight: 700; cursor: pointer }
@@ -89,16 +89,23 @@ main:has(#admin:not([hidden])) #logout { display: inline-block; grid-column: 2; 
   position: absolute;
   top: 0;
   left: 0;
-  max-width: min(154px, 45vw);
+  max-width: min(222px, 46vw);
+  line-height: 16px;
+  max-height: 44px;
   padding: 5px 11px;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   background: #102c39e6;
   color: #fff5ca;
   border: 1px solid #ffe49770;
   box-shadow: 0 2px 8px #0b19294d;
   font-size: 12px;
   font-weight: 650;
+}
+.settlement-label:not([hidden]) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .settlement-label:hover, .settlement-label:focus-visible { background: #ffe497; color: #16383c }

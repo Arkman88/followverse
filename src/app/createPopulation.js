@@ -1,3 +1,4 @@
+import { cityName } from '../geography/cityName.js'
 import { placement } from '../geography/placement.js'
 import { development } from '../valley/development.js'
 import { huts } from '../valley/layout.js'
@@ -11,13 +12,21 @@ export const createPopulation = (records, savedGrowth) => {
   const place = ({ name, city, placementRadius = originalRadius }) => {
     const region = placement(regions, city, placementRadius)
     const person = addResident(people, name, region.water)
+    const { cityNames } = region
+    const origin = city && cityName(city)
 
     if (regions.includes(region) === false) {
       regions.push(region)
     }
     if (region.residents.length === 0) {
+      cityNames.clear()
+      region.name = region.defaultName
       region.key = region.axis.toArray().join(',')
       region.growth = development(region.water, savedGrowth[region.key], region.key)
+    }
+    if (origin && cityNames.has(origin) === false) {
+      cityNames.add(origin)
+      region.name = [...cityNames].sort((a, b) => a.localeCompare(b, 'ru')).join(', ')
     }
     if (region.water) {
       person.home = huts[Math.floor(region.residents.length / 4) % huts.length]

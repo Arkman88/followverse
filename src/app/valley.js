@@ -14,7 +14,8 @@ const beacon = new SphereGeometry(4, 16, 10)
 const gold = new MeshBasicMaterial({ color: 0xffe477 })
 const cone = new ConeGeometry(3, 8, 12)
 
-export const createValley = ({ axis, residents, name, water, floor, growth }) => {
+export const createValley = region => {
+  const { axis, residents, water, floor, growth } = region
   const root = new Group()
   const details = new Group()
   const marker = new Mesh(beacon, gold)
@@ -54,5 +55,10 @@ export const createValley = ({ axis, residents, name, water, floor, growth }) =>
   if (water === false) {
     ground(details, root, terrain)
   }
-  return { root, marker, villagers, update, name, residents, axis }
+  return {
+    root, marker, villagers, update, region, residents, axis,
+    get name() {
+      return region.name
+    }
+  }
 }

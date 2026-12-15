@@ -20,6 +20,7 @@ export const settlementLabels = (container, camera, visit) => {
     button.className = 'settlement-label'
     button.hidden = true
     button.textContent = name
+    button.title = name
     button.onclick = () => visit(settlement)
     container.append(button)
     labels.push({ button, settlement, x: 0, y: 0, distance: 0, moved: true })
@@ -27,7 +28,7 @@ export const settlementLabels = (container, camera, visit) => {
   const update = () => {
     visible.length = 0
     for (const label of labels) {
-      const { settlement: { axis, root }, button } = label
+      const { settlement: { axis, root, name }, button } = label
       const { position } = root
       const distance = camera.position.distanceTo(position)
       let show = false
@@ -46,6 +47,10 @@ export const settlementLabels = (container, camera, visit) => {
         show = point.z > -1 && point.z < 1 && label.x > 0 && label.x < width &&
           label.y > 16 && label.y < height - 16
         if (show) {
+          if (button.title !== name) {
+            button.title = name
+            button.textContent = name
+          }
           visible.push(label)
         }
       }
@@ -58,7 +63,7 @@ export const settlementLabels = (container, camera, visit) => {
     for (const label of visible) {
       const { button, x, y } = label
       const overlap = placed.some(other =>
-        Math.abs(x - other.x) < 158 && Math.abs(y - other.y) < 34)
+        Math.abs(x - other.x) < Math.min(228, width * .48) && Math.abs(y - other.y) < 52)
 
       if (button.hidden !== overlap) {
         button.hidden = overlap

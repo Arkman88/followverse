@@ -7,6 +7,7 @@ import { pickTarget } from './app/pickTarget.js'
 import { people, place, saveDevelopment, settle } from './app/population.js'
 import { requestWorld, shared, snapshot } from './app/sharedWorld.js'
 import { createValley } from './app/valley.js'
+import { cityName } from './geography/cityName.js'
 import { capacity } from './valley/crowd.js'
 import { describeGrowth } from './valley/development.js'
 import { advance } from './valley/life.js'
@@ -50,6 +51,7 @@ const form = document.querySelector('form')
 const picker = cityPicker(city, document.querySelector('#cities'), hint)
 let dragged = false
 let selected = null
+let visited = null
 let managing = false
 let previous = performance.now()
 let time = 0
@@ -61,6 +63,7 @@ const showSearchHint = () => {
 }
 const clearSelection = () => {
   selected = null
+  visited = null
   card.hidden = true
   label.hidden = true
 }
@@ -69,10 +72,14 @@ const overview = () => {
   navigation.overview()
   showSearchHint()
 }
-const visitSettlement = ({ root, name, residents }) => {
-  clearSelection()
-  navigation.fly(root.position, 38)
+const showSettlementHint = ({ name, residents }) => {
   hint.textContent = name + ' · Жителей: ' + residents.length
+}
+const visitSettlement = ({ root, region }) => {
+  clearSelection()
+  visited = region
+  navigation.fly(root.position, 38)
+  showSettlementHint(region)
 }
 const labels = settlementLabels(canvas.parentElement, camera, visitSettlement)
 const resize = () => {
@@ -89,19 +96,23 @@ const locate = (point, { region, x, z }, height) => {
 
   return point.set(x, height, z).applyQuaternion(root.quaternion).add(root.position)
 }
-const selectResident = person => {
-  const { region: { name, water, axis }, city } = person
+const describeOrigin = ({ region: { name, water, axis }, city }) => {
   const place = water ? 'Плавучее поселение' : 'Деревня'
   const coordinates = city ? ' · ≈ ' + city.ancient[1].toFixed(1) + '°, ' + city.ancient[0].toFixed(1) + '°' : ''
+  const origin = city ? cityName(city) : name
   const grouped = city && axis.angleTo(directionOf(city.ancient)) > .001
 
+  document.querySelector('#origin').textContent = (origin ?? name) + coordinates + ' · ' + place + (grouped ? ' в соседнем районе' : '')
+}
+const selectResident = person => {
   navigation.selectResident(locate(focusPoint, person, .48), selected?.region === person.region)
+  visited = null
   selected = person
   refreshAt = 0
   card.hidden = false
   document.querySelector('strong').textContent = '@' + person.name + ' · ' + person.site.role
-  document.querySelector('#origin').textContent = (city?.label ?? name) + coordinates + ' · ' + place + (grouped ? ' в соседнем районе' : '')
-  hint.textContent = name
+  describeOrigin(person)
+  hint.textContent = person.region.name
 }
 const track = () => {
   const { name, mood, activity, history } = selected
@@ -201,6 +212,12 @@ const showArrival = person => {
     sky.clearTrees(region.axis)
   }
   register(person)
+  if (selected?.region === region) {
+    describeOrigin(selected)
+    hint.textContent = region.name
+  } else if (visited === region && managing === false) {
+    showSettlementHint(region)
+  }
   if (people.length === 1 && managing === false) {
     showSearchHint()
   }
@@ -307,7 +324,7 @@ const renderWorld = (altitude, timestampMs) => {
     if (distance < closest) {
       local = region
       closest = distance
-      regionName = settlement.name
+      regionName = region.name
     }
   }
   if (time >= nextStatus || title.textContent !== regionName) {

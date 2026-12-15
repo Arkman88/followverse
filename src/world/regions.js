@@ -24,7 +24,10 @@ export const createRegion = (name, axis) => {
   const water = height < 0
   const floor = size + relief(height)
 
-  return { axis, name, water, floor, residents: [], growth: development(water, undefined, axis.toArray().join(',')) }
+  return {
+    axis, name, defaultName: name, cityNames: new Set(), water, floor, residents: [],
+    growth: development(water, undefined, axis.toArray().join(','))
+  }
 }
 
 export const regions = initial.map(([name, coordinates]) => {
