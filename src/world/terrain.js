@@ -13,4 +13,4 @@ export const elevation = direction => {
   return meters < 0 ? meters / 1800 : .04 + Math.sqrt(meters / 3200)
 }
 
-export const radius = height => 1 + Math.max(0, height) * .065
+export const relief = height => Math.max(0, height) * 11.7

@@ -21,3 +21,19 @@ test('A visible settlement pin is selectable, bare terrain and hidden pins are n
   ray.set(origin.clone().negate(), axis)
   assert.equal(pickTarget(ray, [village]), null)
 })
+
+test('Zooming in shrinks the pin towards the ground and clears the village centre', () => {
+  const [region] = regions
+  const { root, marker, update } = createValley(region)
+  const eye = root.position.clone()
+  let previous = Infinity
+
+  for (const distance of [400, 260, 160, 120, 80]) {
+    eye.copy(root.position).addScaledVector(region.axis, distance)
+    update(eye, 0)
+    assert.ok(marker.scale.x < previous)
+    previous = marker.scale.x
+  }
+  assert.equal(marker.visible, false)
+  assert.equal(root.children[1].visible, true)
+})

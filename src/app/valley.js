@@ -1,4 +1,4 @@
-import { ConeGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
+import { ConeGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
 
 import { building } from '../valley/building.js'
 import { crowd } from '../valley/crowd.js'
@@ -7,7 +7,7 @@ import { scenery } from '../valley/scenery.js'
 import { raft } from '../valley/raft.js'
 import { landscape } from '../valley/landscape.js'
 import { workplaces } from '../valley/workplaces.js'
-import { settlementRadius } from '../world/regions.js'
+import { globeScale, settlementRadius } from '../world/regions.js'
 
 const up = new Vector3(0, 1, 0)
 const beacon = new SphereGeometry(4, 16, 10)
@@ -23,12 +23,16 @@ export const createValley = ({ axis, residents, name, water, floor, growth }) =>
   const projects = workplaces(details, { growth, residents, water })
   const build = water ? null : building(details)
   const terrain = landscape(axis)
-  const wind = water ? raft(details, residents) : scenery(details, terrain)
+  const wind = water ? raft(details, residents, growth) : scenery(details, terrain, growth)
   const update = (cameraPosition, time) => {
     const distance = root.position.distanceTo(cameraPosition)
+    const scale = MathUtils.smoothstep(distance, 110, 340) +
+      (globeScale - 1) * MathUtils.smoothstep(distance, 340, 340 * globeScale)
     let deliveries = 0
 
-    marker.visible = distance > 100
+    marker.visible = scale > 0
+    marker.scale.setScalar(scale)
+    marker.position.y = 10 * scale
     details.visible = distance < 130
     if (details.visible) {
       for (const person of residents) {
@@ -43,7 +47,6 @@ export const createValley = ({ axis, residents, name, water, floor, growth }) =>
 
   root.position.copy(axis).multiplyScalar(settlementRadius({ water, floor }))
   root.quaternion.setFromUnitVectors(up, axis)
-  marker.position.y = 10
   pin.position.y = -6
   pin.rotation.z = Math.PI
   marker.add(pin)

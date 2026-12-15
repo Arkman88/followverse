@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -18,6 +18,7 @@ test('Preview normalizes handles, keeps the first spelling and identifies invali
 
 test('Import saves unique names once and rejects invalid or oversized batches without partial writes', () => {
   const path = join(mkdtempSync(join(tmpdir(), 'followverse-')), 'world.json')
+  writeFileSync(path, JSON.stringify({ records: [], growth: {} }))
   const server = world(path)
   const oversized = Array.from({ length: capacity }, (_, i) => 'person' + i)
   const handles = ['@Alpha', 'alpha', 'BETA', '@beta']

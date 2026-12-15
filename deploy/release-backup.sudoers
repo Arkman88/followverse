@@ -1,0 +1,1 @@
+followverse-deploy ALL=(root) NOPASSWD: /usr/local/sbin/social-earth-release-backup ""

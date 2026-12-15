@@ -2,7 +2,7 @@ import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
 import { groundRadius } from './biomes.js'
-import { plateau, size, surface } from './regions.js'
+import { globeScale, plateau, size, surface } from './regions.js'
 
 export const orbit = (camera, canvas) => {
   const proxy = new PerspectiveCamera()
@@ -30,7 +30,7 @@ export const orbit = (camera, canvas) => {
   let to = 0
   let tracking = null
   let held = false
-  let home = 480
+  let home = 480 * globeScale
 
   const fly = (point, altitude, person = null) => {
     const angle = proxy.position.angleTo(point)
@@ -92,7 +92,7 @@ export const orbit = (camera, canvas) => {
 
       elapsed += dt
       altitude = from * Math.pow(to / from, ease)
-      lift = origin.angleTo(facing) * 105 * Math.sin(Math.PI * ease)
+      lift = origin.angleTo(facing) * 105 * globeScale * Math.sin(Math.PI * ease)
       proxy.position.copy(origin).applyQuaternion(turn.identity().slerp(rotation, ease)).multiplyScalar(altitude + lift)
     } else if (tracking) {
       proxy.position.copy(tracking).setLength(altitude)
@@ -102,10 +102,11 @@ export const orbit = (camera, canvas) => {
     const alignment = manual ? MathUtils.smoothstep(altitude / home, .65, 1) : 0
     const polar = proxy.position.angleTo(north)
     const step = dt * 2.5
+    const turnScale = MathUtils.lerp(globeScale, 1, MathUtils.smoothstep(altitude, 38, 240))
 
     controls.minPolarAngle = Math.min(homePolar * alignment, polar + step)
     controls.maxPolarAngle = Math.max(MathUtils.lerp(Math.PI, homePolar, alignment), polar - step)
-    controls.rotateSpeed = Math.min(.78, (altitude + lift) / 930)
+    controls.rotateSpeed = Math.min(.78, (altitude + lift) / (930 * turnScale))
     controls.update(dt)
     direction.copy(proxy.position).normalize()
     const distance = proxy.position.length()
@@ -168,7 +169,7 @@ export const orbit = (camera, canvas) => {
 
   controls.enablePan = false
   controls.minDistance = 1.85
-  controls.maxDistance = 2600
+  controls.maxDistance = 2600 * globeScale
   controls.zoomSpeed = 1.65
   controls.addEventListener('start', hold)
   proxy.position.copy(initialDirection).multiplyScalar(home)

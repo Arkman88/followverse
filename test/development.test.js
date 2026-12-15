@@ -44,7 +44,7 @@ test('Population gates each project and the last delivery unlocks the workplace'
       assert.ok(mesh.count <= mesh.instanceMatrix.count)
     }
     contribute(region)
-    assert.equal(growth.level, 5)
+    assert.equal(growth.level, 25)
   }
 })
 
@@ -111,8 +111,11 @@ test('A lone resident unlocks every workplace and celebrates without population 
     const [person] = residents
     const activities = new Set()
 
-    for (let i = 0; i < 200000; i++) {
-      advance(residents, 1, 560)
+    // A large time step covers a walk or a wait in one tick.
+    const trips = growth.plan.reduce((total, project) => total + project.training + project.cost, 0)
+
+    for (let i = 0; i < (trips + 800) * 4; i++) {
+      advance(residents, 100, 560)
       if (growth.level === growth.plan.length) {
         activities.add(person.activity)
       }
@@ -144,4 +147,39 @@ test('Training survives reload and empty-handed arrivals cannot build', () => {
   advance(residents, 100, 560)
   assert.equal(region.growth.experience, growth.plan[0].training)
   assert.equal(region.growth.progress, 0)
+})
+
+test('Coordinates preserve local crafts and plots across upgrades and reloads', () => {
+  for (const water of [false, true]) {
+    const styles = new Set()
+    const layouts = new Set()
+
+    for (let i = 0; i < 32; i++) {
+      const key = String(i)
+      const saved = { level: 17, progress: 13, experience: 5000 }
+      const growth = development(water, saved, key)
+      const { plan, specialty } = growth
+      const plots = new Set()
+
+      assert.deepEqual(growth, development(water, saved, key))
+      assert.equal(growth.progress, saved.progress)
+      assert.equal(growth.level, saved.level)
+      styles.add(specialty)
+      layouts.add(plan.map(({ x, z }) => [x, z].join(',')).join('|'))
+      for (const { plot, upgraded, x, z } of plan) {
+        const position = [x, z].join(',')
+
+        if (upgraded) {
+          assert.equal(x, plan[plot].x)
+          assert.equal(z, plan[plot].z)
+        } else {
+          assert.equal(plots.has(position), false)
+          plots.add(position)
+        }
+      }
+      assert.equal(plots.size, 15)
+    }
+    assert.equal(styles.size, 3)
+    assert.ok(layouts.size > 20)
+  }
 })

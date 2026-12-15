@@ -2,17 +2,24 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry } from 'thr
 
 import { batch } from './batch.js'
 import { canBuild } from './development.js'
+import { drawDistrict } from './drawDistrict.js'
 
 export const workplaces = (scene, { growth, residents, water }) => {
   const boards = batch(scene, new BoxGeometry(), 100)
   const posts = batch(scene, new CylinderGeometry(.84, 1, 1, 10), 55)
   const goods = batch(scene, new SphereGeometry(1, 9, 6), 80)
-  const roofs = batch(scene, new ConeGeometry(1, 1, 12), 4)
+  const roofs = batch(scene, new ConeGeometry(1, 1, 12), 16)
   const groups = [boards, posts, goods, roofs]
+  const parts = { boards, posts, goods, roofs }
+  const { accent } = growth
   const wood = 0x965735
   const linen = 0xffe7ba
-  const build = ({ x, z, model }) => {
-    if (model === 'garden') {
+  const build = project => {
+    const { x, z, model, upgraded } = project
+
+    if (upgraded !== undefined) {
+      drawDistrict(parts, project, accent)
+    } else if (model === 'garden') {
       for (let row = -1; row <= 1; row++) {
         boards.put(x, .09, z + row * .48, 2.2, .18, .42, 0x874627)
         for (let i = -2; i <= 2; i++) {
@@ -26,7 +33,7 @@ export const workplaces = (scene, { growth, residents, water }) => {
       }
       boards.put(x, .49, z, 2.3, .26, .92, wood)
       for (let i = -3; i <= 3; i++) {
-        boards.put(x + i * .34, 1.69, z, .34, .13, 1.6, i % 2 ? linen : 0xd44b36, 0, 0, .12)
+        boards.put(x + i * .34, 1.69, z, .34, .13, 1.6, i % 2 ? linen : accent, 0, 0, .12)
         goods.put(x + i * .29, .73, z, .14, .15, .22, water ? 0x91deea : i % 2 ? 0xd5a565 : 0x9b6339)
       }
     } else if (model === 'lighthouse' || model === 'observatory') {
@@ -51,7 +58,7 @@ export const workplaces = (scene, { growth, residents, water }) => {
       }
       boards.put(x, 1.5, z, 2.12, .1, .1, wood)
       for (let i = -3; i <= 3; i++) {
-        const shade = model === 'loom' ? (i % 2 ? linen : 0x32959b) : 0xc59155
+        const shade = model === 'loom' ? (i % 2 ? linen : accent) : 0xc59155
 
         if (model === 'rack') {
           goods.put(x + i * .23, 1.14, z, .09, .36, .1, 0x78b4c6)
@@ -70,21 +77,28 @@ export const workplaces = (scene, { growth, residents, water }) => {
     const stage = canBuild(residents, growth) ? 1 + Math.floor(progress * 3 / next.cost) : 0
 
     if (built !== level || fraction !== stage) {
+      const completed = []
+
       built = level
       fraction = stage
       for (const group of groups) {
         group.begin()
       }
       for (let i = 0; i < level; i++) {
-        build(plan[i])
+        const project = plan[i]
+
+        completed[project.plot] = project
+      }
+      for (const project of completed) {
+        build(project)
       }
       for (let i = 0; i < stage; i++) {
-        boards.put(next.x, .1 + i * .2, next.z, 1.65, .18, 1.12, wood)
+        const offset = next.upgraded ? 1 : 0
+
+        boards.put(next.x, .1 + i * .2, next.z + offset, 1.65, .18, next.upgraded ? .22 : 1.12, wood)
       }
-      for (const { mesh } of groups) {
-        if (mesh.instanceColor) {
-          mesh.instanceColor.needsUpdate = true
-        }
+      for (const group of groups) {
+        group.finish()
       }
     }
   }

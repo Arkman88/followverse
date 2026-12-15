@@ -4,7 +4,7 @@ import {
 } from 'three'
 
 import { createMoon } from './moon.js'
-import { plateau, size } from './regions.js'
+import { globeScale, plateau, size } from './regions.js'
 
 import { sunDirection } from './sunDirection.js'
 
@@ -32,12 +32,12 @@ const corona = () => {
   }
   map.magFilter = LinearFilter
   map.needsUpdate = true
-  sprite.scale.setScalar(1600)
+  sprite.scale.setScalar(1600 * globeScale)
   return sprite
 }
 
 export const solarSystem = scene => {
-  const sun = new Mesh(new SphereGeometry(88, 48, 32), new MeshBasicMaterial({ color: 0xfff7d1, fog: false }))
+  const sun = new Mesh(new SphereGeometry(88 * globeScale, 48, 32), new MeshBasicMaterial({ color: 0xfff7d1, fog: false }))
   const light = new DirectionalLight(0xffefd9, 3.25)
   const ambient = new HemisphereLight(0xb7d4ff, 0x94afff, .29)
   const noon = light.color.clone()
@@ -68,17 +68,17 @@ export const solarSystem = scene => {
     sun.material.color.copy(light.color)
     ambient.color.copy(sky).lerp(reflected, warmth * .55)
     ambient.intensity = .29 + localLight * (.08 + .26 * day + .1 * warmth)
-    sun.position.copy(sunlight).multiplyScalar(3300)
+    sun.position.copy(sunlight).multiplyScalar(3300 * globeScale)
     moon.position.set(Math.sin(angle), 0, Math.cos(angle)).applyAxisAngle(orbitAxis, .14).multiplyScalar(orbitRadius)
     moon.lookAt(0, 0, 0)
     if (local !== close) {
       const extent = close ? 32 : size + 40
 
       local = close
-      Object.assign(shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, far: 900 })
+      Object.assign(shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, far: 900 * globeScale })
       shadow.camera.updateProjectionMatrix()
     }
     light.target.position.copy(cameraPosition).setLength(close ? plateau : 0)
-    light.position.copy(light.target.position).addScaledVector(sunlight, 450)
+    light.position.copy(light.target.position).addScaledVector(sunlight, 450 * globeScale)
   }
 }

@@ -16,11 +16,20 @@ export const landscape = axis => {
   const path = base.clone().lerp(new Color(0xe6c28b), .55).lerp(stone, upland * .55)
   const foliage = base.clone().lerp(new Color(0x719541), .44).lerp(stone, upland)
   const bank = path.clone().lerp(new Color(0xffdea1), .28 + .5 * shore)
+  const bend = Math.sin(axis.x * 43 + axis.z * 31)
+  const frequency = .24 + .09 * Math.cos(axis.y * 51)
+  // Keep the fishing pier at z = 6 on the same bank in every valley.
+  const river = z => {
+    const meander = 1.85 * Math.cos((z - 6) * frequency) + bend * Math.sin((z - 6) * .52)
+    const upstream = MathUtils.smoothstep(-z, 2, 8)
+
+    return -8 + MathUtils.lerp(meander, Math.min(meander, .2), upstream)
+  }
   const water = new Color(0x239fa9).lerp(new Color(0x61d7ce), shore).lerp(new Color(0x487f99), upland)
 
   return {
-    base, path, foliage, bank, water, trees, dry,
+    base, path, foliage, bank, water, trees, dry, river,
     density: (1 - .65 * upland - .5 * shore) * (1 - .8 * dry),
-    width: 2.4 - .68 * upland + .34 * shore
+    width: 2.1 - .45 * upland + .23 * shore + .38 * bend
   }
 }

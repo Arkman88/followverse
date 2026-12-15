@@ -1,4 +1,4 @@
-import { regions } from '../world/regions.js'
+import { regions, size } from '../world/regions.js'
 import { createPopulation } from './createPopulation.js'
 import { shared, snapshot } from './sharedWorld.js'
 
@@ -10,7 +10,7 @@ const records = snapshot?.records ?? JSON.parse(localStorage.getItem(peopleKey) 
 export const { people, place } = createPopulation(records, savedGrowth)
 
 export const settle = (name, city) => {
-  const record = { name, city }
+  const record = city ? { name, city, placementRadius: size } : { name, city }
 
   localStorage.setItem(peopleKey, JSON.stringify([...records, record]))
   records.push(record)

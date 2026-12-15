@@ -4,7 +4,7 @@ import { atmosphere } from './atmosphere.js'
 import { forest } from './forest.js'
 import { cloudHeight, cloudLayer } from './cloudLayer.js'
 import { planet } from './planet.js'
-import { size } from './regions.js'
+import { globeScale, size } from './regions.js'
 import { sunlight } from './solarSystem.js'
 import { understory } from './understory.js'
 
@@ -26,7 +26,7 @@ export const environment = scene => {
   scene.background = space.clone()
   scene.fog = new FogExp2(0xc1e6ee, 0)
   for (let i = 0; i < coords.length; i += 3) {
-    point.randomDirection().multiplyScalar(3600).toArray(coords, i)
+    point.randomDirection().multiplyScalar(3600 * globeScale).toArray(coords, i)
   }
   stars.setAttribute('position', new Float32BufferAttribute(coords, 3))
   scene.add(new Points(stars, new PointsMaterial({ size: 1.4, sizeAttenuation: false })))
@@ -48,7 +48,7 @@ export const environment = scene => {
     scene.background.copy(space).lerp(horizon, air)
     scene.fog.color.copy(horizon).lerp(dusk, twilight * .32)
     scene.fog.density = air * .018
-    clouds.rotation.y = time * .005
+    clouds.rotation.y = time * .005 / globeScale
     clouds.material.opacity = .94 - .78 * (1 - MathUtils.smoothstep(Math.abs(height - cloudHeight), 0, 10))
     details(axis, altitude)
   }

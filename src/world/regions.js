@@ -1,9 +1,11 @@
 import { Vector3 } from 'three'
 
 import { development } from '../valley/development.js'
-import { elevation, radius } from './terrain.js'
+import { elevation, relief } from './terrain.js'
 
-export const size = 180
+export const originalRadius = 180
+export const globeScale = 2
+export const size = originalRadius * globeScale
 export const plateau = size + 5
 export const settlementRadius = ({ water, floor }) => floor + (water ? .44 : .9)
 
@@ -20,9 +22,9 @@ const initial = [
 export const createRegion = (name, axis) => {
   const height = elevation(axis)
   const water = height < 0
-  const floor = size * radius(height)
+  const floor = size + relief(height)
 
-  return { axis, name, water, floor, residents: [], growth: development(water) }
+  return { axis, name, water, floor, residents: [], growth: development(water, undefined, axis.toArray().join(',')) }
 }
 
 export const regions = initial.map(([name, coordinates]) => {
@@ -32,7 +34,7 @@ export const regions = initial.map(([name, coordinates]) => {
 })
 
 export const surface = direction => {
-  const natural = size * radius(elevation(direction))
+  const natural = size + relief(elevation(direction))
   let weightedHeight = 0
   let weight = 0
 

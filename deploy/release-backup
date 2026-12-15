@@ -1,0 +1,27 @@
+#!/usr/bin/python3 -I
+import json
+import os
+import stat
+import time
+from pathlib import Path
+
+os.umask(0o077)
+source = '/var/lib/social-earth/world.json'
+target = Path('/var/backups/social-earth') / f'release-{time.time_ns()}.json'
+with os.fdopen(os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as stream:
+    info = os.fstat(stream.fileno())
+    if not stat.S_ISREG(info.st_mode) or info.st_size > 16 * 1024 * 1024:
+        raise ValueError('Invalid world file')
+    data = stream.read()
+    world = json.loads(data)
+    if not world['records'] or not world['growth']:
+        raise ValueError('Refusing to deploy over an empty world')
+
+with target.open('xb') as backup:
+    backup.write(data)
+    backup.flush()
+    os.fsync(backup.fileno())
+if target.read_bytes() != data:
+    raise RuntimeError('Backup verification failed')
+print(target.name)
+print(json.dumps(world))

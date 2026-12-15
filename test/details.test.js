@@ -5,6 +5,7 @@ import { Raycaster, Scene, Vector3 } from 'three'
 import { crowd } from '../src/valley/crowd.js'
 import { forest } from '../src/world/forest.js'
 import { regions, size } from '../src/world/regions.js'
+import { understory } from '../src/world/understory.js'
 
 test('Picking a face after turning selects the right resident', () => {
   const { mesh, parts, draw } = crowd(new Scene())
@@ -74,4 +75,25 @@ test('Movement keeps colors on the GPU while a change of resident refreshes them
   draw([{ ...person, id: 2 }], .5)
   assert.ok(instanceColor.version > version)
   assert.notDeepEqual(instanceColor.array, initial)
+})
+
+test('Nearby trees stay outside village footprints and disappear on zoom out', () => {
+  const scene = new Scene()
+  const update = understory(scene)
+  const center = new Vector3()
+  const [first] = regions
+
+  update(first.axis, 8)
+  const trees = scene.children.filter(({ material }) => material.vertexColors)
+
+  assert.ok(trees.some(({ count }) => count > 0))
+  for (const { count, instanceMatrix } of trees) {
+    assert.ok(count <= instanceMatrix.count)
+    for (let i = 0; i < count; i++) {
+      center.fromArray(instanceMatrix.array, i * 16 + 12).normalize()
+      assert.ok(regions.every(({ axis }) => axis.distanceTo(center) * size > 20))
+    }
+  }
+  update(first.axis, 100)
+  assert.ok(trees.every(({ visible }) => visible === false))
 })

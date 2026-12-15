@@ -45,11 +45,16 @@ const arrive = person => {
 
     if (resting) {
       const visit = person.trips++
-
       const options = growth?.level > 0 ? growth.plan : chores
       const count = growth?.level || chores.length
 
-      person.destination = visit % 2 === 0 ? options[(id + visit / 2) % count] : site
+      if (visit % 2 === 0) {
+        const task = options[(id + visit / 2) % count]
+
+        person.destination = task === chores[0] && growth ? growth.chore : task
+      } else {
+        person.destination = site
+      }
     } else {
       person.destination = fire
       person.carrying = Boolean(growth && canBuild(region.residents, growth))

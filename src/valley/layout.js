@@ -1,4 +1,3 @@
-export const river = z => -8 + 2 * Math.sin(z * .23)
 export const fire = { x: 3, z: 0 }
 export const huts = [
   { x: 0, z: -7 }, { x: 6, z: -8 }, { x: 11, z: -4 },

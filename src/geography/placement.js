@@ -3,10 +3,9 @@ import { Vector3 } from 'three'
 import { createRegion, directionOf, size } from '../world/regions.js'
 import { elevation } from '../world/terrain.js'
 
-const spacing = 38 / size
-
-export const placement = (regions, city) => {
+export const placement = (regions, city, placementRadius = size) => {
   if (city) {
+    const spacing = 38 / placementRadius
     const existing = regions.find(region => region.residents.some(person => person.city?.id === city.id))
     const axis = directionOf(city.ancient)
     const water = elevation(axis) < 0

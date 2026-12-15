@@ -21,7 +21,7 @@ test('Close zoom approaches the horizon and clears the rendered terrain', () => 
     nav.proxy.position.copy(axis).multiplyScalar(2)
     nav.update(.016)
     eye.copy(camera.position).normalize()
-    ray.set(eye.clone().multiplyScalar(250), eye.clone().negate())
+    ray.set(eye.clone().multiplyScalar(size * 1.5), eye.clone().negate())
     const [hit] = ray.intersectObject(planet)
 
     assert.ok(Math.abs(hit.point.length() - groundRadius(eye)) < .001)

@@ -3,10 +3,10 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, MeshBasicMaterial, PointLi
 import { batch } from './batch.js'
 import { fire, huts } from './layout.js'
 
-export const raft = (scene, residents) => {
+export const raft = (scene, residents, { accent, roofSides }) => {
   const { put: plank } = batch(scene, new BoxGeometry(), 300)
   const poles = batch(scene, new CylinderGeometry(1, 1, 1, 12), 100)
-  const roofs = batch(scene, new ConeGeometry(1, 1, 12), 12)
+  const roofs = batch(scene, new ConeGeometry(1, 1, roofSides), 12)
   const glow = batch(scene, new SphereGeometry(1, 8, 6), 2, new MeshBasicMaterial())
   const light = new PointLight(0xff9636, 11, 5)
   const bridges = batch(scene, new BoxGeometry(), 32)
@@ -43,7 +43,7 @@ export const raft = (scene, residents) => {
       const dockZ = -8 + Math.floor(cabins / 2) * 8
 
       poles.put(x, .6, z, 1.15, 1.2, 1.15, cabins % 2 ? 0xf7cc85 : 0xffdfab)
-      roofs.put(x, 1.88, z, 1.63, 1.56, 1.63, cabins % 2 ? 0xd75329 : 0x318e92)
+      roofs.put(x, 1.88, z, 1.63, 1.56, 1.63, cabins % 2 ? 0xd75329 : accent)
       bridges.put(dockX, -.1, dockZ, 3.2, .23, 1.6, 0xe2ad6a)
       boats.put(dockX + side * 2.3, -.55, dockZ, .73, .42, 2.1, 0x743d23)
       boats.put(dockX + side * 2.3, -.31, dockZ, .52, .22, 1.61, 0xe7b66f)

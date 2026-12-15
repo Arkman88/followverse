@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
 import { createValley } from '../src/app/valley.js'
-import { regions, settlementRadius, surface } from '../src/world/regions.js'
+import { regions, settlementRadius, size, surface } from '../src/world/regions.js'
 import { orbit } from '../src/world/orbit.js'
 import { PerspectiveCamera } from 'three'
 import { addResident, advance } from '../src/valley/life.js'
@@ -89,7 +89,7 @@ test('Local world starts empty, preserves earlier saves and only restores manual
 test('Selecting a visible neighbor holds the exact shot, including during pointer down', () => {
   const camera = new PerspectiveCamera(43, 1, .08, 7000)
   const nav = orbit(camera, null)
-  const point = regions[0].axis.clone().multiplyScalar(185.48)
+  const point = regions[0].axis.clone().multiplyScalar(settlementRadius(regions[0]) + .48)
   const position = camera.position.clone()
   const rotation = camera.quaternion.clone()
 
@@ -109,7 +109,7 @@ test('Selecting a visible neighbor holds the exact shot, including during pointe
     assert.ok(camera.position.equals(position))
     assert.ok(camera.quaternion.equals(rotation))
   }
-  nav.selectResident(regions[1].axis.clone().multiplyScalar(185), false)
+  nav.selectResident(regions[1].axis.clone().multiplyScalar(settlementRadius(regions[1])), false)
   nav.update(.1)
   assert.ok(camera.position.distanceTo(position) > .01)
 })
@@ -117,7 +117,7 @@ test('Selecting a visible neighbor holds the exact shot, including during pointe
 test('Rotation refits the globe during overview and preserves a close view', () => {
   const camera = new PerspectiveCamera(43, 1, .08, 7000)
   const nav = orbit(camera, null)
-  const point = nav.proxy.position.clone().setLength(180)
+  const point = nav.proxy.position.clone().setLength(size)
   const resizeAndUpdate = aspect => {
     nav.resize(aspect)
     return nav.update(1)
@@ -134,4 +134,24 @@ test('Rotation refits the globe during overview and preserves a close view', () 
   nav.resize(.45)
   assert.ok(Math.abs(nav.update(5) - portrait) < 1e-6)
   assert.ok(Math.abs(resizeAndUpdate(2) - landscape) < 1e-6)
+})
+
+test('Land blends into the globe and local waterways have distinct banks and rounded ends', () => {
+  const channels = new Set()
+
+  for (const region of regions.filter(({ water }) => water === false)) {
+    const { root } = createValley(region)
+    const [land, channel] = root.children[1].children.slice(-2)
+    const { color, position } = land.geometry.attributes
+    const waves = channel.geometry.getAttribute('position')
+    const middle = Math.floor(position.count / 2)
+
+    assert.equal(color.getW(middle), 1)
+    assert.equal(color.getW(0), 0)
+    assert.ok(color.array.some((value, index) => index % 4 === 3 && value > 0 && value < 1))
+    assert.ok(Math.abs(waves.getX(0) - waves.getX(1)) < .01)
+    assert.ok(waves.array.every(Number.isFinite))
+    channels.add(waves.getX(Math.floor(waves.count / 2)))
+  }
+  assert.ok(channels.size > 1)
 })

@@ -3,45 +3,50 @@ import { Color, Float32BufferAttribute, MathUtils, Mesh, MeshStandardMaterial, P
 import { surface } from '../world/regions.js'
 import { metersAt } from '../world/terrain.js'
 import { terrainTint } from '../world/terrainPalette.js'
-import { river } from './layout.js'
 
-export const ground = (scene, { position: center, quaternion }, { base, bank, width, water, dry }) => {
+export const ground = (scene, { position: center, quaternion }, { base, bank, width, water, dry, river }) => {
   const geometry = new PlaneGeometry(42, 42, 144, 144)
   const { attributes: { position } } = geometry
-  const colors = new Float32Array(position.count * 3)
+  const colors = new Float32Array(position.count * 4)
   const color = new Color()
   const direction = new Vector3()
   const radius = center.length()
-  const land = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true }))
-  const channel = new Mesh(new PlaneGeometry(width * 2, 22, 1, 80), new MeshStandardMaterial({ color: water, roughness: .35 }))
+  const land = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, transparent: true, alphaTest: .001, roughness: .88 }))
+  const reach = 8
+  const channel = new Mesh(new PlaneGeometry(width * 2, 2 * (reach + width), 1, 80), new MeshStandardMaterial({ color: water, roughness: .35 }))
   const waves = channel.geometry.getAttribute('position')
 
   channel.geometry.rotateX(-Math.PI / 2)
   for (let i = 0; i < waves.count; i++) {
     const z = waves.getZ(i)
+    const end = Math.max(0, Math.abs(z) - reach) / width
+    const taper = Math.sqrt(Math.max(0, 1 - end * end))
 
-    waves.setX(i, waves.getX(i) + river(z))
+    waves.setX(i, waves.getX(i) * taper + river(z))
   }
   geometry.rotateX(-Math.PI / 2)
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i)
     const z = position.getZ(i)
     const distance = Math.hypot(x, z)
-    const edge = MathUtils.smoothstep(distance, 13, 18.8)
-    const stream = Math.hypot(x - river(z), Math.max(0, Math.abs(z) - 8))
+    const boundary = 17.8 + .65 * Math.sin(x * .58) + .5 * Math.cos(z * .85)
+    const edge = MathUtils.smoothstep(distance, 12.8, boundary)
+    const stream = Math.hypot(x - river(z), Math.max(0, Math.abs(z) - reach))
     const depth = Math.min(0, (stream - width) * .58)
     const shade = 1 + (.05 * Math.sin(x * .9 + z * .43) + .04 * Math.cos(z * .85 - x * .25)) * (1 - edge)
     const axis = direction.set(x, 0, z).applyQuaternion(quaternion).add(center).normalize()
     const localRadius = surface(axis)
     const slope = Math.sqrt(localRadius * localRadius - distance * distance) - radius
 
-    position.setY(i, MathUtils.lerp(depth, slope - .6, edge) - Math.max(0, distance - 19))
+    // Fade onto the shared globe before the local mesh reaches the next settlement.
+    position.setY(i, MathUtils.lerp(depth, slope + .25, edge))
     terrainTint(metersAt(axis), color, dry)
     color.lerp(base, 1 - edge).multiplyScalar(shade)
     color.lerp(bank, (1 - MathUtils.smoothstep(stream, width - .3, width + .65)) * (1 - edge))
-    color.toArray(colors, i * 3)
+    color.toArray(colors, i * 4)
+    colors[i * 4 + 3] = 1 - edge
   }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 4))
   geometry.computeVertexNormals()
   land.receiveShadow = true
   channel.position.y = -.25

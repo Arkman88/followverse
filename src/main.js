@@ -1,6 +1,7 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 
 import { cityPicker } from './app/cityPicker.js'
+import { settlementLabels } from './app/settlementLabels.js'
 import { setupImport } from './app/setupImport.js'
 import { pickTarget } from './app/pickTarget.js'
 import { people, place, saveDevelopment, settle } from './app/population.js'
@@ -15,11 +16,11 @@ import { clockText, localMinutes } from './world/solarClock.js'
 import { solarSystem } from './world/solarSystem.js'
 import { orbit } from './world/orbit.js'
 import { environment } from './world/environment.js'
-import { directionOf, regions } from './world/regions.js'
+import { directionOf, globeScale, regions } from './world/regions.js'
 
 const canvas = document.querySelector('canvas')
 const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true })
-const camera = new PerspectiveCamera(43, 1, .08, 7000)
+const camera = new PerspectiveCamera(43, 1, .08, 7000 * globeScale)
 const navigation = orbit(camera, canvas)
 const space = new Scene()
 const updateSun = solarSystem(space)
@@ -68,10 +69,17 @@ const overview = () => {
   navigation.overview()
   showSearchHint()
 }
+const visitSettlement = ({ root, name, residents }) => {
+  clearSelection()
+  navigation.fly(root.position, 38)
+  hint.textContent = name + ' · Жителей: ' + residents.length
+}
+const labels = settlementLabels(canvas.parentElement, camera, visitSettlement)
 const resize = () => {
   const { clientWidth, clientHeight } = canvas
 
   if (clientWidth > 0 && clientHeight > 0) {
+    labels.resize(clientWidth, clientHeight)
     navigation.resize(clientWidth / clientHeight)
     renderer.setSize(clientWidth, clientHeight, false)
   }
@@ -115,6 +123,7 @@ const register = ({ name, region }) => {
   if (settlements.has(region) === false) {
     const settlement = createValley(region)
 
+    labels.add(settlement)
     settlements.set(region, settlement)
     space.add(settlement.root)
   }
@@ -180,11 +189,7 @@ canvas.onclick = ({ clientX, clientY }) => {
     if (hit?.resident) {
       selectResident(hit.resident)
     } else if (hit?.settlement) {
-      const { settlement: { root, name, residents } } = hit
-
-      clearSelection()
-      navigation.fly(root.position, 38)
-      hint.textContent = name + ' · Жителей: ' + residents.length
+      visitSettlement(hit.settlement)
     }
   }
 }
@@ -316,6 +321,7 @@ const renderWorld = (altitude, timestampMs) => {
   if (title.textContent !== regionName) {
     title.textContent = regionName
   }
+  labels.update()
   renderer.render(space, camera)
 }
 

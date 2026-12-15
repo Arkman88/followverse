@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 
-import { size } from './regions.js'
+import { globeScale, size } from './regions.js'
 
 export const cloudHeight = 28
 
@@ -26,8 +26,8 @@ export const cloudLayer = () => {
 
   for (let patch = 0; patch < 145; patch++) {
     const radius = size + cloudHeight + Math.sin(patch * 8.7) * 1.5
-    const length = 13 + 18 * Math.random()
-    const width = 4 + 5 * Math.random()
+    const length = (13 + 18 * Math.random()) * globeScale
+    const width = (4 + 5 * Math.random()) * globeScale
     const start = vertices.length / 3
     const layer = (rings + 1) * stride
 

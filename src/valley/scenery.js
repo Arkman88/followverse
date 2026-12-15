@@ -3,7 +3,7 @@ import { ConeGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial
 import { frondGeometry } from '../world/frondGeometry.js'
 import { treeGeometry } from '../world/treeGeometry.js'
 import { batch } from './batch.js'
-import { fire, huts, river, sites } from './layout.js'
+import { fire, huts, sites } from './layout.js'
 
 const fern = frondGeometry(7, 1, .19, .69, .36)
 const barkAndLeaves = new MeshStandardMaterial({ vertexColors: true })
@@ -13,11 +13,11 @@ const houses = [
   { wall: 0xe6ae75, thatch: [0x93602e, 0xd39239, 0xffcf67] }
 ]
 
-export const scenery = (scene, { density, foliage, path, bank, width, trees, dry }) => {
+export const scenery = (scene, { density, foliage, path, bank, width, trees, dry, river }, { accent, plan, roofSides }) => {
   const sphere = new SphereGeometry(1, 14, 10)
   const { put: ball } = batch(scene, sphere, 1400)
   const { put: pole } = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 120)
-  const { put: roof } = batch(scene, new ConeGeometry(1, 1, 16), 18)
+  const { put: roof } = batch(scene, new ConeGeometry(1, 1, roofSides), 18)
   const ferns = batch(scene, fern, 270)
   const [species] = trees
   const glow = batch(scene, sphere, 12, new MeshBasicMaterial())
@@ -35,7 +35,7 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
       const z = Math.sin(angle) * radius
       const scale = .56 + i % 3 * .12
 
-      if (Math.abs(x - river(z)) > width + .6 && huts.every(hut => Math.hypot(hut.x - x, hut.z - z) > 2.6)) {
+      if (Math.abs(x - river(z)) > width + .6 && plan.every(plot => Math.hypot(plot.x - x, plot.z - z) > 2.2) && huts.every(hut => Math.hypot(hut.x - x, hut.z - z) > 2.6)) {
         treesAtEdge.put(x, 0, z, scale, scale, scale, 0xffffff, angle)
       }
     }
@@ -74,7 +74,7 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
   for (const [index, { x, z }] of huts.entries()) {
     const yaw = Math.atan2(fire.x - x, -z)
     const { wall, thatch } = houses[index % houses.length]
-    const rise = index % 2 * .17
+    const rise = index % 2 * .17 + (roofSides === 4 ? .6 : 0)
     const windowAngle = yaw + (index % 2 ? 1 : -1) * Math.PI / 3
     const windowX = x + Math.sin(windowAngle) * 1.3
     const windowZ = z + Math.cos(windowAngle) * 1.3
@@ -86,7 +86,7 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
     for (let j = 0; j < 3; j++) {
       const radius = 1.84 - j * .43
 
-      roof(x, 2.04 + j * .39 + rise * .5, z, radius, 1.68 - j * .27 + rise, radius, thatch[j])
+      roof(x, 2.04 + j * .39 + rise * .5, z, radius, 1.68 - j * .27 + rise, radius, j === 1 ? accent : thatch[j])
     }
     for (let j = 0; j < 12; j++) {
       const a = yaw + (j + .5) * Math.PI / 6
@@ -133,7 +133,7 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
     for (let i = 0; i < 100; i++) {
       const z = (i * 7.31 + time * .65) % 16 - 8
 
-      foam.put(river(z) + Math.sin(i * 82) * (width - .56), -.245, z, .035, .009, .12 + i % 4 * .055, 0x94f6ee, .43 * Math.cos(z * .23))
+      foam.put(river(z) + Math.sin(i * 82) * (width - .56), -.245, z, .035, .009, .12 + i % 4 * .055, 0x94f6ee, Math.atan(river(z + .5) - river(z - .5)))
     }
   }
 }

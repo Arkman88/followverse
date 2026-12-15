@@ -1,47 +1,40 @@
+import { settlementPlan } from './settlementPlan.js'
+
 const milestones = [
   {
-    population: 4, cost: 6, x: 1, z: 5,
+    population: 4, cost: 6,
     land: ['Огород', 'Поливает грядки', '🌱', 'garden'],
     sea: ['Сушильня', 'Развешивает улов', '🐟', 'rack']
   },
   {
-    population: 8, cost: 18, x: 3, z: -5,
+    population: 8, cost: 18,
     land: ['Гончарная мастерская', 'Лепит кувшин', '🏺', 'pottery'],
     sea: ['Канатная мастерская', 'Плетёт канаты', '🪢', 'rope']
   },
   {
-    population: 15, cost: 40, x: 8, z: 0,
+    population: 15, cost: 40,
     land: ['Рынок', 'Обменивает семена на посуду', '🧺', 'market'],
     sea: ['Рыбный рынок', 'Обменивает улов на снасти', '🧺', 'market']
   },
   {
-    population: 25, cost: 90, x: 5.5, z: 6.6,
+    population: 25, cost: 90,
     land: ['Ткацкая мастерская', 'Ткёт полотно', '🧶', 'loom'],
     sea: ['Парусная мастерская', 'Шьёт парус', '⛵', 'loom']
   },
   {
-    population: 50, cost: 220, x: -2.7, z: 0,
+    population: 50, cost: 220,
     land: ['Обсерватория', 'Наблюдает за небом', '🔭', 'observatory'],
     sea: ['Маяк', 'Проверяет огонь маяка', '🔥', 'lighthouse']
   }
 ]
 
-const projects = marine => milestones.map(({ population, cost, x, z, land, sea }) => {
-  const [name, activity, mood, model] = marine ? sea : land
-
-  return { population, training: population * 30, cost, x, z, name, activity, mood, model }
-})
-
-const landProjects = projects(false)
-const seaProjects = projects(true)
-
-export const development = (water, saved) => {
-  const plan = water ? seaProjects : landProjects
+export const development = (water, saved, key = '') => {
+  const { plan, specialty, roofSides, accent, chore } = settlementPlan(water, key, milestones)
   const level = Number.isInteger(saved?.level) && saved.level >= 0 && saved.level <= plan.length ? saved.level : 0
   const progress = Number.isInteger(saved?.progress) && saved.progress >= 0 && saved.progress < plan[level]?.cost ? saved.progress : 0
   const experience = Number.isSafeInteger(saved?.experience) && saved.experience >= 0 ? saved.experience : 0
 
-  return { plan, level, progress, experience, dirty: false }
+  return { plan, specialty, roofSides, accent, chore, level, progress, experience, dirty: false }
 }
 
 const festivals = [
@@ -81,12 +74,12 @@ export const contribute = ({ residents, growth }) => {
 }
 
 export const describeGrowth = ({ residents, growth, water }) => {
-  const { plan, level, progress, experience } = growth
+  const { plan, specialty, level, progress, experience } = growth
   const next = plan[level]
   const event = festival(growth)
   const round = Math.floor(experience / cycle) + 1
   const current = level > 0 ? plan[level - 1].name : water ? 'Плот' : 'Лагерь'
-  const prefix = 'Жителей ' + residents.length + ' · ' + current
+  const prefix = specialty + ' · ' + level + '/' + plan.length + ' · Жителей ' + residents.length + ' · ' + current
 
   if (next) {
     const goal = canBuild(residents, growth)

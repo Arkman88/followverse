@@ -1,21 +1,25 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
 
 import { createPopulation } from '../src/app/createPopulation.js'
 import { planArrivals } from '../src/app/planArrivals.js'
 import { advance } from '../src/valley/life.js'
-import { regions } from '../src/world/regions.js'
+import { regions, size } from '../src/world/regions.js'
 import { localMinutes } from '../src/world/solarClock.js'
+import { migrateWorld } from './migrateWorld.js'
 
 export const world = path => {
-  const data = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : { records: [], growth: {} }
+  const data = migrateWorld(JSON.parse(readFileSync(path, 'utf8')))
   const { records, growth } = data
-  const { place } = createPopulation(records, growth)
+  const { place, people } = createPopulation(records, growth)
+  const restored = Object.fromEntries(regions.filter(({ residents }) => residents.length > 0)
+    .map(({ key, growth: { level, progress, experience } }) => [key, { level, progress, experience }]))
   const rows = JSON.parse(readFileSync(new URL('../public/cities.json', import.meta.url), 'utf8'))
   const cities = new Map(rows.map(([id, name, country, , , ancient]) =>
     [id, { id, label: name + ', ' + country, ancient }]))
   const save = () => {
-    for (const { key, growth: { level, progress, experience } } of regions) {
-      if (key) {
+    for (const { key, residents, growth: { level, progress, experience } } of regions) {
+      if (residents.length > 0) {
         growth[key] = { level, progress, experience }
       }
     }
@@ -49,7 +53,7 @@ export const world = path => {
       }
       if (names.length > 0) {
         for (const name of names) {
-          const entry = { name, city }
+          const entry = city ? { name, city, placementRadius: size } : { name }
 
           records.push(entry)
           place(entry)
@@ -66,6 +70,8 @@ export const world = path => {
     return added === 0 ? 'Этот ник уже заселён' : error ?? null
   }
 
-  save()
+  if (people.length !== records.length || isDeepStrictEqual(restored, growth) === false) {
+    throw new Error('World restoration changed population or settlement progress')
+  }
   return { join, importResidents, save, snapshot, tick }
 }

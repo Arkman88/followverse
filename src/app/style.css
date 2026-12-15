@@ -84,3 +84,21 @@ form { flex-wrap: wrap }
 
 #sign-out, #logout { display: none }
 main:has(#admin:not([hidden])) #logout { display: inline-block; grid-column: 2; justify-self: center; background: transparent; color: #daf0ff; padding: 6px 12px }
+
+.settlement-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: min(154px, 45vw);
+  padding: 5px 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: #102c39e6;
+  color: #fff5ca;
+  border: 1px solid #ffe49770;
+  box-shadow: 0 2px 8px #0b19294d;
+  font-size: 12px;
+  font-weight: 650;
+}
+.settlement-label:hover, .settlement-label:focus-visible { background: #ffe497; color: #16383c }

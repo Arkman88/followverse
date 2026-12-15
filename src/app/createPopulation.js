@@ -2,13 +2,14 @@ import { placement } from '../geography/placement.js'
 import { development } from '../valley/development.js'
 import { huts } from '../valley/layout.js'
 import { addResident } from '../valley/life.js'
-import { regions } from '../world/regions.js'
+import { originalRadius, regions } from '../world/regions.js'
 
 export const createPopulation = (records, savedGrowth) => {
   const people = []
 
-  const place = ({ name, city }) => {
-    const region = placement(regions, city)
+  // Replay each arrival on the globe that was in use when it was recorded.
+  const place = ({ name, city, placementRadius = originalRadius }) => {
+    const region = placement(regions, city, placementRadius)
     const person = addResident(people, name, region.water)
 
     if (regions.includes(region) === false) {
@@ -16,7 +17,7 @@ export const createPopulation = (records, savedGrowth) => {
     }
     if (region.residents.length === 0) {
       region.key = region.axis.toArray().join(',')
-      region.growth = development(region.water, savedGrowth[region.key])
+      region.growth = development(region.water, savedGrowth[region.key], region.key)
     }
     if (region.water) {
       person.home = huts[Math.floor(region.residents.length / 4) % huts.length]
