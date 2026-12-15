@@ -7,6 +7,18 @@ export const migrateWorld = data => {
     if ('social' in data && (data.social === null || typeof data.social !== 'object' || Array.isArray(data.social))) {
       throw new Error('Invalid social memory')
     }
+    // Missing edits in older worlds mean the original city is still current.
+    for (const { cityEdit } of records) {
+      if (cityEdit !== undefined) {
+        const { city, revision } = cityEdit ?? {}
+        const valid = Number.isSafeInteger(revision) && revision > 0 && Number.isSafeInteger(city?.id) &&
+          typeof city.label === 'string' && Array.isArray(city.ancient) && city.ancient.length === 2 && city.ancient.every(Number.isFinite)
+
+        if (valid === false) {
+          throw new Error('Invalid resident city correction')
+        }
+      }
+    }
     // Legacy worlds stored these same fields without a format version.
     return { ...data, version: 1 }
   }

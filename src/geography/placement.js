@@ -6,7 +6,7 @@ import { elevation } from '../world/terrain.js'
 export const placement = (regions, city, placementRadius = size) => {
   if (city) {
     const spacing = 38 / placementRadius
-    const existing = regions.find(region => region.residents.some(person => person.city?.id === city.id))
+    const existing = regions.find(region => region.residents.some(person => person.placementCityId === city.id))
     const axis = directionOf(city.ancient)
     const water = elevation(axis) < 0
     const nearest = regions.filter(region => region.water === water)

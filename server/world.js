@@ -1,6 +1,7 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
+import { applyCityEdit } from '../src/app/applyCityEdit.js'
 import { createPopulation } from '../src/app/createPopulation.js'
 import { planArrivals } from '../src/app/planArrivals.js'
 import { cityPosition } from '../src/geography/cityPosition.js'
@@ -20,6 +21,12 @@ export const world = path => {
   const rows = JSON.parse(readFileSync(new URL('../public/cities.json', import.meta.url), 'utf8'))
   const position = cityPosition(rows)
   const cities = new Map(rows.map(row => [row[0], row]))
+  const cityEdits = new Map(records.flatMap(({ cityEdit }, id) => cityEdit ? [[id, cityEdit]] : []))
+  const resolveCity = cityId => {
+    const row = cities.get(cityId)
+
+    return row && { id: cityId, label: row[1] + ', ' + row[2], ...position(row) }
+  }
   const socialFields = () => {
     const social = socialSnapshot(regions)
 
@@ -46,6 +53,7 @@ export const world = path => {
   const snapshot = offset => ({
     ...socialFields(),
     records: records.slice(offset),
+    ...(offset > 0 && cityEdits.size > 0 ? { cityEdits: [...cityEdits] } : {}),
     total: records.length,
     growth: regions.map(({ growth: { level, progress, experience } }) => ({ level, progress, experience }))
   })
@@ -57,8 +65,7 @@ export const world = path => {
     if (Array.isArray(entries) && entries.length > 0) {
       for (const entry of entries) {
         const { name, cityId } = typeof entry === 'string' ? { name: entry } : entry ?? {}
-        const row = cities.get(cityId)
-        const city = row && { id: cityId, label: row[1] + ', ' + row[2], ...position(row) }
+        const city = resolveCity(cityId)
 
         if (typeof name === 'string' && (cityId === undefined || city?.ancient)) {
           const key = name.trim().replace(/^@/, '').toLowerCase()
@@ -93,6 +100,30 @@ export const world = path => {
     }
     return invalidEntry
   }
+  const editCity = ({ id, name, cityId, revision }) => {
+    const person = people[id]
+    const city = resolveCity(cityId)
+
+    if (Number.isSafeInteger(id) && person && person.name === name && city?.ancient) {
+      if (person.cityRevision === revision) {
+        const cityEdit = { city, revision: revision + 1 }
+        const original = records[id]
+
+        records[id] = { ...original, cityEdit }
+        try {
+          save()
+        } catch {
+          records[id] = original
+          return 'Не удалось сохранить город. Повторите попытку.'
+        }
+        cityEdits.set(id, cityEdit)
+        applyCityEdit(person, cityEdit)
+        return null
+      }
+      return 'Город уже изменился. Заново откройте карточку жителя.'
+    }
+    return 'Проверьте жителя и город'
+  }
   const join = ({ name, cityId }) => {
     const { added, error } = importResidents([{ name, cityId }])
 
@@ -102,5 +133,5 @@ export const world = path => {
   if (people.length !== records.length || isDeepStrictEqual(restored, growth) === false) {
     throw new Error('World restoration changed population or settlement progress')
   }
-  return { join, importResidents, save, snapshot, tick }
+  return { join, importResidents, editCity, save, snapshot, tick }
 }

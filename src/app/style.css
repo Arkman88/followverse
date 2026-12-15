@@ -81,8 +81,8 @@ form { flex-wrap: wrap }
 .instagram-actions label:focus-within { outline: 2px solid #e0ff93 }
 #instagram-export { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
 #instagram-info { color: #b8dbe5 }
-#import-residents { width: min(92vw, 490px); max-height: 88dvh; padding: 18px; color: #f1f7fa; background: #102734; border: 1px solid #ffffff33; border-radius: 20px; overflow-wrap: anywhere }
-#import-residents::backdrop { background: #020b16aa }
+#city-editor, #import-residents { width: min(92vw, 490px); max-height: 88dvh; padding: 18px; color: #f1f7fa; background: #102734; border: 1px solid #ffffff33; border-radius: 20px; overflow-wrap: anywhere }
+#city-editor::backdrop, #import-residents::backdrop { background: #020b16aa }
 .import-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px }
 .import-heading h2 { font-size: 19px; margin: 0 }
 #close-import { background: transparent; color: white; font-size: 25px; padding: 4px 12px }
@@ -132,3 +132,17 @@ main:has(#admin:not([hidden])) #logout { display: inline-block; grid-column: 2; 
 }
 .follower-list small span { display: block; color: #e0ff93; margin: 3px 0 6px }
 .follower-list small:last-child { color: #ffcf96 }
+
+#edit-city { padding: 6px 12px; margin-bottom: 8px; background: #254552; color: #e0ff93; font-size: 13px }
+#city-editor h2 { margin: 0 0 6px; font-size: 19px }
+#current-city { margin-bottom: 18px; color: #b8dbe5 }
+#replacement-city { width: 100%; margin: 6px 0; border-radius: 12px; background: #081624; border: 1px solid #ffffff44 }
+#city-status { display: block; min-height: 3em; line-height: 1.5; color: #b8dbe5 }
+.city-actions { display: flex; justify-content: flex-end; margin-top: 12px; gap: 8px; flex-wrap: wrap }
+#cancel-city { color: white; background: #193847 }
+.city-actions button:disabled { opacity: .5; cursor: default }
+
+form:has(#names:not([hidden])) { border-radius: 20px }
+#names { flex-basis: 100%; max-height: min(30dvh, 224px); overflow-y: auto; overscroll-behavior: contain; text-align: left; margin-bottom: 5px; padding-bottom: 4px; border-bottom: 1px solid #ffffff26 }
+#names [role="option"] { padding: 12px 16px; min-height: 44px; border-radius: 14px; cursor: pointer; overflow-wrap: anywhere }
+#names [role="option"]:hover, #names [aria-selected="true"] { background: #284954; color: #e0ff93 }

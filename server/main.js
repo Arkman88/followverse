@@ -5,7 +5,7 @@ import { requireAdmin } from './requireAdmin.js'
 import { world } from './world.js'
 
 const { ADMIN_PASSWORD, STATE_DIRECTORY, PORT = '18644' } = process.env
-const { join, importResidents, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
+const { join, importResidents, editCity, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
 const { authorize, active } = requireAdmin({
   password: ADMIN_PASSWORD, directory: STATE_DIRECTORY, origin: 'https://followverse.ru'
 })
@@ -52,14 +52,15 @@ const server = createServer(async (request, response) => {
         if (arrivals.has(address)) {
           send(429, { error: 'Повторите через минуту' })
         } else {
-          const { added, error } = Array.isArray(entry?.names)
-            ? importResidents(entry.names)
-            : { error: join(entry ?? {}), added: 1 }
+          const editing = entry?.action === 'editCity'
+          const { added, error } = editing ? { added: 0, error: editCity(entry) }
+            : Array.isArray(entry?.names) ? importResidents(entry.names)
+              : { error: join(entry ?? {}), added: 1 }
 
           if (error) {
             send(409, { error })
           } else {
-            if (added > 0) {
+            if (editing || added > 0) {
               arrivals.add(address)
             }
             send(added > 0 ? 201 : 200, { ...snapshot(offset), added })

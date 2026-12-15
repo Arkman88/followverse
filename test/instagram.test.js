@@ -164,6 +164,27 @@ test('Extension requests are limited to admin tabs and a fixed Instagram profile
       assert.equal(tabs.length, 1)
       assert.deepEqual(requests.at(-1), { args: ['followverse_planet'], target: { tabId: 1 } })
     }
+    const names = Array.from({ length: 44 }, (_, i) => 'follower' + i)
+    const activated = []
+    const results = [{ names: names.slice(0, 17) }, { names, expected: 44 }]
+
+    globalThis.chrome.tabs.update = async (id, { active }) => {
+      activated.push(id)
+      tabs[0].active = active && id === tabs[0].id
+    }
+    globalThis.chrome.scripting.executeScript = async ({ target }) => {
+      assert.equal(target.tabId, tabs[0].id)
+      return [{ result: results.shift() }]
+    }
+    const sender = { url: 'https://followverse.ru/admin', frameId: 0, tab: { id: 9 } }
+    const result = await new Promise(resolve => listener(message, sender, resolve))
+    const residents = [...names.slice(0, 14), ...names.slice(17, 31)].map(name => ({ name }))
+
+    assert.deepEqual(result.attempts, [17, 44])
+    assert.equal(tabs.length, 1)
+    assert.deepEqual(activated, [1, 9])
+    assert.equal(planArrivals(names.slice(0, 17), residents).names.length, 3)
+    assert.equal(planArrivals(result.names, residents).names.length, 16)
   } finally {
     delete globalThis.chrome
   }
@@ -547,4 +568,55 @@ test('An unsuccessful second tab still leaves a third attempt to finish reading'
   assert.deepEqual(result.attempts, [12, 'Нет списка', 26])
   assert.deepEqual(result.names, names)
   assert.equal(result.verified, true)
+})
+
+test('Rescanning the full list recovers missing rows above the last viewport and excludes existing residents', async () => {
+  const origin = 'https://www.instagram.com'
+  const { setTimeout } = globalThis
+  const scroller = { scrollTop: 0, clientHeight: 100, scrollHeight: 500 }
+  const names = Array.from({ length: 38 }, (_, i) => 'reader' + i)
+  const links = names.map(name => ({
+    href: origin + '/' + name + '/', textContent: name, parentElement: scroller
+  }))
+  const counter = { querySelector: () => ({ getAttribute: () => '38' }) }
+  let bottom = false
+  let elapsed = 0
+  const dialog = {
+    isConnected: true,
+    contains: () => true,
+    querySelector: () => null,
+    querySelectorAll: selector => {
+      if (selector === 'a[href]') {
+        return bottom && scroller.scrollTop === 0 ? links.slice(28) : links.slice(0, 28)
+      }
+      return []
+    }
+  }
+
+  links[28].textContent = '@reader28\u200b'
+  links[29].textContent = 'reader29 Verified'
+  links[29].querySelectorAll = () => [{ textContent: 'reader29' }]
+  globalThis.location = { origin, pathname: '/followverse_planet/followers/' }
+  globalThis.document = { querySelector: selector => selector.startsWith('header') ? counter : dialog }
+  globalThis.getComputedStyle = () => ({ overflowY: 'auto' })
+  globalThis.setTimeout = (resolve, delay) => {
+    elapsed += delay
+    assert.ok(elapsed < 60000)
+    bottom ||= scroller.scrollTop === 400
+    resolve()
+  }
+  try {
+    const result = await collectFollowers('followverse_planet')
+    const plan = planArrivals(result.names, names.slice(0, 7).map(name => ({ name })))
+
+    assert.equal(result.expected, 38)
+    assert.deepEqual(result.batches, [28, 38])
+    assert.equal(plan.duplicates, 7)
+    assert.equal(plan.names.length, 31)
+  } finally {
+    globalThis.setTimeout = setTimeout
+    delete globalThis.getComputedStyle
+    delete globalThis.location
+    delete globalThis.document
+  }
 })

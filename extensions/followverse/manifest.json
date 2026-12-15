@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Followverse · Подписчики",
-  "version": "1.2.4",
+  "version": "1.2.6",
   "description": "Чтение подписчиков и комментариев к рилсам @followverse_planet по запросу из админки Followverse.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgV1kXjT+gT/rVEjw3SyDygdy5/rdKVMXVWidtLfMy/8lSxQ1Nznq/tKPP4IpDLEOKfOkT9u+sB75g0B6snHnUNe4Dq/46N8fAsEbblBo571zk2jD/LlJ5q5LE/maKeXc9H38mwRuFjzP4iFteQScr5zYrjuVhVJWgtIOH1IX6vf5IsdCoTVLYN3I/7qvN/M9HAQjtIs5vavlWcDAscshJ+YM2uncQafPdEXi3puWSuq0+PrcGxDegYRBZQD94lqDU6qWfHkGb7OASusLpL0JMnFz4gYr7HI8kGxM7KFJMBGBGua7Q4g7Dm/ldrpvUu5aX9+nxA6TDyQwmtZme4RTYQIDAQAB",
   "permissions": [

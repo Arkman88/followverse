@@ -10,11 +10,12 @@ export const createPopulation = (records, savedGrowth, social = {}) => {
   const people = []
 
   // Replay each arrival on the globe that was in use when it was recorded.
-  const place = ({ name, city, placementRadius = originalRadius }) => {
+  const place = ({ name, city, cityEdit, placementRadius = originalRadius }) => {
     const region = placement(regions, city, placementRadius)
     const person = addResident(people, name, region.water)
     const { cityNames } = region
-    const origin = city && cityName(city)
+    const current = cityEdit?.city ?? city
+    const origin = current && cityName(current)
 
     if (regions.includes(region) === false) {
       regions.push(region)
@@ -34,7 +35,9 @@ export const createPopulation = (records, savedGrowth, social = {}) => {
       person.home = huts[Math.floor(region.residents.length / 4) % huts.length]
     }
     person.region = region
-    person.city = city
+    person.placementCityId = city?.id
+    person.city = current
+    person.cityRevision = cityEdit?.revision ?? 0
     region.residents.push(person)
     return person
   }

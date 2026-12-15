@@ -1,5 +1,9 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 
+import { applyCityEdit } from './app/applyCityEdit.js'
+import { matchResidents } from './app/matchResidents.js'
+import { setupNicknameSearch } from './app/setupNicknameSearch.js'
+import { setupCityEditor } from './app/setupCityEditor.js'
 import { describeSocial } from './app/describeSocial.js'
 import { socialMemory } from './valley/socialMemory.js'
 import { cityPicker } from './app/cityPicker.js'
@@ -38,12 +42,12 @@ const focusPoint = new Vector3()
 const target = new Vector3()
 const nicknames = residentLabels(document.querySelector('#resident-labels'), camera)
 const card = document.querySelector('article')
+const editCity = document.querySelector('#edit-city')
 const title = document.querySelector('h1')
 const growthLabel = document.querySelector('#growth')
 const count = document.querySelector('b')
 const input = document.querySelector('#nickname')
 const city = document.querySelector('#city')
-const names = document.querySelector('datalist')
 const world = document.querySelector('#world')
 const admin = document.querySelector('#admin')
 const openImport = document.querySelector('#open-import')
@@ -103,14 +107,17 @@ const locate = (point, { region, x, z, shiftX, shiftZ }, height) => {
 
   return point.set(x + shiftX, height, z + shiftZ).applyQuaternion(root.quaternion).add(root.position)
 }
-const describeOrigin = ({ region: { name, water, axis }, city }) => {
+const describeOrigin = ({ region: { name, water, axis }, city, cityRevision }) => {
   const place = water ? 'Плавучее поселение' : 'Деревня'
   const coordinates = city ? ' · ≈ ' + city.ancient[1].toFixed(1) + '°, ' + city.ancient[0].toFixed(1) + '°' : ''
   const origin = city ? cityName(city) : name
   const source = city?.estimated ? ' · Оценка по соседним городам' : ''
   const grouped = city && axis.angleTo(directionOf(city.ancient)) > .001
 
-  document.querySelector('#origin').textContent = (origin ?? name) + coordinates + source + ' · ' + place + (grouped ? ' в соседнем районе' : '')
+  editCity.textContent = city ? 'Изменить город' : 'Указать город'
+  document.querySelector('#origin').textContent = cityRevision > 0
+    ? 'Город — ' + origin + ' · ' + place + ' «' + name + '»'
+    : (origin ?? name) + coordinates + source + ' · ' + place + (grouped ? ' в соседнем районе' : '')
 }
 const selectResident = person => {
   navigation.selectResident(locate(focusPoint, person, .48), selected?.region === person.region)
@@ -122,6 +129,7 @@ const selectResident = person => {
   describeOrigin(person)
   hint.textContent = person.region.name
 }
+const chooseResident = setupNicknameSearch(input, document.querySelector('#names'), people, selectResident)
 const track = () => {
   if (time >= refreshAt) {
     const { history, encounter } = selected
@@ -135,9 +143,7 @@ const track = () => {
     refreshAt = time + .25
   }
 }
-const register = ({ name, region }) => {
-  const option = document.createElement('option')
-
+const register = ({ region }) => {
   if (settlements.has(region) === false) {
     const settlement = createValley(region)
 
@@ -145,8 +151,6 @@ const register = ({ name, region }) => {
     settlements.set(region, settlement)
     space.add(settlement.root)
   }
-  option.value = '@' + name
-  names.append(option)
   count.textContent = people.length
 }
 
@@ -249,12 +253,25 @@ const applyGrowth = ({ growth, social }) => {
   }
 }
 
+const refreshOrigin = () => {
+  if (selected) {
+    describeOrigin(selected)
+    hint.textContent = selected.region.name
+  } else if (visited) {
+    showSettlementHint(visited)
+  }
+}
 const synchronize = async record => {
   const offset = people.length
   const result = await requestWorld(offset, record)
 
   for (const entry of result.records.slice(people.length - offset)) {
     showArrival(place(entry))
+  }
+  for (const [id, edit] of result.cityEdits ?? []) {
+    if (applyCityEdit(people[id], edit)) {
+      refreshOrigin()
+    }
   }
   if (people.length === result.total) {
     applyGrowth(result)
@@ -264,6 +281,7 @@ const synchronize = async record => {
 
 if (admin.hidden === false) {
   setupImport(openImport, synchronize, showArrival)
+  setupCityEditor(editCity, () => selected, synchronize, refreshOrigin)
 }
 
 const poll = async () => {
@@ -283,11 +301,13 @@ if (shared) {
 
 form.onsubmit = async event => {
   const name = input.value.replace(/^@/, '')
-  const existing = people.find(person => person.name.toLowerCase() === name.toLowerCase())
+  const existing = managing
+    ? people.find(person => person.name.toLowerCase() === name.toLowerCase())
+    : matchResidents(people, name)[0]
 
   event.preventDefault()
   if (existing) {
-    selectResident(existing)
+    chooseResident(existing)
     if (managing) {
       hint.textContent = 'Этот ник уже заселён. Место жительства сохранено.'
     }
@@ -323,6 +343,7 @@ form.onsubmit = async event => {
     city.value = ''
 
     selectResident(person)
+    input.blur()
     input.value = ''
     hint.textContent = '@' + name + ' · ' + person.region.name + ' · Жителей: ' + person.region.residents.length
   } else {

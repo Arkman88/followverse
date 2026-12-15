@@ -1,5 +1,6 @@
 import { socialSnapshot } from '../valley/socialSnapshot.js'
 import { regions, size } from '../world/regions.js'
+import { applyCityEdit } from './applyCityEdit.js'
 import { createPopulation } from './createPopulation.js'
 import { shared, snapshot } from './sharedWorld.js'
 
@@ -33,6 +34,23 @@ export const settleMany = (names, showArrival, cities) => {
     showArrival(place(entry))
   }
   return entries.length
+}
+
+export const editLocalCity = (person, city, revision) => {
+  const { id, name } = person
+  const current = JSON.parse(localStorage.getItem(peopleKey) ?? '[]')
+  const record = current[id]
+
+  if (record?.name === name && (record.cityEdit?.revision ?? 0) === revision && current.length === records.length) {
+    const cityEdit = { city, revision: revision + 1 }
+
+    record.cityEdit = cityEdit
+    localStorage.setItem(peopleKey, JSON.stringify(current))
+    records.splice(0, records.length, ...current)
+    applyCityEdit(person, cityEdit)
+  } else {
+    throw new Error('Мир изменился в другой вкладке. Обновите страницу.')
+  }
 }
 
 export const saveDevelopment = () => {
