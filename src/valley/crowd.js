@@ -172,5 +172,11 @@ export const crowd = (scene, terrain = {}, accent) => {
     props.finish()
   }
 
-  return { mesh, draw, parts, garments: hides.mesh }
+  const headPosition = (point, index) => {
+    // The second body instance is the head, including the sleeping pose.
+    mesh.getMatrixAt(index * parts + 1, part)
+    return point.setFromMatrixPosition(part)
+  }
+
+  return { mesh, draw, parts, garments: hides.mesh, headPosition }
 }

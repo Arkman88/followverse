@@ -57,7 +57,7 @@ export const createValley = region => {
     ground(details, root, terrain)
   }
   return {
-    root, marker, villagers, update, region, residents, axis,
+    root, details, marker, villagers, update, region, residents, axis,
     get name() {
       return region.name
     }

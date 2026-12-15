@@ -3,14 +3,14 @@ body { margin: 0; background: #081624; color: #fff; font: 15px system-ui; height
 main { position: relative; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at center,#18435f,#060e21) }
 canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 main::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#102a4090,transparent 23%, transparent 74%,#0d222ca3); pointer-events: none }
-header, footer, nav, output { position: absolute; z-index: 1 }
+header, footer, nav { position: absolute; z-index: 1 }
 header { top: 4%; left: 4%; pointer-events: none; text-shadow: 0 1px 8px #1425089c }
 header div { font-weight: 800; font-size: 11px; letter-spacing: .18em; color: #edffae }
 h1 { max-width: min(90vw, 640px); overflow-wrap: anywhere; max-height: 18dvh; overflow-y: auto; pointer-events: auto; margin: 4px 0; font-size: clamp(23px,3vw,38px); letter-spacing: -.05em }
 nav { top: 4%; right: 4%; display: flex; gap: 6px }
 button, input { border: none; color: inherit; background: transparent; font: inherit; padding: 11px 17px; border-radius: 26px }
 button { background: #e0ff93; color: #1a3323; font-weight: 700; cursor: pointer }
-nav button, form, article, output { background: #112935e6; box-shadow: 0 5px 22px #15261e2b; border: 1px solid #ffffff33 }
+nav button, form, article { background: #112935e6; box-shadow: 0 5px 22px #15261e2b; border: 1px solid #ffffff33 }
 nav button { color: white; font-size: 13px }
 footer { bottom: 4%; left: 50%; transform: translateX(-50%); width: min(92%,390px); text-align: center }
 form { margin: 10px auto; display: flex; padding: 5px; border-radius: 32px }
@@ -22,7 +22,13 @@ p { margin: 6px 0 }
 summary { cursor: pointer; font-size: 13px; color: #e0ff93 }
 section { font-size: 13px; margin-top: 6px }
 #close { float: right; padding: 1px 8px; color: white; background: transparent; font-size: 22px }
-output { top: 39%; left: 50%; transform: translate(-50%,-100%); padding: 6px 12px; border-radius: 16px; pointer-events: none; white-space: nowrap }
+#resident-labels { position: absolute; inset: 0; z-index: 1; pointer-events: none }
+#resident-labels span {
+  position: absolute; top: 0; left: 0; translate: -50% calc(-100% - 2px);
+  padding: 1px 4px; border-radius: 5px; background: #091d2bcc;
+  font-size: 11px; line-height: 13px; font-weight: 600; white-space: nowrap;
+}
+#resident-labels .selected { z-index: 1; background: #ffe497; color: #112935 }
 #profile, #memories { white-space: pre-line; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; margin-bottom: 6px }
 #memories:not(:empty) { margin-top: 8px; color: #bbe7eb }
 #music { padding-inline: 10px }

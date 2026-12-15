@@ -3,6 +3,7 @@ import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3
 import { describeSocial } from './app/describeSocial.js'
 import { socialMemory } from './valley/socialMemory.js'
 import { cityPicker } from './app/cityPicker.js'
+import { residentLabels } from './app/residentLabels.js'
 import { settlementLabels } from './app/settlementLabels.js'
 import { setupImport } from './app/setupImport.js'
 import { pickTarget } from './app/pickTarget.js'
@@ -35,7 +36,7 @@ const settlements = new Map()
 const sky = environment(space)
 const focusPoint = new Vector3()
 const target = new Vector3()
-const label = document.querySelector('output')
+const nicknames = residentLabels(document.querySelector('#resident-labels'), camera)
 const card = document.querySelector('article')
 const title = document.querySelector('h1')
 const growthLabel = document.querySelector('#growth')
@@ -71,7 +72,6 @@ const clearSelection = () => {
   selected = null
   visited = null
   card.hidden = true
-  label.hidden = true
 }
 const overview = () => {
   clearSelection()
@@ -92,6 +92,7 @@ const resize = () => {
   const { clientWidth, clientHeight } = canvas
 
   if (clientWidth > 0 && clientHeight > 0) {
+    nicknames.resize(clientWidth, clientHeight)
     labels.resize(clientWidth, clientHeight)
     navigation.resize(clientWidth / clientHeight)
     renderer.setSize(clientWidth, clientHeight, false)
@@ -122,19 +123,13 @@ const selectResident = person => {
   hint.textContent = person.region.name
 }
 const track = () => {
-  const { name, history, encounter } = selected
-  const { mood, activity } = encounter ?? selected
-
-  locate(target, selected, 1.23).project(camera)
-  label.hidden = camera.position.distanceTo(focusPoint) > 35
-  label.style.left = (target.x + 1) * 50 + '%'
-  label.style.top = (1 - target.y) * 50 + '%'
   if (time >= refreshAt) {
+    const { history, encounter } = selected
+    const { mood, activity } = encounter ?? selected
     const social = describeSocial(selected, people)
 
     profile.textContent = social.profile
     memories.textContent = social.memories
-    label.textContent = mood + ' @' + name
     info.textContent = clockText(selected.minutes) + ' · ' + mood + ' ' + activity
     historyList.textContent = history.join(' ← ')
     refreshAt = time + .25
@@ -364,6 +359,7 @@ const renderWorld = (altitude, timestampMs) => {
   }
   labels.update()
   renderer.render(space, camera)
+  nicknames.update(settlements, selected)
 }
 
 renderer.setAnimationLoop(now => {
