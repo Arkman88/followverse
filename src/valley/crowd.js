@@ -1,3 +1,4 @@
+import { goods } from '../trade/goods.js'
 import { BoxGeometry, CylinderGeometry, Matrix4, MeshStandardMaterial, SphereGeometry } from 'three'
 
 import { hideGeometry } from './hideGeometry.js'
@@ -27,7 +28,8 @@ export const crowd = (scene, terrain = {}, accent) => {
   const { mesh, put, begin } = body
   const hides = batch(scene, pelt, 1, furMaterial)
   const looks = []
-  const draw = (people, time) => {
+  const draw = (people, time, stock) => {
+    const pearls = (stock?.[goods['Ловцы жемчуга'][0]] ?? 0) + (stock?.[goods['Ловцы жемчуга'][1]] ?? 0)
     let colorsChanged = looks.length !== people.length
 
     // Body colors depend on resident identity, even when the pose changes.
@@ -44,7 +46,7 @@ export const crowd = (scene, terrain = {}, accent) => {
     begin(people.length * parts, colorsChanged)
     hides.begin(people.length, colorsChanged)
     cargo.begin(people.length * 2)
-    props.begin(people.length * 3)
+    props.begin(people.length * 3 + Math.min(people.length, pearls))
     separate(people, time)
     for (let i = 0; i < people.length; i++) {
       const person = people[i]
@@ -144,6 +146,9 @@ export const crowd = (scene, terrain = {}, accent) => {
         props.put(px, y + .231, pz, .149, .233, .149, drumming ? 0x754126 : 0xb68448, angle, Math.PI)
         props.put(px, y + .348, pz, .158, .033, .158, drumming ? 0xf3d39d : 0x5a3d23, angle)
         props.put(px, y + .29, pz, .151, .029, .151, accent ?? 0x9d5132, angle)
+      }
+      if (i < pearls && asleep === false) {
+        props.put(x, y + .515, z, .196, .046, .17, 0xfff6dd, angle)
       }
       if (mood === '🎁' && (busy || encounter)) {
         cargo.put(x + dz * .34, y + .38, z + dx * .34, .28, .24, .25, 0x93623d, angle)

@@ -4,7 +4,7 @@ import { surface } from '../world/regions.js'
 import { metersAt } from '../world/terrain.js'
 import { terrainTint } from '../world/terrainPalette.js'
 
-export const ground = (scene, { position: center, quaternion }, { base, bank, width, water, dry, river }) => {
+export const ground = (scene, { position: center, quaternion }, { base, bank, width, water, dry, river, coastal, start, end, distanceToWater }) => {
   const geometry = new PlaneGeometry(42, 42, 144, 144)
   const { attributes: { position } } = geometry
   const colors = new Float32Array(position.count * 4)
@@ -12,18 +12,7 @@ export const ground = (scene, { position: center, quaternion }, { base, bank, wi
   const direction = new Vector3()
   const radius = center.length()
   const land = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, transparent: true, alphaTest: .001, roughness: .88 }))
-  const reach = 8
-  const channel = new Mesh(new PlaneGeometry(width * 2, 2 * (reach + width), 1, 80), new MeshStandardMaterial({ color: water, roughness: .35 }))
-  const waves = channel.geometry.getAttribute('position')
 
-  channel.geometry.rotateX(-Math.PI / 2)
-  for (let i = 0; i < waves.count; i++) {
-    const z = waves.getZ(i)
-    const end = Math.max(0, Math.abs(z) - reach) / width
-    const taper = Math.sqrt(Math.max(0, 1 - end * end))
-
-    waves.setX(i, waves.getX(i) * taper + river(z))
-  }
   geometry.rotateX(-Math.PI / 2)
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i)
@@ -31,8 +20,8 @@ export const ground = (scene, { position: center, quaternion }, { base, bank, wi
     const distance = Math.hypot(x, z)
     const boundary = 17.8 + .65 * Math.sin(x * .58) + .5 * Math.cos(z * .85)
     const edge = MathUtils.smoothstep(distance, 12.8, boundary)
-    const stream = Math.hypot(x - river(z), Math.max(0, Math.abs(z) - reach))
-    const depth = Math.min(0, (stream - width) * .58)
+    const stream = distanceToWater(x, z)
+    const depth = MathUtils.clamp(stream * .58, coastal ? -.25 : -2, 0)
     const shade = 1 + (.05 * Math.sin(x * .9 + z * .43) + .04 * Math.cos(z * .85 - x * .25)) * (1 - edge)
     const axis = direction.set(x, 0, z).applyQuaternion(quaternion).add(center).normalize()
     const localRadius = surface(axis)
@@ -42,14 +31,33 @@ export const ground = (scene, { position: center, quaternion }, { base, bank, wi
     position.setY(i, MathUtils.lerp(depth, slope + .25, edge))
     terrainTint(metersAt(axis), color, dry)
     color.lerp(base, 1 - edge).multiplyScalar(shade)
-    color.lerp(bank, (1 - MathUtils.smoothstep(stream, width - .3, width + .65)) * (1 - edge))
+    color.lerp(bank, (1 - MathUtils.smoothstep(stream, -.3, .65)) * (1 - edge))
+    if (coastal) {
+      color.lerp(water, (1 - MathUtils.smoothstep(stream, -1, 0)) * (1 - edge))
+    }
     color.toArray(colors, i * 4)
     colors[i * 4 + 3] = 1 - edge
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 4))
   geometry.computeVertexNormals()
   land.receiveShadow = true
-  channel.position.y = -.25
-  channel.receiveShadow = true
-  scene.add(land, channel)
+  scene.add(land)
+  if (coastal === false) {
+    const channel = new Mesh(new PlaneGeometry(width * 2, end - start + 2 * width, 1, 80),
+      new MeshStandardMaterial({ color: water, roughness: .35 }))
+    const waves = channel.geometry.getAttribute('position')
+
+    channel.geometry.rotateX(-Math.PI / 2)
+    channel.geometry.translate(0, 0, (start + end) / 2)
+    for (let i = 0; i < waves.count; i++) {
+      const z = waves.getZ(i)
+      const cap = Math.max(0, start - z, z - end) / width
+
+      waves.setX(i, river(z) + waves.getX(i) * Math.sqrt(Math.max(0, 1 - cap * cap)))
+    }
+    channel.position.y = -.25
+    channel.receiveShadow = true
+    scene.add(channel)
+  }
+  return land
 }

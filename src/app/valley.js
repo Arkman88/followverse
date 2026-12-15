@@ -24,9 +24,13 @@ export const createValley = region => {
   const villagers = crowd(details, terrain, growth.accent)
   const projects = workplaces(details, { growth, residents, water })
   const build = water ? null : building(details)
-  const wind = water ? raft(details, residents, growth) : scenery(details, terrain, growth)
+  const wind = water ? raft(details, residents, growth) : scenery(details, terrain, region)
   const hearth = growth.plan.findIndex(({ model }) => model === 'hearth')
-  const update = (cameraPosition, time) => {
+  let land
+  let present = residents
+  let lastTraveler
+  let lastCount = 0
+  const update = (cameraPosition, time, traveler, stock) => {
     const distance = root.position.distanceTo(cameraPosition)
     const scale = MathUtils.smoothstep(distance, 110, 340) +
       (globeScale - 1) * MathUtils.smoothstep(distance, 340, 340 * globeScale)
@@ -42,7 +46,12 @@ export const createValley = region => {
       }
       build?.(deliveries)
       projects()
-      villagers.draw(residents, time)
+      if (lastTraveler !== traveler || lastCount !== residents.length) {
+        lastTraveler = traveler
+        lastCount = residents.length
+        present = traveler?.region === region ? residents.filter(person => person !== traveler) : residents
+      }
+      villagers.draw(present, time, stock)
       wind(time, hearth >= 0 && growth.level > hearth ? growth.plan[hearth] : undefined, residents[0]?.minutes)
     }
   }
@@ -54,10 +63,14 @@ export const createValley = region => {
   marker.add(pin)
   root.add(marker, details)
   if (water === false) {
-    ground(details, root, terrain)
+    root.rotateY(terrain.yaw ?? 0)
+    land = ground(details, root, terrain)
   }
   return {
-    root, details, marker, villagers, update, region, residents, axis,
+    root, details, marker, villagers, update, region, axis, land, terrain,
+    get residents() {
+      return present
+    },
     get name() {
       return region.name
     }

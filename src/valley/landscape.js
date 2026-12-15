@@ -4,8 +4,12 @@ import { groundDryness } from '../world/groundDryness.js'
 import { vegetation } from '../world/vegetation.js'
 import { metersAt } from '../world/terrain.js'
 import { terrainTint } from '../world/terrainPalette.js'
+import { coastYaw } from './coastYaw.js'
+import { pier } from './layout.js'
 
-export const landscape = axis => {
+const landscapes = new WeakMap()
+
+const createLandscape = axis => {
   const meters = metersAt(axis)
   const dry = groundDryness(Math.atan2(axis.x, axis.z) * 180 / Math.PI, Math.asin(axis.y) * 180 / Math.PI, meters)
   const { trees } = vegetation(axis)
@@ -18,18 +22,46 @@ export const landscape = axis => {
   const bank = path.clone().lerp(new Color(0xffdea1), .28 + .5 * shore)
   const bend = Math.sin(axis.x * 43 + axis.z * 31)
   const frequency = .24 + .09 * Math.cos(axis.y * 51)
-  // Keep the fishing pier at z = 6 on the same bank in every valley.
+  const yaw = meters >= 0 ? coastYaw(axis) : undefined
+  const coastal = yaw !== undefined
+  const width = 2.35 + .68 * bend + .32 * shore
+  const start = coastal ? -8 : -2 + 6 * Math.sin(axis.y * 75 + axis.z * 56)
+  const end = 8
+  const inlet = z => {
+    const dz = z - pier.z
+
+    return pier.bank + .42 * Math.sin(dz * frequency * 2) - .27 * Math.abs(dz) + .55 * bend * Math.sin(dz * .7)
+  }
   const river = z => {
-    const meander = 1.85 * Math.cos((z - 6) * frequency) + bend * Math.sin((z - 6) * .52)
+    const meander = 1.85 * Math.cos((z - pier.z) * frequency) + bend * Math.sin((z - pier.z) * .52)
     const upstream = MathUtils.smoothstep(-z, 2, 8)
 
-    return -8 + MathUtils.lerp(meander, Math.min(meander, .2), upstream)
+    return pier.bank - width - 1.85 + MathUtils.lerp(meander, Math.min(meander, .2), upstream)
+  }
+  const bankX = z => coastal ? inlet(z) : river(z) + width
+  const distanceToWater = (x, z) => {
+    if (coastal) {
+      return x - inlet(z)
+    }
+    return Math.hypot(x - river(z), Math.max(0, start - z, z - end)) - width
   }
   const water = new Color(0x239fa9).lerp(new Color(0x61d7ce), shore).lerp(new Color(0x487f99), upland)
 
   return {
-    base, path, foliage, bank, water, trees, dry, river,
-    density: (1 - .65 * upland - .5 * shore) * (1 - .8 * dry),
-    width: 2.1 - .45 * upland + .23 * shore + .38 * bend
+    base, path, foliage, bank, water, trees, dry, river, yaw, coastal, width, start, end, bankX, distanceToWater,
+    density: (1 - .65 * upland - .5 * shore) * (1 - .8 * dry)
+  }
+}
+
+export const landscape = axis => {
+  const cached = landscapes.get(axis)
+
+  if (cached) {
+    return cached
+  } else {
+    const terrain = createLandscape(axis)
+
+    landscapes.set(axis, terrain)
+    return terrain
   }
 }

@@ -1,3 +1,4 @@
+import { tradePhase } from '../trade/tradePhase.js'
 import { canBuild, contribute, festival } from './development.js'
 import { fire, huts, marineSites, sites } from './layout.js'
 import { remember } from './remember.js'
@@ -44,7 +45,9 @@ const arrive = person => {
   person.work = task.model
   person.activity = task.activity
   person.mood = task.mood
-  person.angle = Math.atan2(destination.x - person.x, destination.z - person.z)
+  person.angle = task === sites[0] && person.water === false
+    ? -Math.PI / 2
+    : Math.atan2(destination.x - person.x, destination.z - person.z)
   person.history.unshift(person.activity)
   person.history.length = Math.min(5, person.history.length)
   if (period === evening) {
@@ -67,8 +70,9 @@ const arrive = person => {
 
       if (visit % 2 === 0) {
         const task = options[(id + visit / 2) % count]
+        const local = task === chores[0] && growth ? growth.chore : task
 
-        person.destination = task === chores[0] && growth ? growth.chore : task
+        person.destination = region?.learnedCraft && visit % 6 === 4 ? region.learnedCraft : local
       } else {
         person.destination = site
       }
@@ -97,63 +101,91 @@ export const addResident = (people, name, water = false) => {
   return person
 }
 
-export const advance = (people, dt, minutes, resumed = false) => {
+export const advance = (people, dt, minutes, resumed = false, trip, now) => {
   const period = schedule(minutes)
   const night = sleeping(period)
   const map = people.length > 0 ? walkMap(people, people[0].region, people[0].water) : null
 
   for (const person of people) {
-    const { id, home, site } = person
-    const initial = person.period === undefined || resumed
+    const phase = trip && (person.id === trip.host || person.id === trip.id) ? tradePhase(trip, now) : null
+    const host = trip && person.id === trip.host && phase === 'Обмен у костра' && night === false
+    const camping = phase === 'Ночёвка'
+    const waiting = phase === 'Ждёт рассвета на маршруте'
 
-    person.minutes = minutes
-    if (person.map !== map) {
-      map.settle(person)
-      person.map = map
-    }
-
-    if (initial || person.period !== period) {
+    if (trip && (person.id === trip.id || host)) {
       person.encounter = null
+      person.minutes = minutes
+      person.x = fire.x - 1.4
+      person.z = host ? fire.z + .84 : fire.z
+      person.angle = Math.PI
+      person.wait = host || camping || waiting ? 1 : 0
       person.carrying = false
       person.work = undefined
-      person.target = null
-      person.period = period
-      person.wait = 0
-      if (night) {
-        person.destination = home
-        person.phase = Math.atan2(fire.z - home.z, fire.x - home.x) + (Math.floor(id / huts.length) * 2.4 % 2.8) - 1.4
-      } else if (period) {
-        person.destination = fire
-        person.phase = id * 2.4
+      if (host) {
+        person.activity = trip.allied ? 'Празднует встречу союзников' : 'Встречает гостя у костра'
+        person.mood = trip.allied ? '💃' : '🎁'
       } else {
-        person.destination = site
-        person.phase = id
+        person.activity = camping ? 'Спит в пути' : waiting ? phase : 'В пути'
+        person.mood = camping ? '😴' : waiting ? '🌅' : '🧺'
       }
-    }
-    if (person.encounter) {
-      person.encounter.remaining -= dt
-      if (person.encounter.remaining <= 0) {
-        person.angle = person.encounter.angle
-        person.encounter = null
-      }
-    } else if (person.wait > 0) {
-      person.wait = Math.max(0, person.wait - dt)
+      person.period = undefined
     } else {
-      const { destination } = person
-      const step = (.65 + id % 9 * .052) * dt
+      advanceResident(person, map, dt, minutes, resumed, period, night)
+    }
+  }
+}
 
-      if (walkTo(person, map, step, night, initial && period)) {
-        arrive(person)
+const advanceResident = (person, map, dt, minutes, resumed, period, night) => {
+  const { id, home, site } = person
+  const initial = person.period === undefined || resumed
+
+  person.minutes = minutes
+  if (person.map !== map) {
+    map.settle(person)
+    person.map = map
+  }
+
+  if (initial || person.period !== period) {
+    person.encounter = null
+    person.carrying = false
+    person.work = undefined
+    person.target = null
+    person.period = period
+    person.wait = 0
+    if (night) {
+      person.destination = home
+      person.phase = Math.atan2(fire.z - home.z, fire.x - home.x) + (Math.floor(id / huts.length) * 2.4 % 2.8) - 1.4
+    } else if (period) {
+      person.destination = fire
+      person.phase = id * 2.4
+    } else {
+      person.destination = site
+      person.phase = id
+    }
+  }
+  if (person.encounter) {
+    person.encounter.remaining -= dt
+    if (person.encounter.remaining <= 0) {
+      person.angle = person.encounter.angle
+      person.encounter = null
+    }
+  } else if (person.wait > 0) {
+    person.wait = Math.max(0, person.wait - dt)
+  } else {
+    const { destination } = person
+    const step = (.65 + id % 9 * .052) * dt
+
+    if (walkTo(person, map, step, night, initial && period)) {
+      arrive(person)
+    } else {
+      if (person.carrying) {
+        person.activity = 'Несёт материалы к костру'
+        person.mood = '📦'
       } else {
-        if (person.carrying) {
-          person.activity = 'Несёт материалы к костру'
-          person.mood = '📦'
-        } else {
-          const away = period === evening ? 'Идёт гулять' : 'Идёт на работу'
+        const away = period === evening ? 'Идёт гулять' : 'Идёт на работу'
 
-          person.activity = night ? 'Идёт спать' : destination === fire ? 'Идёт к костру' : away
-          person.mood = '👣'
-        }
+        person.activity = night ? 'Идёт спать' : destination === fire ? 'Идёт к костру' : away
+        person.mood = '👣'
       }
     }
   }

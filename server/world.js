@@ -1,3 +1,5 @@
+import { learnCrafts } from '../src/trade/learnCrafts.js'
+import { advanceTrade } from '../src/trade/advanceTrade.js'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -14,7 +16,7 @@ import { migrateWorld } from './migrateWorld.js'
 
 export const world = path => {
   const data = migrateWorld(JSON.parse(readFileSync(path, 'utf8')))
-  const { records, growth } = data
+  const { records, growth, trade = {} } = data
   const { place, people } = createPopulation(records, growth, data.social)
   const restored = Object.fromEntries(regions.filter(({ residents }) => residents.length > 0)
     .map(({ key, growth: { level, progress, experience } }) => [key, { level, progress, experience }]))
@@ -45,13 +47,18 @@ export const world = path => {
   const tick = () => {
     const now = Date.now()
 
+    if (advanceTrade(trade, regions, now)) {
+      data.trade = trade
+      save()
+    }
     for (const { residents, axis } of regions) {
-      advance(residents, 1, localMinutes(axis, now))
+      advance(residents, 1, localMinutes(axis, now), false, trade.trip, now)
     }
     return spreadDance(regions, now / 1000, true)
   }
   const snapshot = offset => ({
     ...socialFields(),
+    ...(data.trade ? { trade } : {}),
     records: records.slice(offset),
     ...(offset > 0 && cityEdits.size > 0 ? { cityEdits: [...cityEdits] } : {}),
     total: records.length,
@@ -132,6 +139,9 @@ export const world = path => {
 
   if (people.length !== records.length || isDeepStrictEqual(restored, growth) === false) {
     throw new Error('World restoration changed population or settlement progress')
+  }
+  if (trade.teachers) {
+    learnCrafts(regions, trade.teachers)
   }
   return { join, importResidents, editCity, save, snapshot, tick }
 }

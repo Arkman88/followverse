@@ -4,6 +4,7 @@ import { Group, Raycaster, Vector3 } from 'three'
 
 import { pickTarget } from '../src/app/pickTarget.js'
 import { createValley } from '../src/app/valley.js'
+import { tradeRoute } from '../src/trade/tradeRoute.js'
 import { crowd } from '../src/valley/crowd.js'
 import { regions } from '../src/world/regions.js'
 
@@ -50,4 +51,29 @@ test('A click on the hem selects the wearer when the ray misses the body', () =>
   villagers.draw(residents, 0)
   assert.equal(ray.intersectObject(villagers.mesh).length, 0)
   assert.equal(pickTarget(ray, [village])?.resident, residents[1])
+})
+
+test('A traveler outside the village can be selected only on the visible side during a trip', () => {
+  const [region, destination] = regions
+  const space = new Group()
+  const camera = { position: new Vector3() }
+  const settlements = new Map([region, destination].map(place => [place, createValley(place)]))
+  const route = tradeRoute(space, camera, settlements)
+  const traveler = { region, name: 'ana', id: 0, water: region.water }
+  const trip = { start: 0, end: 1_200_000 }
+  const direction = new Vector3()
+  const ray = new Raycaster()
+
+  for (const now of [270_000, 930_000]) {
+    route.update(trip, traveler, destination, now, now / 1000)
+    space.updateMatrixWorld()
+    direction.copy(route.position).normalize()
+    ray.set(camera.position.copy(direction).multiplyScalar(600), direction.clone().negate())
+    assert.equal(pickTarget(ray, [], route, traveler)?.resident, traveler)
+    ray.set(camera.position.clone().negate(), direction)
+    assert.equal(pickTarget(ray, [], route, traveler), null)
+  }
+  route.update(null, null, null, trip.end, 1200)
+  ray.set(camera.position, direction.clone().negate())
+  assert.equal(pickTarget(ray, [], route, traveler), null)
 })

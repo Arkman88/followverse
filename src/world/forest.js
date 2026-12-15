@@ -66,6 +66,7 @@ export const forest = scene => {
       }
       mesh.setColorAt(index, tint)
     })
+    mesh.userData.trunks = true
     mesh.name = species
     mesh.receiveShadow = true
     meshes.push(mesh)

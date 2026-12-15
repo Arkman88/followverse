@@ -7,6 +7,28 @@ export const migrateWorld = data => {
     if ('social' in data && (data.social === null || typeof data.social !== 'object' || Array.isArray(data.social))) {
       throw new Error('Invalid social memory')
     }
+    const { trade } = data
+
+    if (trade !== undefined && (trade === null || typeof trade !== 'object' || Array.isArray(trade))) {
+      throw new Error('Invalid trade data')
+    }
+    // Trips from older worlds acquire their remaining stops after cities are restored.
+    if (trade?.trip?.pauses !== undefined) {
+      const { start, end, pauses } = trade.trip
+      let previous = start
+
+      if (Array.isArray(pauses) === false) {
+        throw new Error('Invalid travel schedule')
+      }
+      for (const { stop, wake, resume } of pauses) {
+        if (Number.isSafeInteger(stop) && Number.isSafeInteger(wake) && Number.isSafeInteger(resume) &&
+            stop >= previous && wake > stop && resume >= wake && resume < end) {
+          previous = resume
+        } else {
+          throw new Error('Invalid overnight stop')
+        }
+      }
+    }
     // Missing edits in older worlds mean the original city is still current.
     for (const { cityEdit } of records) {
       if (cityEdit !== undefined) {

@@ -20,12 +20,13 @@ const createMap = ({ water, axis, growth }, plots, cabins) => {
   const terrain = axis && water === false ? landscape(axis) : null
   const buildings = growth?.plan.slice(0, plots) ?? []
   const circles = [fire, ...huts.slice(0, cabins)]
+  const trail = []
   const edges = new Uint8Array(SIZE)
   const reachable = new Uint8Array(SIZE)
   const open = points.map(({ x, z }, index) => {
     const column = index % WIDTH
     const dock = water === false && x < pier.edge + .3 && Math.abs(z - pier.z) < pier.length / 2 + .3
-    const shore = terrain ? terrain.river(z) + terrain.width + .35 : -5
+    const shore = terrain ? terrain.bankX(z) + .35 : -5
     const clear = circles.every(center => {
       const radius = center === fire ? 1.45 : water ? 1.5 : 1.8
 
@@ -68,14 +69,16 @@ const createMap = ({ water, axis, growth }, plots, cabins) => {
     }
     person.target = null
   }
-  const route = (x, z, goalX, goalZ, path, place) => {
+  const route = (x, z, goalX, goalZ, path, place, append = false) => {
     const end = nearest(goalX, goalZ)
     const start = place ? end : nearest(x, z)
     let tail = 1
     let current = start
     let direction = 0
 
-    path.length = 0
+    if (append === false) {
+      path.length = 0
+    }
     previous.fill(-1)
     queue[0] = end
     previous[end] = end
@@ -125,7 +128,10 @@ const createMap = ({ water, axis, growth }, plots, cabins) => {
       }
     }
   }
-  return { plots, cabins, route, settle, canStand }
+  if (water === false) {
+    route(fire.x - 1.5, fire.z + 1, pier.edge, pier.z, trail, false)
+  }
+  return { plots, cabins, route, settle, canStand, trail }
 }
 
 export const walkMap = (people, region, water) => {

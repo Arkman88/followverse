@@ -1,8 +1,9 @@
 import { planet } from '../world/planet.js'
 
-export const pickTarget = (ray, settlements) => {
-  let nearest = Infinity
-  let target = null
+export const pickTarget = (ray, settlements, route, traveler) => {
+  const distance = traveler ? route.intersect(ray) : undefined
+  let nearest = distance ?? Infinity
+  let target = distance !== undefined ? { resident: traveler } : null
 
   for (const settlement of settlements) {
     const { marker, villagers, residents } = settlement

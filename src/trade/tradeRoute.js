@@ -1,0 +1,102 @@
+import { travelClock } from './travelClock.js'
+import { travelFraction } from './travelFraction.js'
+import { night } from '../valley/schedule.js'
+import { batch } from '../valley/batch.js'
+import { campfire, STONE_COUNT } from '../valley/campfire.js'
+import { forestTrail } from './forestTrail.js'
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Line, LineDashedMaterial, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
+import { fire } from '../valley/layout.js'
+import { crowd } from '../valley/crowd.js'
+import { travelSurface } from './travelSurface.js'
+
+const steps = 256
+
+export const tradeRoute = (space, camera, settlements) => {
+  const sample = travelSurface(settlements)
+  const geometry = new BufferGeometry()
+  const vertices = new Float32BufferAttribute(new Float32Array((steps + 1) * 3), 3)
+  const line = new Line(geometry, new LineDashedMaterial({ color: 0xffdc78, dashSize: 4, gapSize: 3 }))
+  const party = new Group()
+  const boat = new Mesh(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: 0x995233 }))
+  const bivouac = new Group()
+  const stones = batch(bivouac, new SphereGeometry(1, 6, 4), STONE_COUNT)
+  const logs = batch(bivouac, new CylinderGeometry(1, 1, 1, 6), 10)
+  const animateFire = campfire(bivouac, stones.put, logs.put, .55)
+  const members = []
+  const model = crowd(party)
+  const up = new Vector3(0, 1, 0)
+  const origin = new Vector3()
+  const goal = new Vector3()
+  const direction = new Vector3()
+  const forward = new Vector3()
+  let trail
+  const inverse = new Quaternion()
+  const camp = (point, region) => {
+    const { root } = settlements.get(region)
+
+    return point.set(fire.x - 1.4, 0, fire.z).applyQuaternion(root.quaternion).add(root.position).normalize()
+  }
+  const intersect = ray => {
+    if (party.visible) {
+      const [hit] = ray.intersectObjects(party.children.filter(child => child.visible))
+
+      return hit?.distance
+    }
+  }
+  let departure
+  const update = (trip, traveler, destination, now, time) => {
+    party.visible = Boolean(traveler && destination)
+    line.visible = party.visible
+    if (party.visible) {
+      const { start } = trip
+      const { region, id, name, water } = traveler
+      const { progress, asleep, waiting } = travelClock(trip, now)
+      const fraction = travelFraction(progress)
+      const returning = progress >= .5
+      const resting = fraction === 1
+      let ground
+
+      if (departure !== start) {
+        departure = start
+        trail = forestTrail(space, camp(origin, region), camp(goal, destination))
+        members[0] = { id, name, water, x: 0, z: 0, shiftX: 0, shiftZ: 0, carrying: true }
+        for (let i = 0; i <= steps; i++) {
+          trail(direction, i / steps)
+          direction.multiplyScalar(sample(direction).radius + 1.2)
+          vertices.setXYZ(i, direction.x, direction.y, direction.z)
+        }
+        vertices.needsUpdate = true
+        geometry.computeBoundingSphere()
+        line.computeLineDistances()
+      }
+      trail(direction, fraction)
+      ground = sample(direction)
+      trail(forward, fraction < .999 ? fraction + .001 : fraction - .001)
+      party.quaternion.setFromUnitVectors(up, direction)
+      forward.applyQuaternion(inverse.copy(party.quaternion).invert())
+      members[0].angle = resting ? 0 : Math.atan2(forward.x, forward.z) + (returning !== (fraction >= .999) ? Math.PI : 0)
+      members[0].period = asleep ? night : null
+      members[0].wait = asleep || waiting || resting || ground.water ? 1 : 0
+      members[0].mood = asleep ? '😴' : waiting ? '🌅' : resting && trip.allied ? '💃' : ground.water || resting ? '🎁' : '🧺'
+
+      boat.visible = ground.water
+      boat.rotation.y = asleep ? 0 : members[0].angle
+      bivouac.visible = asleep && ground.water === false
+      if (bivouac.visible) {
+        animateFire(time)
+      }
+      party.position.copy(direction).multiplyScalar(ground.radius + (boat.visible ? .24 : .04))
+      party.scale.setScalar(Math.max(1, camera.position.distanceTo(party.position) * .025))
+      model.draw(members, time)
+    }
+  }
+
+  geometry.setAttribute('position', vertices)
+  boat.scale.set(.49, .18, 1.04)
+  boat.position.y = -.13
+  bivouac.position.x = .95 - fire.x
+  party.add(boat, bivouac)
+  party.visible = line.visible = false
+  space.add(line, party)
+  return { update, intersect, position: party.position, boat, bivouac }
+}

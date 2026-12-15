@@ -18,4 +18,5 @@ export const marineSites = [
 ]
 
 export const pier = { start: -5, logs: 12, spacing: .26, radius: .16, length: 3.7, y: .01, z: sites[0].z }
+pier.bank = pier.start + .85
 pier.edge = pier.start + (pier.logs - 1) * pier.spacing + pier.radius

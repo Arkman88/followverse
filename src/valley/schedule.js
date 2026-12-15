@@ -1,10 +1,12 @@
-const night = { activity: 'Спит у хижины', mood: '😴' }
+export const sunrise = 360
+export const sunset = 1320
+export const night = { activity: 'Спит у хижины', mood: '😴' }
 const breakfast = { activity: 'Завтракает у огня', mood: '🥣' }
 const lunch = { activity: 'Обедает у костра', mood: '🍲' }
 export const evening = { activity: 'Общается у костра', mood: '😊' }
 
 export const schedule = minutes => {
-  if (minutes < 360 || minutes >= 1320) {
+  if (minutes < sunrise || minutes >= sunset) {
     return night
   }
   if (minutes < 420) {

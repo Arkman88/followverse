@@ -1,3 +1,7 @@
+import { learnCrafts } from './trade/learnCrafts.js'
+import { tradeJournal } from './trade/tradeJournal.js'
+import { tradeRoute } from './trade/tradeRoute.js'
+import { advanceTrade } from './trade/advanceTrade.js'
 import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 
 import { applyCityEdit } from './app/applyCityEdit.js'
@@ -59,6 +63,12 @@ const memories = document.querySelector('#memories')
 const historyList = document.querySelector('section')
 const form = document.querySelector('form')
 const picker = cityPicker(city, document.querySelector('#cities'), hint)
+const tradeKey = 'newearth.trade.v1'
+const route = tradeRoute(space, camera, settlements)
+let commerce = shared ? snapshot.trade ?? {} : JSON.parse(localStorage.getItem(tradeKey) ?? '{}')
+let traveler
+let destination
+let nextTrade = 0
 let dragged = false
 let selected = null
 let visited = null
@@ -102,9 +112,12 @@ const resize = () => {
     renderer.setSize(clientWidth, clientHeight, false)
   }
 }
-const locate = (point, { region, x, z, shiftX, shiftZ }, height) => {
+const locate = (point, { region, x, z, shiftX, shiftZ, id }, height) => {
   const { root } = settlements.get(region)
 
+  if (traveler?.id === id) {
+    return point.copy(route.position)
+  }
   return point.set(x + shiftX, height, z + shiftZ).applyQuaternion(root.quaternion).add(root.position)
 }
 const describeOrigin = ({ region: { name, water, axis }, city, cityRevision }) => {
@@ -129,6 +142,7 @@ const selectResident = person => {
   describeOrigin(person)
   hint.textContent = person.region.name
 }
+const refreshJournal = tradeJournal(regions, people, selectResident)
 const chooseResident = setupNicknameSearch(input, document.querySelector('#names'), people, selectResident)
 const track = () => {
   if (time >= refreshAt) {
@@ -139,6 +153,13 @@ const track = () => {
     profile.textContent = social.profile
     memories.textContent = social.memories
     info.textContent = clockText(selected.minutes) + ' · ' + mood + ' ' + activity
+    if (selected === traveler) {
+      const activity = route.boat.visible ? 'Спит в лодке' : 'Спит у походного костра'
+
+      info.textContent = selected.mood === '😴' ? '😴 ' + activity
+        : selected.mood === '🌅' ? '🌅 ' + selected.activity
+        : '🧺 ' + commerce.trip.offer + ' ⇄ ' + commerce.trip.payment + ' · ' + destination.name
+    }
     historyList.textContent = history.join(' ← ')
     refreshAt = time + .25
   }
@@ -215,7 +236,7 @@ canvas.onclick = ({ clientX, clientY }) => {
   if (dragged === false && pointer.set(clientX, clientY).distanceToSquared(start) < 25) {
     pointer.set((clientX - left) * 2 / width - 1, 1 - (clientY - top) * 2 / height)
     ray.setFromCamera(pointer, camera)
-    const hit = pickTarget(ray, settlements.values())
+    const hit = pickTarget(ray, settlements.values(), route, traveler)
 
     if (hit?.resident) {
       selectResident(hit.resident)
@@ -243,7 +264,12 @@ const showArrival = person => {
   }
 }
 
-const applyGrowth = ({ growth, social }) => {
+const applyGrowth = ({ growth, social, trade }) => {
+  commerce = trade ?? {}
+  if (commerce.teachers) {
+    learnCrafts(regions, commerce.teachers)
+  }
+  nextTrade = 0
   for (const [index, region] of regions.entries()) {
     region.remote = true
     if (social?.[region.key]) {
@@ -297,6 +323,8 @@ const poll = async () => {
 if (shared) {
   applyGrowth(snapshot)
   setTimeout(poll, 10000)
+} else if (commerce.teachers) {
+  learnCrafts(regions, commerce.teachers)
 }
 
 form.onsubmit = async event => {
@@ -360,7 +388,7 @@ const renderWorld = (altitude, timestampMs) => {
   for (const [region, settlement] of settlements) {
     const distance = settlement.root.position.distanceTo(camera.position)
 
-    settlement.update(camera.position, time)
+    settlement.update(camera.position, time, traveler, commerce.stocks?.[region.key])
     if (distance < closest) {
       local = region
       closest = distance
@@ -390,8 +418,18 @@ renderer.setAnimationLoop(now => {
 
   previous = now
   time += dt
+  if (time >= nextTrade) {
+    if (shared === false && advanceTrade(commerce, regions, timestampMs)) {
+      localStorage.setItem(tradeKey, JSON.stringify(commerce))
+    }
+    traveler = people[commerce.trip?.id]
+    destination = traveler && regions.find(({ key }) => key === commerce.trip.to)
+    refreshJournal(commerce, timestampMs)
+    nextTrade = time + .25
+  }
+  route.update(commerce.trip, traveler, destination, timestampMs, time)
   for (const { residents, axis } of regions) {
-    advance(residents, dt, localMinutes(axis, timestampMs), elapsed > 30)
+    advance(residents, dt, localMinutes(axis, timestampMs), elapsed > 30, commerce.trip, timestampMs)
   }
   if (time >= nextDance) {
     nextDance = time + DANCE_STEP_SECONDS

@@ -8,11 +8,13 @@ const TURN = 2 * Math.PI
 export const solarLongitude = timestampMs =>
   MOSCOW_MERIDIAN + TURN * (9 / 24 - timestampMs % DAY_MS / DAY_MS)
 
-export const localMinutes = ({ x, z }, timestampMs) => {
+export const solarMinutes = ({ x, z }, timestampMs) => {
   const angle = Math.atan2(x, z) - solarLongitude(timestampMs)
 
-  return Math.floor((2160 + angle * 1440 / TURN + 1e-8) % 1440)
+  return (2160 + angle * 1440 / TURN + 1e-8) % 1440
 }
+
+export const localMinutes = (direction, timestampMs) => Math.floor(solarMinutes(direction, timestampMs))
 
 export const clockText = minutes => {
   const hours = String(Math.floor(minutes / 60)).padStart(2, '0')
