@@ -1,10 +1,15 @@
+import { cityPosition } from './cityPosition.js'
+
 const normalize = value => value.toLowerCase().replaceAll('ё', 'е').trim()
 
 export const citySearch = rows => {
-  const catalogue = rows.map(([id, name, country, lat, lon, ancient, aliases]) => ({
-    id, name, country, lat, lon, ancient,
-    variants: [...new Set([name, ...aliases.split('|')])].map(text => ({ text, key: normalize(text) }))
-  }))
+  const position = cityPosition(rows)
+  const catalogue = rows.map(row => {
+    const [, name, , , , , aliases] = row
+    const variants = [...new Set([name, ...aliases.split('|')])].map(text => ({ text, key: normalize(text) }))
+
+    return { row, variants }
+  })
 
   return value => {
     const query = normalize(value)
@@ -12,18 +17,19 @@ export const citySearch = rows => {
     const prefixes = []
 
     if (query.length >= 2) {
-      for (const { id, name, country, lat, lon, ancient, variants } of catalogue) {
+      for (const { row, variants } of catalogue) {
         const exact = variants.find(({ key }) => key === query)
         const variant = exact ?? variants.find(({ key }) => key.startsWith(query))
 
-        if (variant) {
+        if (variant && (exact || prefixes.length < 10)) {
+          const [id, name, country, lat, lon] = row
           const label = variant.text + ', ' + country
           const option = label + ' · ' + lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°'
-          const city = { id, name, label, lat, lon, ancient, option }
+          const city = { id, name, label, lat, lon, ...position(row), option }
 
           if (exact) {
             matches.push(city)
-          } else if (prefixes.length < 10) {
+          } else {
             prefixes.push(city)
           }
         }

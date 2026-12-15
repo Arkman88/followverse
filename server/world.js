@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { createPopulation } from '../src/app/createPopulation.js'
 import { planArrivals } from '../src/app/planArrivals.js'
+import { cityPosition } from '../src/geography/cityPosition.js'
 import { spreadDance } from '../src/valley/fireDance.js'
 import { socialSnapshot } from '../src/valley/socialSnapshot.js'
 import { advance } from '../src/valley/life.js'
@@ -17,8 +18,8 @@ export const world = path => {
   const restored = Object.fromEntries(regions.filter(({ residents }) => residents.length > 0)
     .map(({ key, growth: { level, progress, experience } }) => [key, { level, progress, experience }]))
   const rows = JSON.parse(readFileSync(new URL('../public/cities.json', import.meta.url), 'utf8'))
-  const cities = new Map(rows.map(([id, name, country, , , ancient]) =>
-    [id, { id, label: name + ', ' + country, ancient }]))
+  const position = cityPosition(rows)
+  const cities = new Map(rows.map(row => [row[0], row]))
   const socialFields = () => {
     const social = socialSnapshot(regions)
 
@@ -49,7 +50,8 @@ export const world = path => {
     growth: regions.map(({ growth: { level, progress, experience } }) => ({ level, progress, experience }))
   })
   const importResidents = (tokens, cityId) => {
-    const city = cities.get(cityId)
+    const row = cities.get(cityId)
+    const city = row && { id: cityId, label: row[1] + ', ' + row[2], ...position(row) }
 
     if (Array.isArray(tokens) && tokens.length > 0 && tokens.every(token => typeof token === 'string') &&
         (cityId === undefined || city?.ancient)) {

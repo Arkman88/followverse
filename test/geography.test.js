@@ -18,7 +18,7 @@ test('Modern and reconstructed coordinates are distinct, with matching terrain a
   assert.ok(moscow.ancient[1] > 49 && moscow.ancient[1] < 50)
   assert.equal(lookup('Jakarta').exact.id, jakarta.id)
   assert.equal(lookup('Лондон').exact, null)
-  assert.equal(lookup('Сочи').exact.ancient, null)
+  assert.equal(lookup('Сочи').exact.estimated, true)
   assert.equal(heightAt(-180, 22), heightAt(180, 22))
   for (const city of [moscow, jakarta]) {
     const region = placement(regions, city)

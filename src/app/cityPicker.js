@@ -21,8 +21,9 @@ export const cityPicker = (field, list, hint) => {
     if (selected?.ancient) {
       const [longitude, latitude] = selected.ancient
       const mode = heightAt(longitude, latitude) < 0 ? 'Море · поселение на плотах' : 'Суша · деревня'
+      const source = selected.estimated ? 'Оценка по соседним городам · ' : ''
 
-      hint.textContent = mode + ' · ≈ ' + latitude.toFixed(1) + '°, ' + longitude.toFixed(1) + '°'
+      hint.textContent = source + mode + ' · ≈ ' + latitude.toFixed(1) + '°, ' + longitude.toFixed(1) + '°'
     } else if (selected) {
       hint.textContent = 'Нет реконструкции для этого города. Очистите поле для автоподселения.'
     } else if (query) {

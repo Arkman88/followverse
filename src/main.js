@@ -107,9 +107,10 @@ const describeOrigin = ({ region: { name, water, axis }, city }) => {
   const place = water ? 'Плавучее поселение' : 'Деревня'
   const coordinates = city ? ' · ≈ ' + city.ancient[1].toFixed(1) + '°, ' + city.ancient[0].toFixed(1) + '°' : ''
   const origin = city ? cityName(city) : name
+  const source = city?.estimated ? ' · Оценка по соседним городам' : ''
   const grouped = city && axis.angleTo(directionOf(city.ancient)) > .001
 
-  document.querySelector('#origin').textContent = (origin ?? name) + coordinates + ' · ' + place + (grouped ? ' в соседнем районе' : '')
+  document.querySelector('#origin').textContent = (origin ?? name) + coordinates + source + ' · ' + place + (grouped ? ' в соседнем районе' : '')
 }
 const selectResident = person => {
   navigation.selectResident(locate(focusPoint, person, .48), selected?.region === person.region)
