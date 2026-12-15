@@ -3,44 +3,44 @@ import { settlementPlan } from './settlementPlan.js'
 const milestones = [
   {
     population: 4, cost: 6,
-    land: ['Огород', 'Поливает грядки', '🌱', 'garden'],
-    sea: ['Сушильня', 'Развешивает улов', '🐟', 'rack']
+    land: ['Сбор ягод и кореньев', 'Собирает ягоды и коренья', '🫐', 'forage'],
+    sea: ['Сбор водорослей', 'Собирает водоросли', '🌿', 'forage']
   },
   {
     population: 8, cost: 18,
-    land: ['Гончарная мастерская', 'Лепит кувшин', '🏺', 'pottery'],
-    sea: ['Канатная мастерская', 'Плетёт канаты', '🪢', 'rope']
+    land: ['Сушильня для пищи', 'Сушит коренья', '☀️', 'drying'],
+    sea: ['Сушильня для рыбы', 'Развешивает улов', '🐟', 'drying']
   },
   {
     population: 15, cost: 40,
-    land: ['Рынок', 'Обменивает семена на посуду', '🧺', 'market'],
-    sea: ['Рыбный рынок', 'Обменивает улов на снасти', '🧺', 'market']
+    land: ['Общий запас еды', 'Раскладывает припасы', '🧺', 'stores'],
+    sea: ['Общий запас улова', 'Укладывает сушёную рыбу', '🧺', 'stores']
   },
   {
     population: 25, cost: 90,
-    land: ['Ткацкая мастерская', 'Ткёт полотно', '🧶', 'loom'],
-    sea: ['Парусная мастерская', 'Шьёт парус', '⛵', 'loom']
+    land: ['Выделка шкур', 'Разминает шкуру', '🪡', 'tanning'],
+    sea: ['Выделка рыбьей кожи', 'Растягивает рыбью кожу', '🪡', 'tanning']
   },
   {
     population: 50, cost: 220,
-    land: ['Обсерватория', 'Наблюдает за небом', '🔭', 'observatory'],
-    sea: ['Маяк', 'Проверяет огонь маяка', '🔥', 'lighthouse']
+    land: ['Каменная мастерская', 'Шлифует камень', '🪨', 'stonework'],
+    sea: ['Каменная мастерская', 'Вытачивает каменные бусины', '🪨', 'stonework']
   }
 ]
 
 export const development = (water, saved, key = '') => {
-  const { plan, specialty, roofSides, accent, chore } = settlementPlan(water, key, milestones)
+  const { plan, specialty, material, symbol, roofSides, accent, chore } = settlementPlan(water, key, milestones)
   const level = Number.isInteger(saved?.level) && saved.level >= 0 && saved.level <= plan.length ? saved.level : 0
   const progress = Number.isInteger(saved?.progress) && saved.progress >= 0 && saved.progress < plan[level]?.cost ? saved.progress : 0
   const experience = Number.isSafeInteger(saved?.experience) && saved.experience >= 0 ? saved.experience : 0
 
-  return { plan, specialty, roofSides, accent, chore, level, progress, experience, dirty: false }
+  return { plan, specialty, material, symbol, roofSides, accent, chore, level, progress, experience, dirty: false }
 }
 
 const festivals = [
   { name: 'Праздник музыки', activity: 'Играет на барабане', mood: '🥁' },
-  { name: 'Праздник огня', activity: 'Танцует с факелом', mood: '🔥' },
-  { name: 'Ярмарка ремёсел', activity: 'Показывает свои изделия', mood: '🎁' }
+  { name: 'Праздник огня', activity: 'Танцует с факелом', mood: '🔥', model: 'hearth' },
+  { name: 'Праздник обмена', activity: 'Показывает свои изделия', mood: '🎁' }
 ]
 const preparation = 180
 const cycle = preparation + 60

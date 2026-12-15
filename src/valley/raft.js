@@ -2,18 +2,15 @@ import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 
 import { batch } from './batch.js'
 import { campfire, STONE_COUNT } from './campfire.js'
-import { hutFacade } from './hutFacade.js'
 import { huts } from './layout.js'
-import { thatchBatch } from './thatchBatch.js'
+import { shelter } from './shelter.js'
 
 export const raft = (scene, residents, { roofSides }) => {
   const { put: plank } = batch(scene, new BoxGeometry(), 300)
   const poles = batch(scene, new CylinderGeometry(1, 1, 1, 12), 100)
-  const roofs = thatchBatch(scene, roofSides, huts.length)
-  const facade = hutFacade(scene, huts.length)
-  const radius = roofSides === 4 ? 1.82 : 1.63
+  const addShelter = shelter(scene, huts.length, roofSides)
   const bridges = batch(scene, new BoxGeometry(), 32)
-  const roundParts = batch(scene, new SphereGeometry(1, 12, 8), STONE_COUNT + huts.length * 2)
+  const roundParts = batch(scene, new SphereGeometry(1, 12, 8), STONE_COUNT + huts.length * 2 + 48)
   const animateFire = campfire(scene, roundParts.put, poles.put, .78)
   let cabins = 0
 
@@ -31,10 +28,13 @@ export const raft = (scene, residents, { roofSides }) => {
   for (const x of [-5.8, 13.8]) {
     for (let z = -11; z <= 11; z += 2) {
       poles.put(x, .14, z, .12, 1.4, .12, 0x74442a)
+      poles.put(x, .584, z, .137, .113, .137, 0xbf955c)
+      roundParts.put(x, .827, z, .138, .067, .106, 0xede1b9, z)
+      roundParts.put(x, .886, z, .069, .05, .068, 0xc6956b, z)
     }
     plank(x, .58, 0, .11, .11, 22, 0xf5d394)
   }
-  return time => {
+  return (time, hearth) => {
     const target = Math.min(huts.length, Math.ceil(residents.length / 4))
 
     while (cabins < target) {
@@ -43,19 +43,17 @@ export const raft = (scene, residents, { roofSides }) => {
       const dockX = side === 1 ? 15.5 : -7.5
       const dockZ = -8 + Math.floor(cabins / 2) * 8
 
-      poles.put(x, .6, z, 1.15, 1.2, 1.15, cabins % 2 ? 0xf7cc85 : 0xffdfab)
-      facade(x, z, 1.15, 1.2, side)
-      roofs.put(x, 1.88, z, radius, 1.56, radius, 0xffffff)
+      addShelter(x, z, 1.29, 2.34 + cabins % 2 * .16, cabins)
       bridges.put(dockX, -.1, dockZ, 3.2, .23, 1.6, 0xe2ad6a)
       roundParts.put(dockX + side * 2.3, -.55, dockZ, .73, .42, 2.1, 0x743d23)
       roundParts.put(dockX + side * 2.3, -.31, dockZ, .52, .22, 1.61, 0xe7b66f)
-      for (const { mesh } of [poles, roofs, bridges, roundParts]) {
+      for (const { mesh } of [bridges, roundParts]) {
         mesh.instanceMatrix.needsUpdate = true
         mesh.instanceColor.needsUpdate = true
         mesh.boundingSphere = null
       }
       cabins++
     }
-    animateFire(time)
+    animateFire(time, hearth)
   }
 }

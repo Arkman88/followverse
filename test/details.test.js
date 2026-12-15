@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { Raycaster, Scene, Vector3 } from 'three'
 
+import { schedule } from '../src/valley/schedule.js'
 import { crowd } from '../src/valley/crowd.js'
 import { forest } from '../src/world/forest.js'
 import { regions, size } from '../src/world/regions.js'
@@ -96,4 +97,62 @@ test('Nearby trees stay outside village footprints and disappear on zoom out', (
   }
   update(first.axis, 100)
   assert.ok(trees.every(({ visible }) => visible === false))
+})
+
+test('A resident keeps their colors and outfit after the crowd is reordered and reloaded', () => {
+  const terrain = { trees: ['treeFern'], dry: .1 }
+  const { mesh, draw, parts } = crowd(new Scene(), terrain)
+  const first = { id: 0, name: 'mira', x: 0, z: 0, angle: .3, water: false, wait: 0 }
+  const second = { ...first, id: 1, name: 'leo', x: 3 }
+  const reloaded = crowd(new Scene(), terrain)
+
+  draw([first, second], 1)
+  const colors = mesh.instanceColor.array.slice(0, parts * 3)
+  const pose = mesh.instanceMatrix.array.slice(0, parts * 16)
+
+  draw([second, first], 1)
+  reloaded.draw([{ ...first }], 1)
+  assert.deepEqual(mesh.instanceColor.array.slice(parts * 3, parts * 6), colors)
+  assert.deepEqual(mesh.instanceMatrix.array.slice(parts * 16, parts * 32), pose)
+  assert.deepEqual(reloaded.mesh.instanceColor.array, colors)
+  assert.deepEqual(reloaded.mesh.instanceMatrix.array, pose)
+})
+
+test('Moving to a raft changes outfit colors even if the resident id stays the same', () => {
+  const { mesh, draw } = crowd(new Scene(), { trees: ['conifer'] })
+  const person = { id: 0, name: 'mira', x: 0, z: 0, angle: 0, water: false, wait: 0 }
+
+  draw([person], 1)
+  const colors = mesh.instanceColor.array.slice()
+
+  draw([{ ...person, water: true }], 1)
+  assert.notDeepEqual(mesh.instanceColor.array, colors)
+})
+
+test('Hides wrap the waist from every direction and follow sleeping residents', () => {
+  const { garments, draw } = crowd(new Scene())
+  const people = ['ana', 'leo'].map((name, id) => ({
+    name, id, x: id * 3, z: 0, angle: id, wait: 1, water: false
+  }))
+  const ray = new Raycaster()
+  const center = new Vector3()
+
+  draw(people, 0)
+  assert.equal(garments.count, people.length)
+  for (const { x, id } of people) {
+    for (let i = 0; i < 16; i++) {
+      const angle = (i + .37) * Math.PI / 8
+      const direction = new Vector3(Math.sin(angle), 0, Math.cos(angle))
+
+      center.set(x, .3, 0)
+      ray.set(center.clone().add(direction), direction.negate())
+      assert.equal(ray.intersectObject(garments)[0]?.instanceId, id)
+    }
+  }
+  for (const person of people) {
+    person.period = schedule(0)
+  }
+  draw(people, 0)
+  ray.set(new Vector3(3, 2, -.19), new Vector3(0, -1, 0))
+  assert.equal(ray.intersectObject(garments)[0]?.instanceId, 1)
 })

@@ -20,11 +20,12 @@ export const createValley = region => {
   const details = new Group()
   const marker = new Mesh(beacon, gold)
   const pin = new Mesh(cone, gold)
-  const villagers = crowd(details)
+  const terrain = landscape(axis)
+  const villagers = crowd(details, terrain, growth.accent)
   const projects = workplaces(details, { growth, residents, water })
   const build = water ? null : building(details)
-  const terrain = landscape(axis)
   const wind = water ? raft(details, residents, growth) : scenery(details, terrain, growth)
+  const hearth = growth.plan.findIndex(({ model }) => model === 'hearth')
   const update = (cameraPosition, time) => {
     const distance = root.position.distanceTo(cameraPosition)
     const scale = MathUtils.smoothstep(distance, 110, 340) +
@@ -42,7 +43,7 @@ export const createValley = region => {
       build?.(deliveries)
       projects()
       villagers.draw(residents, time)
-      wind(time)
+      wind(time, hearth >= 0 && growth.level > hearth ? growth.plan[hearth] : undefined, residents[0]?.minutes)
     }
   }
 

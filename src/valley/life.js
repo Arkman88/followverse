@@ -41,6 +41,7 @@ const arrive = person => {
   }
   person.carrying = false
   person.wait = period ? Infinity : 3 + Math.random() * 6
+  person.work = task.model
   person.activity = task.activity
   person.mood = task.mood
   person.angle = Math.atan2(destination.x - person.x, destination.z - person.z)
@@ -114,6 +115,7 @@ export const advance = (people, dt, minutes, resumed = false) => {
     if (initial || person.period !== period) {
       person.encounter = null
       person.carrying = false
+      person.work = undefined
       person.target = null
       person.period = period
       person.wait = 0

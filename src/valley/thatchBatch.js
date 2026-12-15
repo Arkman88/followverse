@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, MeshStandardMaterial } from 'three'
+import { BufferGeometry, Color, DoubleSide, FrontSide, Float32BufferAttribute, MeshStandardMaterial } from 'three'
 
 import { batch } from './batch.js'
 
@@ -9,7 +9,7 @@ const PROFILE = [
   [.36, .15, .7], [.44, .14, .87], [.43, .2, 1.08], [0, .5, .94]
 ]
 
-export const thatchBatch = (scene, sides, limit) => {
+export const thatchBatch = (scene, sides, limit, entrance = 0) => {
   const geometry = new BufferGeometry()
   const positions = []
   const colors = []
@@ -17,7 +17,7 @@ export const thatchBatch = (scene, sides, limit) => {
   const count = sides * segments
   const step = Math.PI * 2 / sides
   const straw = new Color(0xd9b875)
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1 })
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: entrance > 0 ? DoubleSide : FrontSide })
   const direction = index => {
     const angle = (index % count) * step / segments
     const offset = (index % segments / segments - .5) * step
@@ -36,8 +36,12 @@ export const thatchBatch = (scene, sides, limit) => {
   for (let i = 0; i < count; i++) {
     const left = direction(i)
     const right = direction(i + 1)
+    // The bottom two layers stop at the entrance. The upper cap spans the opening.
+    const angle = (i + .5) * step / segments
+    const doorway = Math.min(angle, Math.PI * 2 - angle) < entrance
+    const first = doorway ? 7 : entrance > 0 ? 2 : 1
 
-    for (let j = 1; j < PROFILE.length; j++) {
+    for (let j = first; j < PROFILE.length; j++) {
       const lower = PROFILE[j - 1]
       const upper = PROFILE[j]
       const shade = 1 + .14 * Math.sin(i * 37 + j) + .08 * Math.cos(i * 9)

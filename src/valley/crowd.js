@@ -1,44 +1,54 @@
-import { BoxGeometry, Matrix4, SphereGeometry } from 'three'
+import { BoxGeometry, CylinderGeometry, Matrix4, MeshStandardMaterial, SphereGeometry } from 'three'
 
+import { hideGeometry } from './hideGeometry.js'
 import { personalSpace } from './personalSpace.js'
 import { pier } from './layout.js'
 import { DANCE_MOOD } from './life.js'
+import { residentLook } from './residentLook.js'
 import { sleeping } from './schedule.js'
 import { batch } from './batch.js'
 
-const shirts = [0xff6046, 0x428dc9, 0xfca727, 0x94499d, 0xffecbc, 0x24b3ae, 0xd84c74]
+const pelt = hideGeometry()
+const furMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 1 })
 const skin = [0xb96843, 0xffc88c, 0x924833, 0xe5945c, 0xffd1aa]
 const hair = [0x472522, 0x29202b, 0xce6632, 0x61372b, 0xfac659, 0x302126]
 export const capacity = 1000
 
-export const crowd = scene => {
+export const crowd = (scene, terrain = {}, accent) => {
   const separate = personalSpace()
   const shape = new SphereGeometry(1, 8, 7)
-  const parts = 20
+  const parts = 21
   const lieDown = new Matrix4()
   const part = new Matrix4()
   const pivot = new Matrix4()
   const cargo = batch(scene, new BoxGeometry(), 2)
+  const props = batch(scene, new CylinderGeometry(.85, 1, 1, 8), 3)
   const body = batch(scene, shape, parts)
   const { mesh, put, begin } = body
-  const paletteIds = []
+  const hides = batch(scene, pelt, 1, furMaterial)
+  const looks = []
   const draw = (people, time) => {
-    let colorsChanged = paletteIds.length !== people.length
+    let colorsChanged = looks.length !== people.length
 
     // Body colors depend on resident identity, even when the pose changes.
     for (let i = 0; i < people.length; i++) {
-      const { id } = people[i]
+      const { id, name, water } = people[i]
+      const look = looks[i]
 
-      if (paletteIds[i] !== id) {
-        paletteIds[i] = id
+      if (look?.id !== id || look?.name !== name || look?.water !== water) {
+        looks[i] = residentLook(people[i], terrain)
         colorsChanged = true
       }
     }
-    paletteIds.length = people.length
+    looks.length = people.length
     begin(people.length * parts, colorsChanged)
+    hides.begin(people.length, colorsChanged)
     cargo.begin(people.length * 2)
+    props.begin(people.length * 3)
     separate(people, time)
-    for (const person of people) {
+    for (let i = 0; i < people.length; i++) {
+      const person = people[i]
+      const { cold, turn, length, hide, paint } = looks[i]
       const { id, water, angle, wait, period, carrying, encounter = null } = person
       const { mood } = encounter ?? person
       const x = person.x + person.shiftX
@@ -46,35 +56,53 @@ export const crowd = scene => {
       const moving = wait === 0 && encounter === null
       const asleep = sleeping(period) && wait > 0
       const together = mood === DANCE_MOOD
-      const dancing = together || mood === '💃'
+      const busy = wait > 0 && encounter === null && asleep === false
+      const work = busy ? person.work : undefined
+      const torch = work === 'hearth' && mood === '🔥'
+      const drumming = busy && mood === '🥁'
+      const weaving = busy && mood === '🧺'
+      const gathering = work === 'forage' || (work === 'cache' && mood === '🍂')
+      const crafting = work === 'tanning' || work === 'stonework' || work === 'art' || work === 'totem' ||
+        work === 'drying' || work === 'beads' || work === 'baskets' || work === 'lodge'
+      const dancing = torch || together || mood === '💃'
       const playing = mood === '🎶'
       const swing = Math.sin(time * (moving ? 9 : dancing ? 7 : 3) + (together ? 0 : id))
-      const stride = moving ? swing * .105 : 0
+      const pulse = busy ? Math.sin(time * (drumming ? 11 : 5) + id) : 0
+      const stride = moving ? swing * .105 : dancing ? swing * .046 : 0
+      const crouch = gathering ? .038 * (1 + pulse) : 0
       const deck = water === false && Math.abs(z - pier.z) <= pier.length / 2 && x >= pier.start - pier.radius
         ? (pier.y + pier.radius) * Math.min(1, Math.max(0, (pier.edge + .45 - x) / .45))
         : 0
-      const y = deck + (moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
+      const y = deck - crouch + (moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
       const dx = Math.cos(angle)
       const dz = Math.sin(angle)
       const face = skin[id % skin.length]
       const top = hair[id % hair.length]
-      const shirt = shirts[id % shirts.length]
       const belt = id % 2 ? 0x72442e : 0x49313a
       const blink = asleep || (time + id * 1.73) % 4.7 < .12
 
-      put(x, y + .385, z, .185, .214, .148, shirt, angle)
+      put(x, y + .385, z, .185, .214, .148, face, angle)
       put(x, y + .69, z, .204, .214, .201, face)
       put(x - dz * .035, y + .8, z - dx * .035, .222, .15, .215, top)
-      put(x - dz * .15, y + .78 + .13 * (id % 3), z - dx * .15, .119, .135, .119, top)
-      put(x, y + .24, z, .166, .105, .133, 0x533638, angle)
-      put(x, y + .293, z, .179, .039, .146, belt, angle)
-      put(x + dz * .143, y + .293, z + dx * .143, .041, .028, .014, 0xffca67, angle)
+      put(x - dz * .15, y + .758, z - dx * .15, .153, .127, .102, top, angle)
+      // Keep the shoulder anchored when changing the length of the hide.
+      hides.put(x, y + .54 * (1 - length), z, 1, length, 1, hide, angle + turn)
       for (let side = -1; side <= 1; side += 2) {
         const step = side * stride
         const footX = x + side * .082 * dx + step * dz
         const footZ = z - side * .082 * dz + step * dx
-        const reach = encounter ? 1 + swing * .32 : carrying ? 1.26 : playing ? 2.03 : moving ? -step * 5 : .23 + swing * .14
-        const spread = side * (encounter && mood === '👋' && side === 1 ? 2.3 + swing * .4 : dancing ? 2.1 + swing * .64 : .19)
+        const workingReach = drumming ? 1.44 + side * pulse * .38
+          : torch && side === 1 ? 2.13 + swing * .26
+          : weaving ? 1.36 + side * pulse * .27
+          : gathering ? .92 - pulse * .51
+          : crafting ? 1.48 + pulse * .46 * side
+          : .23 + swing * .14
+        const reach = encounter ? 1 + swing * .32 : moving ? (carrying ? 1.26 : -step * 5)
+          : playing ? 2.03 : workingReach
+        const spread = side * (drumming || weaving ? -.18
+          : torch && side === 1 ? .51
+          : encounter && mood === '👋' && side === 1 ? 2.3 + swing * .4
+          : dancing ? 2.1 + swing * .64 : .19)
         const outward = Math.sin(spread)
         const forward = Math.cos(spread) * Math.sin(reach)
         const armX = dx * outward + dz * forward
@@ -83,25 +111,46 @@ export const crowd = scene => {
         const shoulderX = x + side * dx * .15
         const shoulderZ = z - side * dz * .15
 
-        put(footX - step * dz * .5, y + .145, footZ - step * dx * .5,
-          .067, .126, .072, 0x453346, angle, 0, -step * 4.5)
-        put(footX + .026 * dz, y + .032, footZ + .026 * dx, .075, .058, .108, belt, angle)
+        if (torch && side === 1) {
+          const handX = shoulderX + armX * .26
+          const handY = y + .47 + armY * .26
+          const handZ = shoulderZ + armZ * .26
+
+          props.put(handX, handY + .1, handZ, .027, .51, .027, 0x754226)
+          props.put(handX, handY + .346, handZ, .061, .1, .061, 0x452816)
+          props.put(handX, handY + .46, handZ, .066, .18 + .043 * pulse, .066, 0xff9c21, angle, swing * .19)
+        }
+        put(footX - step * dz * .5, y + .145 + crouch * .5, footZ - step * dx * .5,
+          .067, .126 - crouch * .44, .072, cold ? hide : face, angle, 0, -step * 4.5)
+        put(footX + .026 * dz, y + .032 + crouch, footZ + .026 * dx, .075, .058, .108, cold ? belt : face, angle)
         put(shoulderX + armX * .061, y + .47 + armY * .061, shoulderZ + armZ * .061,
-          .077, .105, .078, shirt, angle, spread, -reach)
+          .077, .105, .078, face, angle, spread, -reach)
         put(shoulderX + armX * .195, y + .47 + armY * .195, shoulderZ + armZ * .195,
           .058, .102, .059, face, angle, spread, -reach)
+        put(x + side * dx * .184 - dz * .035, y + .761, z - side * dz * .184 - dx * .035,
+          .059, .081, .106, top, angle, side * .12)
+        put(x + dz * .162 + side * dx * .113, y + .653, z + dx * .162 - side * dz * .113,
+          .04, .01, .012, side === 1 ? accent ?? paint : paint, angle + side * .6, side * .19)
         put(x + dz * .182 + side * dx * .075, y + .685, z + dx * .182 - side * dz * .075,
           blink ? .032 : .024, blink ? .007 : .034, .016, 0x251821, angle)
         put(x + dz * .184 + side * dx * .028, y + .619, z + dx * .184 - side * dz * .028,
           .024, .009, .012, 0x652e29, angle, asleep ? 0 : side * .45)
       }
       put(x + dz * .182, y + (asleep ? .619 : .612), z + dx * .182, .026, .01, .014, 0x652e29, angle)
-      if (mood === '🎁') {
-        cargo.put(x + dz * .34, y + .38, z + dx * .34, .28, .24, .25, 0xe45751, angle)
-        cargo.put(x + dz * .34, y + .38, z + dx * .34, .055, .26, .27, 0xffda61, angle)
+      if (drumming || weaving) {
+        const px = x + dz * .278
+        const pz = z + dx * .278
+
+        props.put(px, y + .231, pz, .149, .233, .149, drumming ? 0x754126 : 0xb68448, angle, Math.PI)
+        props.put(px, y + .348, pz, .158, .033, .158, drumming ? 0xf3d39d : 0x5a3d23, angle)
+        props.put(px, y + .29, pz, .151, .029, .151, accent ?? 0x9d5132, angle)
+      }
+      if (mood === '🎁' && (busy || encounter)) {
+        cargo.put(x + dz * .34, y + .38, z + dx * .34, .28, .24, .25, 0x93623d, angle)
+        cargo.put(x + dz * .34, y + .38, z + dx * .34, .055, .26, .27, 0xd9bd86, angle)
       }
       if (playing) {
-        cargo.put(x + dz * .27, y + .6, z + dx * .27, .55, .04, .045, 0xe3a24b, angle)
+        cargo.put(x + dz * .27, y + .6, z + dx * .27, .55, .04, .045, 0xba894c, angle)
       }
       if (moving && carrying) {
         cargo.put(x + dz * .26, y + .37, z + dx * .26, .4, .28, .27, 0xc58542, angle)
@@ -109,15 +158,19 @@ export const crowd = scene => {
       if (asleep) {
         lieDown.makeRotationX(Math.PI / 2).setPosition(x, .23 + .008 * swing, z)
         lieDown.multiply(pivot.makeTranslation(-x, -.48, -z))
+        hides.mesh.getMatrixAt(i, part)
+        hides.mesh.setMatrixAt(i, part.premultiply(lieDown))
         for (let i = mesh.count - parts; i < mesh.count; i++) {
           mesh.getMatrixAt(i, part)
           mesh.setMatrixAt(i, part.premultiply(lieDown))
         }
       }
     }
+    hides.finish()
     body.finish()
     cargo.finish()
+    props.finish()
   }
 
-  return { mesh, draw, parts }
+  return { mesh, draw, parts, garments: hides.mesh }
 }

@@ -4,24 +4,21 @@ import { frondGeometry } from '../world/frondGeometry.js'
 import { treeGeometry } from '../world/treeGeometry.js'
 import { batch } from './batch.js'
 import { campfire } from './campfire.js'
-import { hutFacade } from './hutFacade.js'
 import { fire, huts, pier, sites } from './layout.js'
-import { thatchBatch } from './thatchBatch.js'
+import { shelter } from './shelter.js'
 
 const fern = frondGeometry(7, 1, .19, .69, .36)
 const barkAndLeaves = new MeshStandardMaterial({ vertexColors: true })
-const WALLS = [0xffce91, 0xffdeac, 0xe6ae75]
 
 export const scenery = (scene, { density, foliage, path, bank, width, trees, dry, river }, { plan, roofSides }) => {
   const sphere = new SphereGeometry(1, 14, 10)
   const { put: ball } = batch(scene, sphere, 1400)
-  const { put: pole } = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 144)
-  const { put: roof } = thatchBatch(scene, roofSides, huts.length)
-  const facade = hutFacade(scene, huts.length)
+  const { put: pole } = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 112)
+  const addShelter = shelter(scene, huts.length, roofSides)
   const ferns = batch(scene, fern, 270)
   const [species] = trees
   const animateFire = campfire(scene, ball, pole, 1)
-  const foam = batch(scene, sphere, 100, new MeshBasicMaterial())
+  const glints = batch(scene, sphere, 118, new MeshBasicMaterial())
   const wood = 0x885032
 
   if (species) {
@@ -71,18 +68,19 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
     pole(pier.start + j * pier.spacing, pier.y, pier.z, pier.radius, pier.length, pier.radius, 0xb67846, 0, 0, Math.PI / 2)
   }
   for (const [index, { x, z }] of huts.entries()) {
-    const yaw = Math.atan2(fire.x - x, -z)
-    const height = 2.19 + index % 2 * .17 + (roofSides === 4 ? .6 : 0)
-    const radius = roofSides === 4 ? 2.08 : 1.84
+    const yaw = Math.atan2(fire.x - x, fire.z - z) + 1.14
+    const px = x + 1.48 * Math.sin(yaw)
+    const pz = z + 1.48 * Math.cos(yaw)
 
-    pole(x, .7, z, 1.37, 1.4, 1.37, WALLS[index % WALLS.length])
-    facade(x, z, 1.32, 1.4, index % 2 ? 1 : -1)
-    roof(x, 1.2 + height / 2, z, radius, height, radius, index % 2 ? 0xf4eddf : 0xffffff)
-    for (let j = 0; j < 12; j++) {
-      const a = yaw + (j + .5) * Math.PI / 6
-
-      pole(x + 1.3 * Math.sin(a), .67, z + 1.3 * Math.cos(a), .07, 1.34, .07, wood)
+    for (let j = -1; j <= 1; j++) {
+      pole(px + j * .082 * Math.sin(yaw), .084, pz + j * .082 * Math.cos(yaw),
+        .051, .66 + j * .083, .051, wood, yaw, Math.PI / 2)
     }
+    for (const side of [-1, 1]) {
+      pole(px + side * .17 * Math.cos(yaw), .083, pz - side * .17 * Math.sin(yaw),
+        .134, .048, .134, 0xd9ae72, yaw, Math.PI / 2)
+    }
+    addShelter(x, z, 1.49, 2.72 + index % 3 * .13, index)
   }
   for (let j = 0; j < 4; j++) {
     pole(8 + j % 2 * .5, .23 + Math.floor(j / 2) * .44, -6, .24, 2, .24, wood, 0, 0, Math.PI / 2)
@@ -103,14 +101,35 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
     ferns.put(x, .01, z, .42, .64, .42, dry > .6 ? 0x959445 : 0x458944, i)
     ball(x + .2, .06, z, .07, .065, .12, 0xa86a34, i)
   }
-  foam.mesh.castShadow = false
-  return time => {
-    animateFire(time)
-    foam.begin()
+  for (let i = 0; i < 6; i++) {
+    const x = 4.2 + i * .42
+    const z = 11.82 + Math.sin(i * .65) * .34
+    const height = .79 - i * .085
+
+    ball(x, .16, z, .25, .2, .23, 0xd3b795, i)
+    for (const side of [-1, 1]) {
+      ball(x, height * .49, z + side * .337, .083, height * .62, .093, 0xe3cfa3, 0, 0, side * .78)
+    }
+    ferns.put(x, .02, z - .51, .53, .72, .52, 0x658641, i)
+  }
+  glints.mesh.castShadow = false
+  return (time, hearth, minutes) => {
+    animateFire(time, hearth)
+    glints.begin()
     for (let i = 0; i < 100; i++) {
       const z = (i * 7.31 + time * .65) % 16 - 8
 
-      foam.put(river(z) + Math.sin(i * 82) * (width - .56), -.245, z, .035, .009, .12 + i % 4 * .055, 0x94f6ee, Math.atan(river(z + .5) - river(z - .5)))
+      glints.put(river(z) + Math.sin(i * 82) * (width - .56), -.245, z, .035, .009, .12 + i % 4 * .055, 0x94f6ee, Math.atan(river(z + .5) - river(z - .5)))
     }
+    if (minutes >= 1080 || minutes < 360) {
+      for (let i = 0; i < 18; i++) {
+        const angle = i * 2.4
+        const size = .021 + .014 * Math.sin(time * 2.3 + i)
+
+        glints.put(3 + Math.sin(angle) * 8 + Math.sin(time * .57 + i), .86 + .51 * Math.sin(i + time),
+          8 * Math.cos(angle) + Math.cos(time * .42 + i), size, size, size, 0xffeb78)
+      }
+    }
+    glints.finish()
   }
 }

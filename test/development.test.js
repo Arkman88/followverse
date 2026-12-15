@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { Group } from 'three'
+import { Group, Matrix4 } from 'three'
 
 import { contribute, development } from '../src/valley/development.js'
 import { addResident, advance } from '../src/valley/life.js'
@@ -60,8 +60,8 @@ test('Daytime trips build different workplaces on land and water, with no delive
       }
     }
     assert.equal(growth.level, 2)
-    assert.ok(actions.has(water ? 'Плетёт канаты' : 'Лепит кувшин'))
-    assert.ok(actions.has(water ? 'Развешивает улов' : 'Поливает грядки'))
+    assert.ok(actions.has(water ? 'Развешивает улов' : 'Сушит коренья'))
+    assert.ok(actions.has(water ? 'Собирает водоросли' : 'Собирает ягоды и коренья'))
     assert.ok(actions.has('Несёт материалы к костру'))
     for (let i = 0; i < 1500; i++) {
       advance(residents, .1, 1150)
@@ -209,5 +209,48 @@ test('Every specialty fits the instance buffers throughout construction and upgr
       }
     }
     assert.equal(seen.size, 3)
+  }
+})
+
+test('Each early workplace appears on its assigned plot and survives a reload', () => {
+  for (const water of [false, true]) {
+    const scene = new Group()
+    const growth = development(water)
+    const update = workplaces(scene, { growth, water, residents: [] })
+    const matrix = new Matrix4()
+
+    for (const { x, z } of growth.plan.slice(0, 5)) {
+      const before = scene.children.map(mesh => mesh.count)
+      let added = 0
+
+      growth.level++
+      update()
+      for (const [index, mesh] of scene.children.entries()) {
+        for (let i = before[index]; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, matrix)
+          const { elements } = matrix
+
+          assert.ok(Math.hypot(elements[12] - x, elements[14] - z) < 1.3)
+          added++
+        }
+      }
+      assert.ok(added > 0)
+    }
+    const restored = new Group()
+    const saved = { level: growth.level, progress: 7, experience: 14 }
+    const loaded = development(water, saved)
+
+    workplaces(restored, { growth: loaded, water, residents: [] })()
+    assert.equal(loaded.progress, saved.progress)
+    assert.equal(loaded.experience, saved.experience)
+    for (const [index, mesh] of scene.children.entries()) {
+      const copy = restored.children[index]
+
+      assert.equal(copy.count, mesh.count)
+      assert.deepEqual(copy.instanceMatrix.array, mesh.instanceMatrix.array)
+      if (mesh.count > 0) {
+        assert.deepEqual(copy.instanceColor.array, mesh.instanceColor.array)
+      }
+    }
   }
 })

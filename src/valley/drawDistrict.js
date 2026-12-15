@@ -1,119 +1,110 @@
-const timber = 0x88472b
-const stone = 0xaaa39a
-const plaster = 0xffdfa8
-const gold = 0xffbc38
+const timber = 0x77452c
+const straw = 0xdcb16f
+const chalk = 0xffe2ae
+const stone = 0x918373
 
-export const drawDistrict = ({ boards, posts, goods, roofs }, { x, z, model, upgraded }, accent) => {
-  const height = upgraded ? 1.95 : 1.12
+export const drawDistrict = ({ boards, posts, goods, shelters, accent, material, water }, { x, z, model, upgraded }) => {
+  if (model === 'baskets') {
+    for (let i = -1; i <= 1; i++) {
+      const px = x + i * .63
+      const height = .47 + .15 * (i + 1)
 
-  if (model === 'orchard') {
+      posts.put(px, height / 2, z, .31, height, .31, timber, 0, Math.PI)
+      for (let j = 0; j < 7; j++) {
+        const width = .28 + .009 * j
+
+        posts.put(px, height * (j + 1) / 7, z, width, .061, width, j === 4 ? accent : straw)
+      }
+      posts.put(px, height + .035, z, .241, .023, .241, 0x38211a)
+      for (let j = -1; j <= 1; j++) {
+        posts.put(px + j * .093, height + .14, z, .025, .41, .025, material, .28, -j * .36)
+      }
+    }
+  } else if (model === 'fish') {
     for (const side of [-1, 1]) {
-      const trunk = x + side * .55
+      const px = x + side * (upgraded ? .88 : .45)
 
-      posts.put(trunk, .56, z, .12, 1.12, .12, timber)
-      goods.put(trunk, 1.22, z, .55, .72, .57, side > 0 ? 0x699d32 : 0x468344)
-      goods.put(trunk, 1.31, z + .52, .11, .11, .11, gold)
-      goods.put(trunk + .25, 1.1, z + .46, .1, .1, .1, 0xda4932)
-    }
-  } else if (model === 'pool') {
-    posts.put(x, .24, z, 1, .48, 1, stone)
-    posts.put(x, .49, z, .78, .05, .78, 0x36cbe4)
-    for (let i = 0; i < 12; i++) {
-      const angle = i * Math.PI / 6
+      for (let i = 0; i < 9; i++) {
+        const radius = .17 + .18 * Math.sin(i * .35)
 
-      boards.put(x + .87 * Math.sin(angle), .49, z + .87 * Math.cos(angle),
-        .45, .15, .23, i % 2 ? stone : 0xc5b49b, angle)
+        posts.put(px, .36, z - .56 + i * .14, radius, .09, radius, i % 2 ? straw : timber, 0, 0, Math.PI / 2)
+      }
+      for (const edge of [-1, 1]) {
+        posts.put(px + edge * .18, .47, z, .026, 1.21, .026, straw, 0, 0, Math.PI / 2)
+      }
+      posts.put(px, .36, z + .61, .16, .025, .16, 0x39271c, 0, 0, Math.PI / 2)
     }
-    if (upgraded) {
-      posts.put(x, .94, z, .13, .9, .13, plaster)
-      posts.put(x, 1.33, z, .54, .18, .54, plaster)
-      goods.put(x, 1.54, z, .21, .22, .21, 0x72ecff)
+  } else if (model === 'cache') {
+    posts.put(x, .09, z, .87, .18, .75, water ? timber : 0x462f21)
+    for (let i = 0; i < 13; i++) {
+      const angle = i * Math.PI * 2 / 13
+
+      goods.put(x + .83 * Math.sin(angle), .16, z + .73 * Math.cos(angle), .217, .19, .16, stone, angle)
+      goods.put(x + .43 * Math.sin(angle), .21, z + .41 * Math.cos(angle), .14, .13, .19, water ? 0x809f9a : straw, angle)
     }
-  } else if (model === 'ship') {
+    for (let i = 0; i < 5; i++) {
+      posts.put(x, .38, z - .66 + i * .139, .077, 1.58, .077, timber, 0, Math.PI / 2)
+    }
+  } else if (model === 'beads') {
+    for (const side of [-1, 1]) {
+      posts.put(x + side * .82, .71, z, .066, 1.42, .066, timber)
+    }
+    posts.put(x, 1.26, z, .06, 1.91, .06, timber, 0, Math.PI / 2)
+    for (let i = -8; i <= 8; i++) {
+      const y = .61 + i * i * .01
+
+      goods.put(x + i * .098, y, z, .066, .091, .067, i % 3 ? material : chalk, 0, i * .12)
+    }
+    goods.put(x, .49, z, .11, .14, .062, accent)
+  } else if (model === 'lodge') {
+    shelters.put(x, 1.18, z, 1.24, 2.36, 1.16, 0xf3ddbd)
+    for (const side of [-1, 1]) {
+      posts.put(x + side * .31, 1.18, z + .5, .058, 2.72, .058, timber, side * .52, 0, -.46)
+    }
+    posts.put(x, 2.38, z, .101, .14, .101, straw)
+  } else if (model === 'totem') {
+    posts.put(x, 1.22, z, .25, 2.44, .25, timber)
+    for (const y of [.35, .51, 1.47, 2.25]) {
+      posts.put(x, y, z, .267, .09, .267, y === .51 ? chalk : accent)
+    }
+    for (const side of [-1, 1]) {
+      boards.put(x + side * .53, 1.54, z, .83, .21, .13, timber, 0, side * .3)
+      goods.put(x + side * .11, 1.98, z + .213, .089, .085, .042, chalk)
+      goods.put(x + side * .11, 1.98, z + .25, .042, .049, .017, 0x30221b)
+      goods.put(x + side * .136, 2.53, z, .092, .29, .061, material, 0, -side * .42)
+    }
+    goods.put(x, 1.79, z + .228, .095, .159, .126, straw)
+  } else if (model === 'hearth') {
+    for (let i = 0; i < 10; i++) {
+      const angle = i * Math.PI / 5
+
+      goods.put(x + .53 * Math.sin(angle), .138, z + .53 * Math.cos(angle), .17, .18, .15, stone, angle)
+    }
+    for (let i = 0; i < 4; i++) {
+      posts.put(x, .17 + i * .064, z, .082, .96, .082, timber, i * .78, 0, Math.PI / 2)
+    }
+  } else if (model === 'art') {
+    goods.put(x, .69, z, .99, .88, .38, stone)
+    goods.put(x, 1.08, z + .354, .108, .104, .048, 0x993c23)
+    boards.put(x, .81, z + .381, .076, .4, .034, 0x993c23)
+    for (const side of [-1, 1]) {
+      boards.put(x + side * .14, .95, z + .372, .37, .061, .042, 0x993c23, 0, side * .55)
+      boards.put(x + side * .1, .49, z + .361, .057, .337, .06, 0x993c23, 0, side * .66)
+      goods.put(x + side * .65, .12, z + .39, .2, .129, .17, side > 0 ? chalk : 0x993c23)
+    }
+  } else if (model === 'barter') {
+    goods.put(x, .071, z, 1.09, .071, .77, 0xbd8656)
     for (let i = -2; i <= 2; i++) {
-      boards.put(x + i * .38, .32, z, .125, .13, 1.36, 0xba8253)
+      goods.put(x + i * .29, .2, z + .28, .13, .1, .17, i % 2 ? material : straw, i * .28)
+      posts.put(x + i * .28, .22, z - .23, .072, .61, .072, timber, 0, 0, 1.37)
+      posts.put(x + i * .28, .22, z - .23, .084, .065, .084, chalk, 0, 0, 1.37)
     }
-    boards.put(x, .16, z, 1.8, .32, 1.2, timber)
-    goods.put(x, .48, z, 1.16, .35, .54, accent)
-    goods.put(x, .68, z, .99, .18, .41, plaster)
-    if (upgraded) {
-      posts.put(x, 1.51, z, .06, 1.7, .06, timber)
-      boards.put(x + .38, 1.71, z, .74, 1.08, .06, plaster, 0, .12)
-      boards.put(x - .23, 2.31, z, .48, .24, .06, accent)
-    }
-  } else if (model === 'yard') {
-    for (let i = 0; i < 3; i++) {
-      for (const y of [.14, .39]) {
-        boards.put(x + (i - 1) * .62, y, z + .58, .54, .046, .04, 0x592e20)
-      }
-      boards.put(x + (i - 1) * .62, .29, z, .56, .58, 1.16, timber)
-      boards.put(x + (i - 1) * .62, .61, z, .61, .11, 1.2, i % 2 ? accent : gold)
-    }
-  } else if (model === 'stage') {
-    for (let i = -3; i <= 3; i++) {
-      boards.put(x + i * .32, .417, z, .31, .047, 1.7, i % 2 ? 0xba7942 : 0xa6683e)
-    }
-    boards.put(x, .2, z, 2.25, .4, 1.7, timber)
-    boards.put(x, 1, z - .69, 2.2, 1.4, .13, plaster)
-    for (const side of [-1, 1]) {
-      boards.put(x + side * .84, 1.1, z - .5, .53, 1.62, .2, accent)
-    }
-  } else if (model === 'kiln') {
-    for (let i = -3; i <= 3; i++) {
-      const angle = i * .48
-
-      boards.put(x + .43 * Math.sin(angle), .33 + .49 * Math.cos(angle), z + .77,
-        .195, .16, .23, i % 2 ? stone : 0x8c6352, 0, -angle)
-    }
-    goods.put(x, .43, z, .88, .84, .84, 0xbc5939)
-    posts.put(x, 1.3, z, .32, height, .32, timber)
-    goods.put(x, .36, z + .8, .36, .43, .1, gold)
-    posts.put(x, 1.3 + height / 2, z, .36, .16, .36, accent)
-  } else if (model === 'hall') {
-    boards.put(x, height / 2, z, 1.74, height, 1.35, plaster)
-    boards.put(x, height + .56, z, .16, .16, 1.84, timber)
-    boards.put(x, height - .04, z + .68, 1.87, .11, .14, timber)
-    boards.put(x, .42, z + .68, .46, .84, .09, timber)
-    for (const side of [-1, 1]) {
-      boards.put(x + side * .825, height / 2, z + .67, .12, height, .15, timber)
-      boards.put(x + side * .56, height - .62, z + .71, .42, .06, .17, timber)
-      boards.put(x + side * .56, height - .39, z + .73, .036, .44, .045, timber)
-      boards.put(x + side * .56, height - .39, z + .73, .34, .04, .045, timber)
-      for (let i = 0; i < 4; i++) {
-        const span = .15 + i * .26
-
-        boards.put(x + side * span, height + .56 - span * .58, z,
-          .39, .145, 1.78, i % 2 ? 0xc99f5e : 0xd8b476, 0, -side * .52)
-      }
-      boards.put(x + side * .56, height - .39, z + .68, .32, .42, .08, 0x456778)
-    }
-  } else {
-    const rise = height + .8
-
-    posts.put(x, rise / 2, z, .7, rise, .7, plaster)
-    posts.put(x, rise - .3, z, .72, .32, .72, timber)
-    roofs.put(x, rise + .43, z, .98, 1, .98, 0xffffff)
-    boards.put(x, .44, z + .65, .41, .88, .095, timber)
+  } else if (model === 'council') {
+    posts.put(x, .099, z, .49, .198, .49, stone)
     for (let i = 0; i < 6; i++) {
       const angle = i * Math.PI / 3
 
-      boards.put(x + .61 * Math.sin(angle), rise - .71, z + .61 * Math.cos(angle),
-        .17, .36, .07, 0x365266, angle)
+      posts.put(x + .79 * Math.sin(angle), .2, z + .79 * Math.cos(angle), .192, .54, .192, timber, angle, Math.PI / 2)
     }
-    if (model === 'mill') {
-      for (const tilt of [.65, .65 + Math.PI / 2]) {
-        boards.put(x, 1.53, z + .84, .18, 2.36, .09, plaster, 0, tilt)
-      }
-      goods.put(x, 1.53, z + .93, .16, .16, .16, timber)
-    } else {
-      goods.put(x, rise + .97, z, .15, .19, .15, gold)
-    }
-  }
-  if (upgraded && ['orchard', 'stage', 'yard'].includes(model)) {
-    for (const side of [-1, 1]) {
-      posts.put(x + side, 1, z + .58, .065, 2, .065, timber)
-    }
-    boards.put(x, 2, z + .46, 2.25, .15, .97, accent, 0, 0, .15)
-    boards.put(x, 1.86, z + .94, 2.25, .16, .08, gold)
   }
 }
