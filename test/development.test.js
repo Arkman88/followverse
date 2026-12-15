@@ -183,3 +183,31 @@ test('Coordinates preserve local crafts and plots across upgrades and reloads', 
     assert.ok(layouts.size > 20)
   }
 })
+
+test('Every specialty fits the instance buffers throughout construction and upgrades', () => {
+  for (const water of [false, true]) {
+    const seen = new Set()
+
+    for (let i = 0; i < 32; i++) {
+      const growth = development(water, { experience: 10000 }, String(i))
+      const { specialty, plan } = growth
+
+      if (seen.has(specialty) === false) {
+        const scene = new Group()
+        const update = workplaces(scene, { growth, water, residents: [] })
+
+        seen.add(specialty)
+        for (let level = 0; level <= plan.length; level++) {
+          growth.level = level
+          growth.progress = (plan[level]?.cost ?? 1) - 1
+          update()
+          for (const { count, instanceMatrix } of scene.children) {
+            assert.ok(count <= instanceMatrix.count, specialty + ' ' + level)
+            assert.ok(instanceMatrix.array.subarray(0, count * 16).every(Number.isFinite))
+          }
+        }
+      }
+    }
+    assert.equal(seen.size, 3)
+  }
+})

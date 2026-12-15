@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { world } from '../server/world.js'
-import { director } from '../src/app/director.js'
 import { describeSocial } from '../src/app/describeSocial.js'
 import { spreadDance } from '../src/valley/fireDance.js'
 import { addResident, advance } from '../src/valley/life.js'
@@ -117,27 +116,6 @@ test('Separation shifts overlapping bodies without changing navigation or crossi
     assert.equal(person.x, 3)
     assert.ok(person.map.canStand(person.x + person.shiftX, person.z + person.shiftZ))
   }
-})
-
-test('Director prefers a gift and yields immediately to manual control', () => {
-  const people = []
-  const button = { setAttribute() {} }
-  const selected = []
-  const first = addResident(people, 'anna')
-  const second = addResident(people, 'leo')
-  const camera = director(button, people, person => selected.push(person.id))
-
-  second.encounter = { mood: '🎁', partner: first.id }
-  camera.update(0)
-  assert.deepEqual(selected, [])
-  button.onclick()
-  camera.update(1)
-  assert.deepEqual(selected, [second.id])
-  second.encounter = null
-  camera.update(12)
-  camera.stop()
-  camera.update(24)
-  assert.deepEqual(selected, [second.id, first.id])
 })
 
 test('Head-on walkers step to opposite sides and retain their destinations', () => {

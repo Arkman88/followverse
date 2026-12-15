@@ -1,6 +1,5 @@
 import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 
-import { director } from './app/director.js'
 import { describeSocial } from './app/describeSocial.js'
 import { socialMemory } from './valley/socialMemory.js'
 import { cityPicker } from './app/cityPicker.js'
@@ -122,8 +121,6 @@ const selectResident = person => {
   describeOrigin(person)
   hint.textContent = person.region.name
 }
-const directorButton = document.querySelector('#director')
-const cameraDirector = director(directorButton, people, selectResident)
 const track = () => {
   const { name, history, encounter } = selected
   const { mood, activity } = encounter ?? selected
@@ -158,14 +155,6 @@ const register = ({ name, region }) => {
   count.textContent = people.length
 }
 
-const manualControl = ({ target, key }) => {
-  if (target !== directorButton || key === 'Escape') {
-    cameraDirector.stop()
-  }
-}
-document.addEventListener('pointerdown', manualControl, true)
-document.addEventListener('keydown', manualControl)
-canvas.addEventListener('wheel', cameraDirector.stop)
 space.add(planet)
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
 renderer.shadowMap.enabled = true
@@ -391,7 +380,6 @@ renderer.setAnimationLoop(now => {
     nextDance = time + DANCE_STEP_SECONDS
     spreadDance(regions, time, true).catch(console.error)
   }
-  cameraDirector.update(time)
   if (time >= nextSave) {
     saveDevelopment()
     nextSave = time + 5
