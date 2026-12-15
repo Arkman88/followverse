@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>Статистика · Followverse</title>
+<style>
+body { margin:0; background:#081624; color:#eff8ff; font:16px/1.5 system-ui; font-variant-numeric:tabular-nums }
+main { max-width:800px; margin:auto; padding:clamp(14px,4vw,40px) }
+header,nav,section { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+header { justify-content:space-between; margin-bottom:28px; color:#b8dbe5 }
+a { color:#e0ff93; text-underline-offset:4px }
+h1 { margin:0; font-size:clamp(26px,5vw,38px) }
+small { color:#b8dbe5 }
+nav { margin:22px 0 }
+nav a { text-decoration:none; padding:7px 12px; background:#193847; border-radius:24px; color:white; font-size:14px }
+nav a[aria-current=true] { background:#e0ff93; color:#102734 }
+section div,table { background:#112935; border-radius:16px }
+section div { flex:1 1 110px; padding:14px; color:#b8dbe5 }
+b { display:block; font-size:26px; color:white }
+section div:last-child b { color:#e0ff93 }
+table { width:100%; margin:18px 0; border-spacing:0; text-align:right; font-size:clamp(13px,3vw,16px) }
+th,td { padding:12px 2%; border-bottom:1px solid #ffffff18 }
+th:first-child { text-align:left }
+thead { color:#b8dbe5 }
+</style>
+<main>
+<header><strong>◉ FOLLOWVERSE</strong><a href="/admin">← К Земле</a></header>
+<h1>Статистика</h1>
+<small>Обновлено @updated МСК · Автообновление раз в минуту · <a href="">Обновить</a></small>
+<nav aria-label="Период">@links</nav>
+<section>
+<div>Заходы<b>@hits</b></div>
+<div>Уникальные<b>@visitors</b></div>
+<div>Онлайн сейчас<b>@online</b></div>
+</section>
+<table>
+<thead><tr><th>@period</th><th>Заходы</th><th>Уникальные</th></tr></thead>
+<tbody>@rows</tbody>
+</table>
+<small>Каждая загрузка главной страницы считается заходом. Уникальные посетители считаются по браузерам за выбранный период. Онлайн показывает браузеры с активностью за последние 90 секунд. Время московское. В таблице только интервалы с заходами.</small>
+</main>
+</html>

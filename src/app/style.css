@@ -72,6 +72,7 @@ form { flex-wrap: wrap }
 }
 
 #import-actions:not([hidden]), .instagram-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px }
+#import-actions a { align-self: center; padding: 6px 10px; color: #e0ff93; background: #112935e6; border-radius: 20px; font-size: 13px }
 #import-actions button, .instagram-actions button, .instagram-actions label { font-size: 13px; padding: 9px 14px }
 #open-import, .instagram-actions button, .instagram-actions label { background: #193847; color: white; border-radius: 20px; cursor: pointer }
 #instagram-source { margin-bottom: 12px; font-size: 14px; line-height: 1.45 }

@@ -2,26 +2,35 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 
 import { requireAdmin } from './requireAdmin.js'
+import { statistics } from './statistics.js'
 import { world } from './world.js'
 
 const { ADMIN_PASSWORD, STATE_DIRECTORY, PORT = '18644' } = process.env
 const { join, importResidents, editCity, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
+const origin = 'https://followverse.ru'
+const { track, show } = statistics({ directory: STATE_DIRECTORY, origin })
 const { authorize, active } = requireAdmin({
-  password: ADMIN_PASSWORD, directory: STATE_DIRECTORY, origin: 'https://followverse.ru'
+  password: ADMIN_PASSWORD, directory: STATE_DIRECTORY, origin
 })
 const arrivals = new Set()
 const server = createServer(async (request, response) => {
   const { method, headers, url } = request
   const [path, query] = url.split('?')
-  const offset = Number(new URLSearchParams(query).get('offset'))
+  const params = new URLSearchParams(query)
+  const offset = Number(params.get('offset'))
   const address = headers['x-real-ip'] ?? request.socket.remoteAddress
   const send = (status, body) => {
     response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(JSON.stringify(body))
   }
 
-  if (path === '/admin' || path === '/admin/') {
+  if (path === '/api/activity') {
+    await track(request, response)
+  } else if (path === '/admin' || path === '/admin/') {
     if (await authorize(request, response)) {
+      if (params.has('stats')) {
+        return show(response, params.get('stats'))
+      }
       try {
         const page = await readFile('/srv/social-earth/current/index.html')
 
@@ -34,7 +43,7 @@ const server = createServer(async (request, response) => {
   } else if (path === '/api/world' && Number.isSafeInteger(offset) && offset >= 0) {
     if (method === 'GET') {
       send(200, snapshot(offset))
-    } else if (method === 'POST' && headers.origin === 'https://followverse.ru' &&
+    } else if (method === 'POST' && headers.origin === origin &&
         headers['content-type'] === 'application/json' && Number(headers['content-length']) <= 65536) {
       if (active(headers)) {
         const chunks = []

@@ -1,5 +1,6 @@
 import { setupMusic } from './app/setupMusic.js'
 import { requestWorld, shared } from './app/sharedWorld.js'
+import { trackVisits } from './app/trackVisits.js'
 
 const start = async () => {
   try {
@@ -14,5 +15,8 @@ const start = async () => {
   }
 }
 
+if (location.pathname === '/' || location.pathname === '/index.html') {
+  trackVisits()
+}
 setupMusic()
 start()
