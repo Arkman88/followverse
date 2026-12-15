@@ -8,7 +8,16 @@
 <main>
   <canvas></canvas>
   <div id="resident-labels" aria-hidden="true"></div>
-  <header><div>◉ &nbsp; FOLLOWVERSE</div><h1>Земля</h1><small>150 млн лет назад　·　<b>0</b> жителей</small><aside id="growth"></aside></header>
+  <header>
+    <div>◉ &nbsp; FOLLOWVERSE</div>
+    <h1>Земля</h1>
+    <small>150 млн лет назад　·　<b id="residents">0</b> жителей</small>
+    <section class="epoch-progress" aria-live="polite">
+      <span>До эволюции... <strong id="subscribers"></strong></span>
+      <progress max="100" value="0" aria-label="Подписчики до эволюции"></progress>
+    </section>
+    <aside id="growth"></aside>
+  </header>
   <audio src="/dawn.ogg" preload="none" loop></audio>
   <nav><button id="music" aria-label="Фоновая музыка" title="Фоновая музыка" aria-pressed="false">♪</button><button id="exchange">Обмен</button><button id="world">Вся Земля</button><button id="admin" hidden>Управление</button></nav>
   <dialog id="trade" aria-labelledby="trade-title">

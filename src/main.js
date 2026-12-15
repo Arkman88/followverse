@@ -49,7 +49,9 @@ const card = document.querySelector('article')
 const editCity = document.querySelector('#edit-city')
 const title = document.querySelector('h1')
 const growthLabel = document.querySelector('#growth')
-const count = document.querySelector('b')
+const count = document.querySelector('#subscribers')
+const residents = document.querySelector('#residents')
+const epochBar = document.querySelector('.epoch-progress progress')
 const input = document.querySelector('#nickname')
 const city = document.querySelector('#city')
 const world = document.querySelector('#world')
@@ -60,7 +62,7 @@ const hint = document.querySelector('#hint')
 const info = document.querySelector('p')
 const profile = document.querySelector('#profile')
 const memories = document.querySelector('#memories')
-const historyList = document.querySelector('section')
+const historyList = document.querySelector('article section')
 const form = document.querySelector('form')
 const picker = cityPicker(city, document.querySelector('#cities'), hint)
 const tradeKey = 'newearth.trade.v1'
@@ -138,7 +140,7 @@ const selectResident = person => {
   selected = person
   refreshAt = 0
   card.hidden = false
-  document.querySelector('strong').textContent = '@' + person.name + ' · ' + person.site.role
+  card.querySelector('strong').textContent = '@' + person.name + ' · ' + person.site.role
   describeOrigin(person)
   hint.textContent = person.region.name
 }
@@ -172,7 +174,15 @@ const register = ({ region }) => {
     settlements.set(region, settlement)
     space.add(settlement.root)
   }
-  count.textContent = people.length
+}
+
+const updatePopulationCount = () => {
+  const { max } = epochBar
+  const progress = Math.min(people.length, max)
+
+  residents.textContent = people.length
+  count.textContent = progress + ' / ' + max
+  epochBar.value = progress
 }
 
 space.add(planet)
@@ -183,6 +193,7 @@ canvas.addEventListener('wheel', clearSelection)
 resize()
 new ResizeObserver(resize).observe(canvas)
 people.forEach(register)
+updatePopulationCount()
 showSearchHint()
 window.addEventListener('pagehide', saveDevelopment)
 world.onclick = overview
@@ -253,6 +264,7 @@ const showArrival = person => {
     sky.clearTrees(region.axis)
   }
   register(person)
+  updatePopulationCount()
   if (selected?.region === region) {
     describeOrigin(selected)
     hint.textContent = region.name
