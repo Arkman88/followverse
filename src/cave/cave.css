@@ -1,0 +1,38 @@
+main:has(#cave[open]) > :not(canvas, #cave) { visibility: hidden }
+main:has(#cave[open])::after { display: none }
+#cave {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 16px;
+  color: #ffdfa1;
+  background: linear-gradient(#180b08a6, transparent 22%, transparent 80%, #180b0899);
+  text-shadow: 0 2px 4px #1d0a06;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  overflow: hidden;
+}
+#cave:active { cursor: grabbing }
+#cave::backdrop { background: transparent }
+#cave button {
+  background: #271512db;
+  color: inherit;
+  border: 1px solid #b27849;
+  min-width: 44px;
+  min-height: 44px;
+}
+#cave :is(h2, output, small) { pointer-events: none; position: absolute; right: 16px }
+#cave h2 { top: 16px; margin: 0; font: bold clamp(18px,4vw,28px) Georgia,serif }
+#cave output { top: 52px; font-size: 14px }
+#cave small { bottom: 30px; left: 16px; right: 128px }
+#cave div { position: absolute; right: 16px; bottom: 16px }
+@media (prefers-reduced-motion: no-preference) {
+  #cave[open] { animation: cave-light .65s ease-out }
+}
+@keyframes cave-light {
+  from { background-color: #130b0a }
+  to { background-color: transparent }
+}

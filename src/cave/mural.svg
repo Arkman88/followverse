@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="192" viewBox="0 0 800 192">
+  <defs>
+    <filter id="pigment" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence baseFrequency=".11" numOctaves="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="5"/>
+    </filter>
+    <g id="deer" stroke="#f1af67" stroke-linejoin="round" stroke-linecap="round" stroke-width="5">
+      <path fill="#c46938" d="M0 76l-11-13 19 7q35-12 73-4l29-42 25 6-7 7-17-1-20 50-42 5-32-7z"/>
+      <path fill="none" d="M12 78L1 103l-23 11m47-33-5 19 9 22m42-40 12 19 29 11M85 82l23 6 13 13M112 25Q71 20 67-6m24 26L83-4m29 29L97-9m8 19 9-14"/>
+    </g>
+  </defs>
+  <g filter="url(#pigment)">
+    <use href="#deer" transform="translate(45 38) rotate(-6)"/>
+    <use href="#deer" transform="translate(220 80) scale(.69)"/>
+    <g fill="none" stroke="#f4bc75" stroke-width="5">
+      <circle cx="400" cy="89" r="35"/>
+      <path d="M400 21v19m0 98v19M332 89h19m98 0h19M352 41l14 14m68 68 14 14m0-96-14 14m-68 68-14 14"/>
+      <path stroke="#d66734" d="M398 88q10-12 13 1t-14 14q-24-4-15-26 13-22 36-5 17 14 1 36"/>
+    </g>
+    <g transform="translate(490 10)" stroke="#e68b4c" stroke-linejoin="round" stroke-width="6">
+      <path fill="#9f4226" d="M18 88l17-29 35-4Q90 11 169 28l90 31 12 50-12 43-10-42-28-16-18 55-4-50-66 7-17 47-4-45-23 37 5-49-29-9-11 23z"/>
+      <path fill="#351912" d="M17 88l13-32 43-6 21 42-30-9-11 26z"/>
+      <path fill="none" stroke="#ffcf87" d="M46 63Q4 60 8 23q12 27 48 25m-1 12q40-16 23-43m185 50q30 14 25 60"/>
+      <circle cx="40" cy="74" r="3" stroke="none" fill="#ffdcad"/>
+    </g>
+  </g>
+</svg>

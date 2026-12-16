@@ -29,10 +29,11 @@ export const orbit = (camera, canvas) => {
   let from = 0
   let to = 0
   let tracking = null
+  let arrival = null
   let held = false
   let home = 480 * globeScale
 
-  const fly = (point, altitude, person = null) => {
+  const fly = (point, altitude, person = null, onArrival = null) => {
     const angle = proxy.position.angleTo(point)
 
     held = false
@@ -44,9 +45,11 @@ export const orbit = (camera, canvas) => {
     duration = .85 + angle * .65 + Math.min(.95, Math.abs(Math.log(to / from)) * .2)
     elapsed = 0
     tracking = person
+    arrival = onArrival
   }
   const hold = () => {
     heldPosition.copy(proxy.position)
+    arrival = null
     held = true
     duration = 0
     tracking = null
@@ -151,11 +154,19 @@ export const orbit = (camera, canvas) => {
       const minimum = Math.max(floor, surface(eye)) + 1.55
 
       camera.position.setLength(Math.max(minimum, camera.position.length()))
-      target.addScaledVector(tangent, inside * 10).addScaledVector(direction, inside * 1.65)
+      if (arrival === null) {
+        target.addScaledVector(tangent, inside * 10).addScaledVector(direction, inside * 1.65)
+      }
     }
     camera.up.copy(tangent)
     camera.lookAt(target)
     camera.updateMatrixWorld()
+    if (arrival && elapsed >= duration) {
+      const complete = arrival
+
+      arrival = null
+      complete()
+    }
     return proxy.position.length()
   }
 
