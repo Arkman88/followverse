@@ -1,6 +1,5 @@
 import { Vector3 } from 'three'
 
-import { speechSounds } from './speechSounds.js'
 import { speechSymbol } from './speechSymbol.js'
 
 export const residentLabels = (container, camera) => {
@@ -39,7 +38,7 @@ export const residentLabels = (container, camera) => {
         const bubble = label.bubble ?? document.createElement('b')
 
         bubble.dataset.speech = symbol
-        bubble.textContent = speechSounds(encounter)
+        bubble.textContent = encounter.text
         element.append(bubble)
         label.bubble = bubble
         label.encounter = encounter

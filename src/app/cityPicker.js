@@ -1,5 +1,5 @@
 import { citySearch } from '../geography/citySearch.js'
-import { heightAt } from '../geography/heightAt.js'
+import { legacyHeightAt } from '../geography/heightAt.js'
 
 let search
 
@@ -22,11 +22,10 @@ export const cityPicker = (field, list, hint, onEdit) => {
     if (selected?.ancient && onEdit) {
       hint.textContent = selected.label + ' · Житель отправится в путь.'
     } else if (selected?.ancient) {
-      const [longitude, latitude] = selected.ancient
-      const mode = heightAt(longitude, latitude) < 0 ? 'Море · поселение на плотах' : 'Суша · деревня'
-      const source = selected.estimated ? 'Оценка по соседним городам · ' : ''
+      const { lon, lat, ancient } = selected
+      const mode = legacyHeightAt(...ancient) < 0 ? 'Поселение на плотах' : 'Полис'
 
-      hint.textContent = source + mode + ' · ≈ ' + latitude.toFixed(1) + '°, ' + longitude.toFixed(1) + '°'
+      hint.textContent = mode + ' · ≈ ' + lat.toFixed(1) + '°, ' + lon.toFixed(1) + '°'
     } else if (selected) {
       hint.textContent = onEdit ? 'Нет координат. Выберите другой город.' : 'Нет реконструкции для этого города. Очистите поле для автоподселения.'
     } else if (query) {

@@ -19,7 +19,7 @@ test('Climate interpolation wraps at both meridians and stays bounded at the pol
   }
 })
 
-test('The 150 Ma shoreline excludes forests even where another climate slice has land', () => {
+test('The current shoreline excludes forests even where another climate slice has land', () => {
   const models = new Set()
 
   for (let latitude = -87; latitude <= 87; latitude += 3) {
@@ -48,8 +48,8 @@ test('The 150 Ma shoreline excludes forests even where another climate slice has
 })
 
 test('Dry inland terrain has sparser vegetation than the temperate ginkgo zone', () => {
-  const dry = directionOf([-11.981, -20.417])
-  const humid = directionOf([41.4453, -32.6479])
+  const dry = directionOf([10, 22])
+  const humid = directionOf([9, 40])
 
   assert.ok(vegetation(dry).density < vegetation(humid).density)
   assert.ok(vegetation(humid).trees.includes('ginkgo'))

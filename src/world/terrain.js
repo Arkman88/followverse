@@ -1,11 +1,14 @@
-import { heightAt } from '../geography/heightAt.js'
+import { heightAt, legacyHeightAt } from '../geography/heightAt.js'
 
-export const metersAt = ({ x, y, z }) => {
+const sample = ({ x, y, z }, grid) => {
   const longitude = Math.atan2(x, z) * 180 / Math.PI
   const latitude = Math.asin(Math.min(1, Math.max(-1, y))) * 180 / Math.PI
 
-  return heightAt(longitude, latitude)
+  return grid(longitude, latitude)
 }
+
+export const metersAt = direction => sample(direction, heightAt)
+export const legacyWater = direction => sample(direction, legacyHeightAt) < 0
 
 export const elevation = direction => {
   const meters = metersAt(direction)

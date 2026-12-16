@@ -2,8 +2,8 @@ import { LatheGeometry, MeshBasicMaterial, PointLight, Vector2 } from 'three'
 
 import { batch } from './batch.js'
 import { campSmoke } from './campSmoke.js'
-import { fire } from './layout.js'
 
+const fire = { x: 0, z: 0 }
 const profile = [
   new Vector2(0, 0), new Vector2(.82, .08), new Vector2(1, .25),
   new Vector2(.72, .52), new Vector2(.34, .74), new Vector2(0, 1)
@@ -18,7 +18,7 @@ export const campfire = (scene, ball, pole, scale) => {
   const { x, z } = fire
   const light = new PointLight(0xff923e, 12, 5)
   const smoke = campSmoke(scene)
-  const flames = batch(scene, new LatheGeometry(profile, 8), FLAME_PARTS * 2, new MeshBasicMaterial())
+  const flames = batch(scene, new LatheGeometry(profile, 8), FLAME_PARTS, new MeshBasicMaterial())
 
   const plume = ({ x, z }, time, scale, pulse) => {
     flames.put(x, .27, z, .49 * scale, .23, .49 * scale, 0xe94a0e)
@@ -62,16 +62,13 @@ export const campfire = (scene, ball, pole, scale) => {
   flames.mesh.receiveShadow = false
   light.position.set(x, 1.17, z)
   scene.add(light)
-  return (time, hearth) => {
+  return time => {
     const pulse = Math.sin(time * 7) + .52 * Math.sin(time * 13)
 
     light.intensity = scale * (12 + pulse)
-    flames.begin(0, flames.mesh.count !== (hearth ? FLAME_PARTS * 2 : FLAME_PARTS))
+    flames.begin(0, false)
     plume(fire, time, scale, pulse)
-    if (hearth) {
-      plume(hearth, time + .63, .68, pulse)
-    }
-    smoke(time, scale, hearth)
+    smoke(time, scale)
     flames.finish()
   }
 }

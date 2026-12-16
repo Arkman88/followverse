@@ -1,3 +1,5 @@
+import { assignProfession } from '../valley/assignProfession.js'
+import { sites } from '../valley/layout.js'
 import { socialSnapshot } from '../valley/socialSnapshot.js'
 import { regions, size } from '../world/regions.js'
 import { planMove } from '../relocation/planMove.js'
@@ -13,7 +15,27 @@ const records = snapshot?.records ?? JSON.parse(localStorage.getItem(peopleKey) 
 const movesKey = 'newearth.moves.v1'
 const events = shared ? snapshot.moves : JSON.parse(localStorage.getItem(movesKey) ?? '[]')
 
-export const { people, place, moves, replay } = createPopulation(records, savedGrowth, savedSocial, events)
+const professionsKey = 'newearth.professions.v1'
+const professions = shared ? snapshot.professions : JSON.parse(localStorage.getItem(professionsKey) ?? '{}')
+
+export const { people, place, moves, replay } = createPopulation(records, savedGrowth, savedSocial, events, professions)
+
+export const editLocalProfession = ({ id, name, profession, revision }) => {
+  const person = people[id]
+  const current = JSON.parse(localStorage.getItem(professionsKey) ?? '{}')
+
+  if (person && person.name === name && person.professionRevision === revision &&
+      (current[id]?.revision ?? 0) === revision && sites.some(site => site.profession === profession) &&
+      localStorage.getItem(peopleKey) === JSON.stringify(records)) {
+    const choice = { profession, revision: revision + 1 }
+
+    current[id] = choice
+    localStorage.setItem(professionsKey, JSON.stringify(current))
+    assignProfession(person, choice)
+  } else {
+    throw new Error('Мир изменился. Обновите страницу.')
+  }
+}
 
 export const settle = (name, city) => {
   const record = city ? { name, city, placementRadius: size } : { name, city }

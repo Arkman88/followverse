@@ -6,7 +6,6 @@ import { test } from 'node:test'
 
 import { world } from '../server/world.js'
 import { describeSocial } from '../src/app/describeSocial.js'
-import { speechSounds } from '../src/app/speechSounds.js'
 import { speechSymbol } from '../src/app/speechSymbol.js'
 import { spreadDance } from '../src/valley/fireDance.js'
 import { addResident, advance } from '../src/valley/life.js'
@@ -17,8 +16,8 @@ import { regions } from '../src/world/regions.js'
 test('Friendship, walks, gifts and dance survive saving a legacy world twice', async () => {
   const path = join(mkdtempSync(join(tmpdir(), 'fv-social-')), 'world.json')
   const [region] = regions
-  const { residents, axis } = region
-  const key = axis.toArray().join(',')
+  const { residents, legacyAxis } = region
+  const key = legacyAxis.toArray().join(',')
   const city = { id: 524901, label: 'Москва', ancient: [40.3897, 49.6964] }
   const records = ['anna', 'leo'].map(name => ({ name, city }))
   const growth = { [key]: { level: 3, progress: 0, experience: 112 } }
@@ -46,13 +45,13 @@ test('Friendship, walks, gifts and dance survive saving a legacy world twice', a
     assert.equal(first.contacts.get(second.id), second.contacts.get(first.id))
     const halfway = first.encounter.remaining / 2
     const opening = speechSymbol(first.encounter)
-    const call = speechSounds(first.encounter)
-    const answer = speechSounds(second.encounter)
+    const { text: call } = first.encounter
+    const { text: answer } = second.encounter
 
     assert.match(call, /[А-Яа-я]/)
     assert.match(answer, /[А-Яа-я]/)
     assert.notEqual(call, answer)
-    assert.equal(speechSounds({ ...first.encounter, remaining: halfway + .1 }), call)
+    assert.equal(speechSymbol({ ...first.encounter, remaining: halfway + .1 }), opening)
 
     if (visit === 1 || visit === 4) {
       assert.equal(opening, visit === 1 ? 'wave' : 'gift')

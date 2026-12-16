@@ -17,7 +17,7 @@ test('A city grouped on the original Earth stays grouped while new arrivals use 
   const city = { id, label, ancient }
   const records = [{ name: 'legacy', city }]
   const progress = { level: 5, progress: 0, experience: 345 }
-  const growth = { [moscow.axis.toArray().join(',')]: progress }
+  const growth = { [moscow.legacyAxis.toArray().join(',')]: progress }
 
   assert.notEqual(placement(regions, city), moscow)
   writeFileSync(path, JSON.stringify({ records, growth }))

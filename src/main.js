@@ -1,3 +1,6 @@
+import { assignProfession } from './valley/assignProfession.js'
+import { setupProfession } from './app/setupProfession.js'
+import { cityCoordinates } from './geography/cityCoordinates.js'
 import { learnCrafts } from './trade/learnCrafts.js'
 import { tradeJournal } from './trade/tradeJournal.js'
 import { tradeRoute } from './trade/tradeRoute.js'
@@ -49,7 +52,8 @@ const card = document.querySelector('article')
 const editCity = document.querySelector('#edit-city')
 const title = document.querySelector('h1')
 const growthLabel = document.querySelector('#growth')
-const count = document.querySelector('#subscribers')
+const stageCount = document.querySelector('#stages')
+const progressTitle = document.querySelector('#progress-title')
 const residents = document.querySelector('#residents')
 const epochBar = document.querySelector('.epoch-progress progress')
 const input = document.querySelector('#nickname')
@@ -131,18 +135,22 @@ const locate = (point, person, height) => {
 }
 const describeOrigin = ({ region, city, cityRevision, move, site, name }) => {
   const { water, axis } = region
-  const place = water ? 'Плавучее поселение' : 'Деревня'
-  const coordinates = city ? ' · ≈ ' + city.ancient[1].toFixed(1) + '°, ' + city.ancient[0].toFixed(1) + '°' : ''
+  const place = water ? 'Плавучее поселение' : 'Полис'
+  const point = city ? cityCoordinates(city) : null
+  const coordinates = point ? ' · ≈ ' + point[1].toFixed(1) + '°, ' + point[0].toFixed(1) + '°' : ''
   const origin = city ? cityName(city) : region.name
-  const source = city?.estimated ? ' · Оценка по соседним городам' : ''
-  const grouped = city && axis.angleTo(directionOf(city.ancient)) > .001
+  const projects = region.growth.plan.filter(({ model }) => site.models.includes(model)).map(({ name }) => name)
+  const grouped = point && axis.angleTo(directionOf(point)) > .001
 
   card.querySelector('strong').textContent = '@' + name + ' · ' + site.role
+  document.querySelector('#profession-bonus').textContent = '×2 к опыту и стройке · ' + projects.join(', ')
+  document.querySelector('#profession').value = site.profession
+  document.querySelector('#profession-status').textContent = ''
   editCity.disabled = Boolean(move)
   editCity.textContent = move ? 'В пути' : city ? 'Изменить город' : 'Указать город'
   document.querySelector('#origin').textContent = move ? origin + ' → ' + cityName(move.event.city)
     : cityRevision > 0 ? 'Город — ' + origin + ' · ' + place + ' «' + region.name + '»'
-      : origin + coordinates + source + ' · ' + place + (grouped ? ' в соседнем районе' : '')
+      : origin + coordinates + ' · ' + place + (grouped ? ' в соседнем районе' : '')
 }
 const selectResident = person => {
   navigation.selectResident(locate(focusPoint, person, .48), person.move === undefined && selected?.region === person.region)
@@ -192,13 +200,24 @@ const register = (region, added = false) => {
   }
 }
 
-const updatePopulationCount = () => {
-  const { max } = epochBar
-  const progress = Math.min(people.length, max)
+const updateDevelopmentBar = local => {
+  const label = local ? 'Этапы полиса' : 'Этапы мира'
+  let completed = 0
+  let total = 0
 
-  residents.textContent = people.length
-  count.textContent = progress + ' / ' + max
-  epochBar.value = progress
+  for (const region of regions) {
+    if (local ? region === local : region.residents.length > 0) {
+      completed += region.growth.level
+      total += region.growth.plan.length
+    }
+  }
+  if (progressTitle.textContent !== label || epochBar.max !== Math.max(1, total) || epochBar.value !== completed || epochBar.parentElement.hidden !== (total === 0)) {
+    progressTitle.textContent = label
+    stageCount.textContent = completed + ' / ' + total
+    epochBar.parentElement.hidden = total === 0
+    epochBar.max = Math.max(1, total)
+    epochBar.value = completed
+  }
 }
 
 space.add(planet)
@@ -216,7 +235,7 @@ for (const region of regions) {
 for (const person of moves.active.values()) {
   journeys.sync(person)
 }
-updatePopulationCount()
+residents.textContent = people.length
 showSearchHint()
 window.addEventListener('pagehide', saveDevelopment)
 world.onclick = overview
@@ -283,7 +302,7 @@ const showArrival = person => {
   const { region } = person
 
   register(region, true)
-  updatePopulationCount()
+  residents.textContent = people.length
   if (selected?.region === region) {
     describeOrigin(selected)
     hint.textContent = region.name
@@ -295,7 +314,17 @@ const showArrival = person => {
   }
 }
 
-const applyGrowth = ({ growth, social, trade }) => {
+const applyGrowth = ({ growth, social, trade, professions = {} }) => {
+  for (const [id, choice] of Object.entries(professions)) {
+    const person = people[id]
+
+    if (choice.revision > person.professionRevision) {
+      assignProfession(person, choice)
+      if (person === selected) {
+        describeOrigin(person)
+      }
+    }
+  }
   commerce = trade ?? {}
   if (commerce.teachers) {
     learnCrafts(regions, commerce.teachers)
@@ -340,6 +369,10 @@ const synchronize = async record => {
 if (admin.hidden === false) {
   setupImport(openImport, synchronize, showArrival)
   setupCityEditor(editCity, () => selected, synchronize, refreshMove, () => commerce.trip)
+}
+
+if (shared === false || admin.hidden === false) {
+  setupProfession(() => selected, synchronize, describeOrigin)
 }
 
 const poll = async () => {
@@ -430,6 +463,7 @@ const renderWorld = (altitude, timestampMs) => {
   if (time >= nextStatus || title.textContent !== regionName) {
     const status = local ? describeGrowth(local) + describeDance(local) : ''
 
+    updateDevelopmentBar(local)
     nextStatus = time + .5
     if (growthLabel.textContent !== status) {
       growthLabel.textContent = status

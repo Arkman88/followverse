@@ -1,26 +1,28 @@
 import { Vector3 } from 'three'
 
-import { createRegion, directionOf, size } from '../world/regions.js'
-import { elevation } from '../world/terrain.js'
+import { cityCoordinates } from './cityCoordinates.js'
+import { directionOf, projectRegion, settlementSpacing, size } from '../world/regions.js'
+import { legacyWater } from '../world/terrain.js'
 
 export const placement = (regions, city, placementRadius = size) => {
   if (city) {
-    const spacing = 38 / placementRadius
+    const spacing = settlementSpacing / placementRadius
     const existing = regions.find(region => region.destinations?.has(city.id) || region.residents.some(person => person.placementCityId === city.id))
     const axis = directionOf(city.ancient)
-    const water = elevation(axis) < 0
+    const target = directionOf(cityCoordinates(city))
+    const water = legacyWater(axis)
     const nearest = regions.filter(region => region.water === water)
-      .sort((a, b) => a.axis.distanceToSquared(axis) - b.axis.distanceToSquared(axis))[0]
-    const available = point => regions.every(region => region.axis.distanceTo(point) >= spacing)
+      .sort((a, b) => a.legacyAxis.distanceToSquared(axis) - b.legacyAxis.distanceToSquared(axis))[0]
+    const available = point => regions.every(region => region.legacyAxis.distanceTo(point) >= spacing)
 
     if (existing) {
       return existing
     }
-    if (nearest && nearest.axis.distanceTo(axis) < spacing) {
+    if (nearest && nearest.legacyAxis.distanceTo(axis) < spacing) {
       return nearest
     }
     if (available(axis)) {
-      return createRegion(city.label, axis)
+      return projectRegion(city.label, axis, target, regions)
     }
     // Nearby land and sea settlements must remain distinct at the toy globe scale.
     const candidate = new Vector3()
@@ -33,8 +35,8 @@ export const placement = (regions, city, placementRadius = size) => {
 
       candidate.copy(axis).addScaledVector(east, offset * Math.cos(angle))
         .addScaledVector(north, offset * Math.sin(angle)).normalize()
-      if (available(candidate) && (elevation(candidate) < 0) === water) {
-        return createRegion(city.label, candidate)
+      if (available(candidate) && legacyWater(candidate) === water) {
+        return projectRegion(city.label, candidate, target, regions)
       }
     }
     return nearest

@@ -1,3 +1,4 @@
+import { sites } from '../src/valley/layout.js'
 import { validateTravel } from './validateTravel.js'
 import { validateCityEdit } from './validateCityEdit.js'
 
@@ -7,6 +8,22 @@ export const migrateWorld = data => {
 
   if ((version === 0 || version === 1) && Array.isArray(records) &&
       growth && typeof growth === 'object' && Array.isArray(growth) === false) {
+    // Older worlds have no overrides and keep deterministic automatic assignments.
+    if (data.professions !== undefined) {
+      const { professions } = data
+      const valid = professions && typeof professions === 'object' && Array.isArray(professions) === false &&
+        Object.entries(professions).every(([key, choice]) => {
+          const id = Number(key)
+
+          return Number.isSafeInteger(id) && id >= 0 && id < records.length && String(id) === key &&
+            Number.isSafeInteger(choice?.revision) && choice.revision > 0 &&
+            sites.some(({ profession }) => profession === choice.profession)
+        })
+
+      if (valid !== true) {
+        throw new Error('Invalid profession assignment')
+      }
+    }
     // Version 1 allows optional social memory, so older releases retain it on save.
     if ('social' in data && (data.social === null || typeof data.social !== 'object' || Array.isArray(data.social))) {
       throw new Error('Invalid social memory')

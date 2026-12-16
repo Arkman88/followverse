@@ -3,12 +3,11 @@ import { test } from 'node:test'
 import { Raycaster, Scene, Vector3 } from 'three'
 
 import { building } from '../src/valley/building.js'
-import { fire, huts } from '../src/valley/layout.js'
+import { huts } from '../src/valley/layout.js'
 import { raft } from '../src/valley/raft.js'
 
-test('Raft shelters open towards the fire and protect the sides and back', () => {
-  const { x, z } = huts[0]
-  const yaw = Math.atan2(fire.x - x, fire.z - z)
+test('Raft shelters open onto the residential street and protect the sides and back', () => {
+  const { x, z, yaw } = huts[0]
 
   for (const roofSides of [4, 6, 16]) {
     const scene = new Scene()

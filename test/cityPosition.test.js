@@ -49,7 +49,7 @@ test('Tbilisi keeps its identity, estimated position and settlement after a serv
   const path = join(mkdtempSync(join(tmpdir(), 'fv-tbilisi-')), 'world.json')
   const count = regions.length
   const city = citySearch(rows)('Тбилиси').exact
-  const key = regions[0].axis.toArray().join(',')
+  const key = regions[0].legacyAxis.toArray().join(',')
   const legacy = { name: 'existing' }
   const progress = { level: 3, progress: 0, experience: 219 }
 

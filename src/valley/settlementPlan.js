@@ -1,11 +1,7 @@
 import { districtCrafts } from './districtCrafts.js'
 import { districts } from './districts.js'
+import { plots } from './layout.js'
 
-const plots = [
-  [-1, -2], [5, -3], [8, 0], [5, 5], [-2.7, 0],
-  [1, 5], [3, -5.5], [0, 8.5], [6, 8], [-3.6, -8.5],
-  [11, -1], [8, -2.5], [0, 2.4], [5.8, 2.4], [3, -10]
-]
 const thresholds = [
   [55, 240], [60, 260], [65, 280], [70, 300], [75, 320],
   [80, 340], [85, 360], [90, 380], [95, 400], [100, 420],
@@ -18,10 +14,10 @@ export const settlementPlan = (water, key, initial) => {
   const styles = water ? districts.sea : districts.land
   const lots = plots.slice()
   const hash = Array.from(key).reduce((value, char) => Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0, 2166136261)
-  const [specialty, material, activity, mood, weaving, jewelry, exchange] = styles[(hash >>> 4) % styles.length]
+  const [specialty, material, activity, mood] = styles[(hash >>> 4) % styles.length]
   const chore = { x: 2, z: -3, activity, mood }
   const accent = colors[(hash >>> 8) % colors.length]
-  const crafts = districtCrafts(water, weaving, jewelry, exchange)
+  const crafts = districtCrafts(water)
   const roofSides = [4, 6, 16][(hash >>> 16) % 3]
   const plan = []
   let seed = hash

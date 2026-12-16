@@ -52,13 +52,13 @@ const dance = ({ context: { groups, time } }) => {
 
     if (social.dance === undefined) {
       social.dance = { author: author.id, learned: [] }
-      remember(region, [author.id], '@' + author.name + ' придумывает танец у огня')
+      remember(region, [author.id], '@' + author.name + ' придумывает танец на площади')
     }
     learners.set(social.dance, known)
     for (const person of starters) {
       const learned = known.has(person.id)
       const activity = person === author
-        ? 'Начинает танец у огня'
+        ? 'Начинает танец на площади'
         : (learned ? 'Танцует как @' : 'Повторяет танец @') + author.name
 
       if (learned === false) {

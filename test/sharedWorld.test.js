@@ -37,7 +37,7 @@ test('Missing, unsupported or incompatible saves never become empty worlds', () 
   const path = join(mkdtempSync(join(tmpdir(), 'followverse-')), 'world.json')
   const records = [{ name: 'resident' }]
   const [first] = regions
-  const key = first.axis.toArray().join(',')
+  const key = first.legacyAxis.toArray().join(',')
   const growth = { [key]: { level: 5, progress: 0, experience: 381 } }
 
   assert.throws(() => world(path), { code: 'ENOENT' })

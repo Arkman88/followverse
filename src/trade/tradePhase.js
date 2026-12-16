@@ -9,5 +9,5 @@ export const tradePhase = (trip, now) => {
   if (waiting) {
     return 'Ждёт рассвета на маршруте'
   }
-  return progress < .45 ? 'В пути' : progress < .55 ? 'Обмен у костра' : 'Возвращение'
+  return progress < .45 ? 'В пути' : progress < .55 ? 'Обмен на площади' : 'Возвращение'
 }

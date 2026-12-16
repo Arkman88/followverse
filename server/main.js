@@ -6,7 +6,7 @@ import { statistics } from './statistics.js'
 import { world } from './world.js'
 
 const { ADMIN_PASSWORD, STATE_DIRECTORY, PORT = '18644' } = process.env
-const { join, importResidents, editCity, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
+const { join, importResidents, editCity, editProfession, save, snapshot, tick } = world(STATE_DIRECTORY + '/world.json')
 const origin = 'https://followverse.ru'
 const { track, show } = statistics({ directory: STATE_DIRECTORY, origin })
 const { authorize, active } = requireAdmin({
@@ -61,8 +61,9 @@ const server = createServer(async (request, response) => {
         if (arrivals.has(address)) {
           send(429, { error: 'Повторите через минуту' })
         } else {
-          const editing = entry?.action === 'editCity'
-          const { added, error } = editing ? { added: 0, error: editCity(entry) }
+          const profession = entry?.action === 'editProfession'
+          const editing = profession || entry?.action === 'editCity'
+          const { added, error } = editing ? { added: 0, error: profession ? editProfession(entry) : editCity(entry) }
             : Array.isArray(entry?.names) ? importResidents(entry.names)
               : { error: join(entry ?? {}), added: 1 }
 

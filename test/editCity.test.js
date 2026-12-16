@@ -15,7 +15,7 @@ test('A legacy city label stays put until a move. The trip and arrival survive s
   const path = join(mkdtempSync(join(tmpdir(), 'followverse-edit-')), 'world.json')
   const initialCount = regions.length
   const [region] = regions
-  const key = region.axis.toArray().join(',')
+  const key = region.legacyAxis.toArray().join(',')
   const progress = { level: 3, progress: 0, experience: 152 }
   const city = { id: 524901, label: 'Москва', ancient: [40.3897, 49.6964] }
   const cityEdit = { city: { id: 499099, label: 'Самара', ancient: [58, 49] }, revision: 1 }

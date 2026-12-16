@@ -40,6 +40,7 @@ section { font-size: 13px; margin-top: 6px }
 [data-speech] {
   position: absolute; bottom: calc(100% + 7px); left: 50%; translate: -50% 0;
   display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px;
+  width: max-content; max-width: min(210px, 76vw); white-space: normal; text-wrap: balance;
   background: #fff9e7; border-radius: 16px; color: #343048; font-size: 14px; line-height: 18px;
   filter: drop-shadow(0 2px 3px #14283455);
 }
@@ -176,6 +177,10 @@ main:has(#admin:not([hidden])) #logout { display: inline-block; grid-column: 2; 
 .follower-list small span { display: block; color: #e0ff93; margin: 3px 0 6px }
 .follower-list small:last-child { color: #ffcf96 }
 
+#profession-bonus { font-size: 12px; color: #ffdfa3; margin-bottom: 8px }
+#career { font-size: 13px; color: #bbe7eb }
+#profession { background: #254552; color: #edffae; border: 1px solid #ffffff33; border-radius: 12px; padding: 6px; margin: 0 0 8px 5px; font: inherit }
+#profession-status { display: block; color: #ffdfa3; margin-bottom: 4px }
 #edit-city { padding: 6px 12px; margin-bottom: 8px; background: #254552; color: #e0ff93; font-size: 13px }
 #city-editor h2 { margin: 0 0 6px; font-size: 19px }
 #current-city { margin-bottom: 18px; color: #b8dbe5 }

@@ -1,110 +1,141 @@
-const timber = 0x77452c
-const straw = 0xdcb16f
-const chalk = 0xffe2ae
-const stone = 0x918373
+import { drawEmblem } from './drawEmblem.js'
 
-export const drawDistrict = ({ boards, posts, goods, shelters, accent, material, water }, { x, z, model, upgraded }) => {
-  if (model === 'baskets') {
-    for (let i = -1; i <= 1; i++) {
-      const px = x + i * .63
-      const height = .47 + .15 * (i + 1)
+const marble = 0xffebc6
+const limestone = 0xd5b78d
+const tile = 0xbc5035
+const gold = 0xe9ae42
+const pool = 0x4ed0d6
 
-      posts.put(px, height / 2, z, .31, height, .31, timber, 0, Math.PI)
-      for (let j = 0; j < 7; j++) {
-        const width = .28 + .009 * j
+export const drawDistrict = (parts, { x, z, model, upgraded }) => {
+  const { boards, posts, goods, accent, material, water } = parts
+  const box = (u, y, v, w, h, d, tint, yaw = 0, tilt = 0) =>
+    boards.put(x + u, y, z + v, w, h, d, tint, yaw, tilt)
+  const column = (u, y, v, r, h, tint) => posts.put(x + u, y, z + v, r, h, r, tint)
+  const round = (u, y, v, w, h, d, tint) => goods.put(x + u, y, z + v, w, h, d, tint)
+  const sides = [-1, 1]
 
-        posts.put(px, height * (j + 1) / 7, z, width, .061, width, j === 4 ? accent : straw)
+  box(0, .07, 0, 2.12, .14, 1.86, limestone)
+  if (model === 'theatre') {
+    for (let row = 0; row < (upgraded ? 5 : 3); row++) {
+      const radius = .4 + row * .15
+      const height = .22 + row * .22
+
+      for (let i = -5; i <= 5; i++) {
+        const angle = i * .34
+
+        box(Math.sin(angle) * radius, .14 + height / 2, .18 - Math.cos(angle) * radius,
+          radius * .36, height, .18, row % 2 ? limestone : marble, -angle)
       }
-      posts.put(px, height + .035, z, .241, .023, .241, 0x38211a)
-      for (let j = -1; j <= 1; j++) {
-        posts.put(px + j * .093, height + .14, z, .025, .41, .025, material, .28, -j * .36)
+    }
+    column(0, .19, .24, .36, .1, tile)
+  } else if (model === 'aqueduct') {
+    for (let tier = 0; tier < (upgraded ? 2 : 1); tier++) {
+      const base = .14 + tier * 1.28
+
+      for (const u of [-.96, 0, .96]) {
+        box(u, base + .34, 0, .2, .68, .55, marble)
+      }
+      for (const side of sides) {
+        for (let i = -3; i <= 3; i++) {
+          const angle = i * Math.PI / 7
+
+          box(side * .48 + Math.sin(angle) * .48, base + .64 + Math.cos(angle) * .48,
+            0, .27, .19, .55, i === 0 ? gold : marble, 0, -angle)
+        }
+      }
+      box(0, base + 1.21, 0, 2.22, .14, .68, limestone)
+      box(0, base + 1.29, 0, 2.14, .025, .36, pool)
+    }
+  } else if (model === 'hearth' || model === 'art' || model === 'stonework') {
+    const top = upgraded ? 2.55 : .83
+    const flame = model === 'hearth'
+    const tint = flame ? 0xff852d : upgraded ? gold : marble
+
+    column(0, .24, 0, .72, .2, limestone)
+    column(0, (top + .34) / 2, 0, flame ? .47 : .32, top - .34, marble)
+    column(0, top, 0, .55, .16, accent)
+    if (upgraded) {
+      for (const y of [.8, 1.5, 2.2]) {
+        column(0, y, 0, flame ? .5 : .35, .09, tile)
       }
     }
-  } else if (model === 'fish') {
-    for (const side of [-1, 1]) {
-      const px = x + side * (upgraded ? .88 : .45)
+    round(0, top + .33, 0, .37, .28, .23, tint)
+    round(0, top + .7, 0, .21, flame ? .4 : .24, .21, flame ? gold : tint)
+    if (model === 'stonework') {
+      column(.67, .45, .33, .16, .62, marble)
+    }
+  } else if (model === 'fountain') {
+    column(0, .34, 0, .91, .4, marble)
+    column(0, .55, 0, .72, .04, pool)
+    column(0, .82, 0, .16, .58, limestone)
+    column(0, 1.11, 0, .46, .11, marble)
+    round(0, 1.22, 0, .11, .24, .11, pool)
+    for (const side of sides) {
+      column(side * .39, .84, 0, .04, .58, pool)
+    }
+  } else if (model === 'market' || model === 'fish' || model === 'barter') {
+    const fish = model === 'fish' || (water && model === 'market')
 
-      for (let i = 0; i < 9; i++) {
-        const radius = .17 + .18 * Math.sin(i * .35)
-
-        posts.put(px, .36, z - .56 + i * .14, radius, .09, radius, i % 2 ? straw : timber, 0, 0, Math.PI / 2)
+    for (const side of sides) {
+      column(side * .91, .86, 0, .08, 1.52, limestone)
+    }
+    for (let i = -3; i <= 3; i++) {
+      box(i * .3, 1.6, 0, .3, .12, 1.52, i % 2 ? marble : accent)
+      round(i * .3, 1.53, .75, .15, .14, .06, i % 2 ? marble : accent)
+    }
+    box(0, .48, .22, 1.65, .68, .66, material)
+    for (let i = -2; i <= 2; i++) {
+      round(i * .31, .91, .22, .13, .12, fish ? .29 : .13, fish ? 0x74bcca : i % 2 ? gold : 0x829646)
+    }
+    if (upgraded) {
+      box(0, 1.97, 0, 1.62, .7, .13, accent)
+      drawEmblem(parts, x, 1.97, z + .08, 1, gold)
+    }
+  } else if (model === 'pottery' || model === 'kiln') {
+    if (model === 'kiln') {
+      round(0, .58, -.24, .8, .94, .65, tile)
+      round(0, .48, .33, .29, .34, .1, 0x51281f)
+      column(0, 1.48, -.24, .27, .58, material)
+      if (upgraded) {
+        column(0, 1.98, -.24, .23, .58, tile)
+        column(0, 2.29, -.24, .27, .1, limestone)
       }
-      for (const edge of [-1, 1]) {
-        posts.put(px + edge * .18, .47, z, .026, 1.21, .026, straw, 0, 0, Math.PI / 2)
-      }
-      posts.put(px, .36, z + .61, .16, .025, .16, 0x39271c, 0, 0, Math.PI / 2)
     }
-  } else if (model === 'cache') {
-    posts.put(x, .09, z, .87, .18, .75, water ? timber : 0x462f21)
-    for (let i = 0; i < 13; i++) {
-      const angle = i * Math.PI * 2 / 13
+    for (const u of model === 'kiln' ? [-.68, .68] : [-.61, 0, .61]) {
+      const h = u === 0 ? .56 : .37
 
-      goods.put(x + .83 * Math.sin(angle), .16, z + .73 * Math.cos(angle), .217, .19, .16, stone, angle)
-      goods.put(x + .43 * Math.sin(angle), .21, z + .41 * Math.cos(angle), .14, .13, .19, water ? 0x809f9a : straw, angle)
+      round(u, .14 + h, .51, .28, h, .28, tile)
+      column(u, .14 + h, .51, .29, .1, accent)
+      column(u, .14 + 2 * h, .51, .13, .28, tile)
+      column(u, .3 + 2 * h, .51, .17, .08, gold)
     }
-    for (let i = 0; i < 5; i++) {
-      posts.put(x, .38, z - .66 + i * .139, .077, 1.58, .077, timber, 0, Math.PI / 2)
-    }
-  } else if (model === 'beads') {
-    for (const side of [-1, 1]) {
-      posts.put(x + side * .82, .71, z, .066, 1.42, .066, timber)
-    }
-    posts.put(x, 1.26, z, .06, 1.91, .06, timber, 0, Math.PI / 2)
-    for (let i = -8; i <= 8; i++) {
-      const y = .61 + i * i * .01
+  } else {
+    const height = (model === 'temple' ? 2.25 : 1.48) + (upgraded ? .85 : 0)
 
-      goods.put(x + i * .098, y, z, .066, .091, .067, i % 3 ? material : chalk, 0, i * .12)
+    box(0, .22, 0, 1.98, .16, 1.67, marble)
+    box(0, height / 2 + .13, -.25, 1.56, height - .26, .95, model === 'stores' ? material : limestone)
+    box(0, height * .41, .24, .52, height * .62, .06, 0x573e32)
+    for (const u of [-.84, -.3, .3, .84]) {
+      column(u, height / 2 + .15, .64, .1, height - .3, marble)
+      box(u, height - .05, .64, .25, .12, .25, marble)
     }
-    goods.put(x, .49, z, .11, .14, .062, accent)
-  } else if (model === 'lodge') {
-    shelters.put(x, 1.18, z, 1.24, 2.36, 1.16, 0xf3ddbd)
-    for (const side of [-1, 1]) {
-      posts.put(x + side * .31, 1.18, z + .5, .058, 2.72, .058, timber, side * .52, 0, -.46)
-    }
-    posts.put(x, 2.38, z, .101, .14, .101, straw)
-  } else if (model === 'totem') {
-    posts.put(x, 1.22, z, .25, 2.44, .25, timber)
-    for (const y of [.35, .51, 1.47, 2.25]) {
-      posts.put(x, y, z, .267, .09, .267, y === .51 ? chalk : accent)
-    }
-    for (const side of [-1, 1]) {
-      boards.put(x + side * .53, 1.54, z, .83, .21, .13, timber, 0, side * .3)
-      goods.put(x + side * .11, 1.98, z + .213, .089, .085, .042, chalk)
-      goods.put(x + side * .11, 1.98, z + .25, .042, .049, .017, 0x30221b)
-      goods.put(x + side * .136, 2.53, z, .092, .29, .061, material, 0, -side * .42)
-    }
-    goods.put(x, 1.79, z + .228, .095, .159, .126, straw)
-  } else if (model === 'hearth') {
-    for (let i = 0; i < 10; i++) {
-      const angle = i * Math.PI / 5
-
-      goods.put(x + .53 * Math.sin(angle), .138, z + .53 * Math.cos(angle), .17, .18, .15, stone, angle)
+    box(0, height + .08, 0, 2.08, .16, 1.7, accent)
+    for (const side of sides) {
+      box(side * .53, height + .37, 0, 1.17, .13, 1.86, tile, 0, -side * .4)
     }
     for (let i = 0; i < 4; i++) {
-      posts.put(x, .17 + i * .064, z, .082, .96, .082, timber, i * .78, 0, Math.PI / 2)
+      box(0, height + .2 + i * .1, 0, 1.62 - i * .42, .1, 1.71, marble)
     }
-  } else if (model === 'art') {
-    goods.put(x, .69, z, .99, .88, .38, stone)
-    goods.put(x, 1.08, z + .354, .108, .104, .048, 0x993c23)
-    boards.put(x, .81, z + .381, .076, .4, .034, 0x993c23)
-    for (const side of [-1, 1]) {
-      boards.put(x + side * .14, .95, z + .372, .37, .061, .042, 0x993c23, 0, side * .55)
-      boards.put(x + side * .1, .49, z + .361, .057, .337, .06, 0x993c23, 0, side * .66)
-      goods.put(x + side * .65, .12, z + .39, .2, .129, .17, side > 0 ? chalk : 0x993c23)
+    if (model === 'library') {
+      for (let i = -2; i <= 2; i++) {
+        column(i * .22, .55, .84, .08, .52, gold)
+      }
     }
-  } else if (model === 'barter') {
-    goods.put(x, .071, z, 1.09, .071, .77, 0xbd8656)
-    for (let i = -2; i <= 2; i++) {
-      goods.put(x + i * .29, .2, z + .28, .13, .1, .17, i % 2 ? material : straw, i * .28)
-      posts.put(x + i * .28, .22, z - .23, .072, .61, .072, timber, 0, 0, 1.37)
-      posts.put(x + i * .28, .22, z - .23, .084, .065, .084, chalk, 0, 0, 1.37)
-    }
-  } else if (model === 'council') {
-    posts.put(x, .099, z, .49, .198, .49, stone)
-    for (let i = 0; i < 6; i++) {
-      const angle = i * Math.PI / 3
-
-      posts.put(x + .79 * Math.sin(angle), .2, z + .79 * Math.cos(angle), .192, .54, .192, timber, angle, Math.PI / 2)
+    if (upgraded || model === 'temple') {
+      drawEmblem(parts, x, height + .31, z + .87, .52, gold)
+      for (const side of sides) {
+        column(side * .91, height + .37, 0, .09, .42, gold)
+      }
     }
   }
 }

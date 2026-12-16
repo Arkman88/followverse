@@ -1,4 +1,3 @@
-// The same branch pattern appears on the totem, rock painting and exchange marker.
 export const drawEmblem = ({ boards, symbol }, x, y, z, scale, color) => {
   boards.put(x, y, z, .043 * scale, .56 * scale, .025, color)
   for (let i = 0; i < 3; i++) {

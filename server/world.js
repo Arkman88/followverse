@@ -1,3 +1,5 @@
+import { assignProfession } from '../src/valley/assignProfession.js'
+import { sites } from '../src/valley/layout.js'
 import { learnCrafts } from '../src/trade/learnCrafts.js'
 import { advanceTrade } from '../src/trade/advanceTrade.js'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -17,7 +19,7 @@ import { migrateWorld } from './migrateWorld.js'
 export const world = path => {
   const data = migrateWorld(JSON.parse(readFileSync(path, 'utf8')))
   const { records, growth, trade = {} } = data
-  const { place, people, moves } = createPopulation(records, growth, data.social, data.moves)
+  const { place, people, moves } = createPopulation(records, growth, data.social, data.moves, data.professions)
   const restored = Object.fromEntries(regions.filter(({ residents, key }) => residents.length > 0 || key && Object.hasOwn(growth, key))
     .map(({ key, growth: { level, progress, experience } }) => [key, { level, progress, experience }]))
   const rows = JSON.parse(readFileSync(new URL('../public/cities.json', import.meta.url), 'utf8'))
@@ -70,6 +72,7 @@ export const world = path => {
   }
   const snapshot = offset => ({
     ...socialFields(),
+    ...(data.professions ? { professions: data.professions } : {}),
     ...(data.trade ? { trade } : {}),
     records: records.slice(offset),
     ...(moves.events.length ? { moves: moves.events } : {}),
@@ -119,6 +122,25 @@ export const world = path => {
     }
     return invalidEntry
   }
+  const editProfession = ({ id, name, profession, revision }) => {
+    const person = people[id]
+    const previous = data.professions
+    const choice = { profession, revision: person?.professionRevision + 1 }
+
+    if (Number.isSafeInteger(id) && person && person.name === name && revision === person.professionRevision &&
+        sites.some(site => site.profession === profession)) {
+      data.professions = { ...previous, [id]: choice }
+      try {
+        save()
+      } catch {
+        data.professions = previous
+        return 'Не удалось сохранить профессию.'
+      }
+      assignProfession(person, choice)
+      return null
+    }
+    return 'Проверьте профессию и обновите карточку жителя.'
+  }
   const editCity = ({ id, name, cityId, revision }) => {
     const person = people[id]
     const city = resolveCity(cityId)
@@ -153,5 +175,5 @@ export const world = path => {
   if (trade.teachers) {
     learnCrafts(regions, trade.teachers)
   }
-  return { join, importResidents, editCity, save, snapshot, tick }
+  return { join, importResidents, editCity, editProfession, save, snapshot, tick }
 }

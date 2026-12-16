@@ -1,6 +1,6 @@
 import { canBuild } from './development.js'
 import { landscape } from './landscape.js'
-import { fire, huts, pier, sites } from './layout.js'
+import { plaza, huts, pier, sites } from './layout.js'
 
 const STEP = .5
 const MIN_X = -5.5
@@ -19,7 +19,7 @@ const maps = new WeakMap()
 const createMap = ({ water, axis, growth }, plots, cabins) => {
   const terrain = axis && water === false ? landscape(axis) : null
   const buildings = growth?.plan.slice(0, plots) ?? []
-  const circles = [fire, ...huts.slice(0, cabins)]
+  const homes = huts.slice(0, cabins)
   const trail = []
   const edges = new Uint8Array(SIZE)
   const reachable = new Uint8Array(SIZE)
@@ -27,8 +27,8 @@ const createMap = ({ water, axis, growth }, plots, cabins) => {
     const column = index % WIDTH
     const dock = water === false && x < pier.edge + .3 && Math.abs(z - pier.z) < pier.length / 2 + .3
     const shore = terrain ? terrain.bankX(z) + .35 : -5
-    const clear = circles.every(center => {
-      const radius = center === fire ? 1.45 : water ? 1.5 : 1.8
+    const clear = homes.every(center => {
+      const radius = water ? 1.5 : 1.8
 
       return (center.x - x) ** 2 + (center.z - z) ** 2 >= radius ** 2
     })
@@ -107,7 +107,7 @@ const createMap = ({ water, axis, growth }, plots, cabins) => {
     path.push(points[end])
   }
   // Only keep cells connected to the gathering place, including after construction.
-  const origin = points.findIndex(({ x, z }) => x === fire.x && z === fire.z - 1.5)
+  const origin = points.findIndex(({ x, z }) => x === plaza.x && z === plaza.z)
   let tail = 1
 
   queue[0] = origin
@@ -129,7 +129,7 @@ const createMap = ({ water, axis, growth }, plots, cabins) => {
     }
   }
   if (water === false) {
-    route(fire.x - 1.5, fire.z + 1, pier.edge, pier.z, trail, false)
+    route(plaza.x - 1.5, plaza.z + 1, pier.edge, pier.z, trail, false)
   }
   return { plots, cabins, route, settle, canStand, trail }
 }

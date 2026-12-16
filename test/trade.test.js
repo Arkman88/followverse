@@ -98,7 +98,7 @@ test('Old world survives restart in transit and after arrival without a second c
 
 test('Land trade rotates between direct neighbors without crossing an inhabited town', () => {
   const villages = [0, 24, 8, -12, 4].map((longitude, id) => ({
-    key: String(longitude), axis: directionOf([longitude, 0]), water: false,
+    key: String(longitude), axis: directionOf([longitude + 15, 20]), water: false,
     residents: id === 4 ? [] : [{ id }], growth: { specialty: 'Лесничие', level: 0 }
   }))
 
@@ -112,7 +112,7 @@ test('Land trade rotates between direct neighbors without crossing an inhabited 
 
 test('Land trade prefers a direct overland route to a nearer raft', () => {
   const villages = [0, 6, 14].map((longitude, id) => ({
-    key: String(longitude), axis: directionOf([longitude, 0]), water: id === 1,
+    key: String(longitude), axis: directionOf([longitude + 15, 20]), water: id === 1,
     residents: [{ id }], growth: { specialty: 'Садоводы', level: 0 }
   }))
   const state = {}

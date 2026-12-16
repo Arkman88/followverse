@@ -1,20 +1,32 @@
-export const fire = { x: 3, z: 0 }
-export const huts = [
-  { x: 0, z: -7 }, { x: 6, z: -8 }, { x: 11, z: -4 },
-  { x: 12, z: 2 }, { x: 9, z: 8 }, { x: 3, z: 10 }
-]
-export const sites = [
-  { x: -3.35, z: 6, activity: 'Ловит рыбу', role: 'Рыбак', mood: '🐟' },
-  { x: 8, z: -5, activity: 'Собирает древесину', role: 'Лесоруб', mood: '🪵' },
-  { x: 9, z: 5, activity: 'Работает у хижины', role: 'Строитель', mood: '🔨' },
-  { x: -2, z: -5, activity: 'Собирает семена', role: 'Собиратель', mood: '🌿' }
-]
+export const groundRadius = 21
+export const plaza = { x: 3, z: 0 }
+const columns = [-1, 3, 7, 10.5]
+const rows = [-9.5, -5.5, -2, 2, 5.5, 9.5]
+const residential = columns.slice(0, 3)
+const annex = { x: 7, z: 5.5, yaw: 0 }
 
-export const marineSites = [
-  sites[0],
-  { x: 8, z: -5, activity: 'Чинит сети', role: 'Сетевяз', mood: '🪢' },
-  { x: 9, z: 5, activity: 'Укрепляет плот', role: 'Плотник', mood: '🔨' },
-  { x: -2, z: -5, activity: 'Собирает водоросли', role: 'Собиратель', mood: '🌿' }
+export const huts = residential.flatMap(x => [
+  { x, z: rows[0], yaw: 0 },
+  { x, z: rows[1], yaw: Math.PI }
+])
+
+export const plots = rows.flatMap(z => columns
+  .filter(x => huts.every(home => home.x !== x || home.z !== z) &&
+    (x !== plaza.x || Math.abs(z) > 2) && (x !== annex.x || z !== annex.z))
+  .map(x => [x, x > 10 && Math.abs(z) > 9 ? Math.sign(z) * 8.75 : z]))
+
+export const avenues = columns.slice(1).map((x, i) => (x + columns[i]) / 2)
+export const streets = rows.slice(1).map((z, i) => (z + rows[i]) / 2)
+
+export const sites = [
+  { x: -3.35, z: 6, activity: 'Ловит рыбу', role: 'Рыбак', mood: '🐟', profession: 'fisher', models: ['fish', 'market'] },
+  { x: 8, z: -5, activity: 'Лепит амфору', role: 'Гончар', mood: '🏺', profession: 'potter', models: ['pottery', 'kiln'] },
+  { ...annex, activity: 'Сверяет чертёж портика', role: 'Зодчий', mood: '📐', profession: 'architect', models: ['fountain', 'aqueduct'] },
+  { x: -2, z: -5, activity: 'Взвешивает товары', role: 'Купец', mood: '⚖️', profession: 'merchant', models: ['barter', 'stores'] },
+  { x: 5, z: -3, activity: 'Переписывает свиток', role: 'Писец', mood: '📜', profession: 'scribe', models: ['library', 'council'] },
+  { x: 1, z: 5, activity: 'Высекает бюст', role: 'Скульптор', mood: '🗿', profession: 'sculptor', models: ['stonework', 'art'] },
+  { x: 7, z: 2, activity: 'Возжигает благовония', role: 'Жрец', mood: '🔥', profession: 'priest', models: ['hearth', 'temple'] },
+  { x: 0, z: 2, activity: 'Играет на свирели', role: 'Музыкант', mood: '🎶', profession: 'musician', models: ['theatre'] }
 ]
 
 export const pier = { start: -5, logs: 12, spacing: .26, radius: .16, length: 3.7, y: .01, z: sites[0].z }

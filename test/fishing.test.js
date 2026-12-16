@@ -4,14 +4,14 @@ import { Vector3 } from 'three'
 
 import { createValley } from '../src/app/valley.js'
 import { landscape } from '../src/valley/landscape.js'
-import { pier, sites } from '../src/valley/layout.js'
+import { groundRadius, pier, sites } from '../src/valley/layout.js'
 import { addResident, advance } from '../src/valley/life.js'
 import { walkMap } from '../src/valley/walkMap.js'
 import { createRegion, directionOf, regions } from '../src/world/regions.js'
 import { metersAt } from '../src/world/terrain.js'
 
 test('На побережье причал выходит к воде на глобусе, в глубине суши остаётся отдельный водоём', () => {
-  const axis = directionOf([6, 40])
+  const axis = directionOf([9, 40])
   const region = createRegion('Берег', axis)
   const { root } = createValley(region)
   const { coastal, distanceToWater } = landscape(axis)
@@ -30,8 +30,31 @@ test('На побережье причал выходит к воде на гл�
   assert.ok(inland.distanceToWater(-16, pier.z) > 0)
 })
 
+test('Узкий залив и море у края площадки исключают отдельное русло', () => {
+  for (const coordinates of [[137, -30], [39.5, 34]]) {
+    const axis = directionOf(coordinates)
+    const region = createRegion('Побережье', axis)
+    const { details, land, terrain, root } = createValley(region)
+    const offshore = new Vector3()
+    const distances = Array.from({ length: groundRadius - pier.z }, (_, i) => pier.z + i + 1)
+    const reachesSea = distances.some(distance => {
+      const x = -Math.sqrt(distance ** 2 - pier.z ** 2)
+
+      offshore.set(x, 0, pier.z).applyQuaternion(root.quaternion).add(root.position).normalize()
+      return metersAt(offshore) < 0
+    })
+
+    assert.equal(region.water, false)
+    assert.ok(terrain.coastal)
+    assert.ok(reachesSea)
+    assert.ok(land)
+    assert.equal(details.children.some(child => child !== land && child.geometry?.type === 'PlaneGeometry'), false)
+    assert.ok(terrain.distanceToWater(-16, pier.z) < 0)
+  }
+})
+
 test('После застройки рыбак проходит все повороты новой тропы и смотрит на воду', () => {
-  const region = createRegion('Берег', directionOf([6, 40]))
+  const region = createRegion('Берег', directionOf([9, 40]))
   const { residents, growth } = region
   const person = addResident(residents, 'Олег')
   const before = walkMap(residents, region, false)

@@ -129,7 +129,7 @@ test('Moving to a raft changes outfit colors even if the resident id stays the s
   assert.notDeepEqual(mesh.instanceColor.array, colors)
 })
 
-test('Hides wrap the waist from every direction and follow sleeping residents', () => {
+test('Tunics wrap the waist from every direction and follow sleeping residents', () => {
   const { garments, draw } = crowd(new Scene())
   const people = ['ana', 'leo'].map((name, id) => ({
     name, id, x: id * 3, z: 0, angle: id, wait: 1, water: false

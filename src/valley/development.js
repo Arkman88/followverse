@@ -3,28 +3,28 @@ import { settlementPlan } from './settlementPlan.js'
 const milestones = [
   {
     population: 4, cost: 6,
-    land: ['Сбор ягод и кореньев', 'Собирает ягоды и коренья', '🫐', 'forage'],
-    sea: ['Сбор водорослей', 'Собирает водоросли', '🌿', 'forage']
+    land: ['Агора', 'Расставляет корзины с оливками', '🫒', 'market'],
+    sea: ['Портовый рынок', 'Взвешивает улов', '🐟', 'market']
   },
   {
     population: 8, cost: 18,
-    land: ['Сушильня для пищи', 'Сушит коренья', '☀️', 'drying'],
-    sea: ['Сушильня для рыбы', 'Развешивает улов', '🐟', 'drying']
+    land: ['Гончарный двор', 'Расписывает амфоры', '🏺', 'pottery'],
+    sea: ['Амфорная мастерская', 'Запечатывает амфоры для плавания', '🏺', 'pottery']
   },
   {
     population: 15, cost: 40,
-    land: ['Общий запас еды', 'Раскладывает припасы', '🧺', 'stores'],
-    sea: ['Общий запас улова', 'Укладывает сушёную рыбу', '🧺', 'stores']
+    land: ['Общественный фонтан', 'Набирает воду из фонтана', '💧', 'fountain'],
+    sea: ['Цистерна пресной воды', 'Наполняет кувшины', '💧', 'fountain']
   },
   {
     population: 25, cost: 90,
-    land: ['Выделка шкур', 'Разминает шкуру', '🪡', 'tanning'],
-    sea: ['Выделка рыбьей кожи', 'Растягивает рыбью кожу', '🪡', 'tanning']
+    land: ['Мраморная мастерская', 'Обтёсывает мрамор', '🗿', 'stonework'],
+    sea: ['Двор скульпторов', 'Вырезает морские узоры', '🐚', 'stonework']
   },
   {
     population: 50, cost: 220,
-    land: ['Каменная мастерская', 'Шлифует камень', '🪨', 'stonework'],
-    sea: ['Каменная мастерская', 'Вытачивает каменные бусины', '🪨', 'stonework']
+    land: ['Храм покровителя', 'Приносит в храм оливковую ветвь', '🌿', 'temple'],
+    sea: ['Храм моря', 'Оставляет подношение моряков', '🐚', 'temple']
   }
 ]
 
@@ -42,6 +42,7 @@ const festivals = [
   { name: 'Праздник огня', activity: 'Танцует с факелом', mood: '🔥', model: 'hearth' },
   { name: 'Праздник обмена', activity: 'Показывает свои изделия', mood: '🎁' }
 ]
+const ranks = ['Поселение', 'Полис', 'Город ремёсел', 'Центр провинции', 'Метрополия', 'Столица']
 const preparation = 180
 const cycle = preparation + 60
 
@@ -57,19 +58,20 @@ export const canBuild = ({ length }, { plan, level, experience }) => {
   return Boolean(next && (length >= next.population || experience >= next.training))
 }
 
-export const contribute = ({ residents, growth }) => {
+export const contribute = ({ residents, growth }, site) => {
   const next = growth.plan[growth.level]
+  const amount = next && site?.models.includes(next.model) ? 2 : 1
 
   growth.dirty = true
   if (canBuild(residents, growth)) {
-    growth.progress++
+    growth.progress = Math.min(next.cost, growth.progress + amount)
     if (growth.progress === next.cost) {
       growth.level++
       growth.progress = 0
       growth.experience = 0
     }
   } else {
-    growth.experience++
+    growth.experience = next ? Math.min(next.training, growth.experience + amount) : growth.experience + 1
   }
 }
 
@@ -78,12 +80,13 @@ export const describeGrowth = ({ residents, growth, water }) => {
   const next = plan[level]
   const event = festival(growth)
   const round = Math.floor(experience / cycle) + 1
-  const current = level > 0 ? plan[level - 1].name : water ? 'Плот' : 'Лагерь'
-  const prefix = specialty + ' · ' + level + '/' + plan.length + ' · Жителей ' + residents.length + ' · ' + current
+  const current = level > 0 ? plan[level - 1].name : water ? 'Пристань' : 'Посёлок'
+  const rank = ranks[Math.floor(level / 5)]
+  const prefix = rank + ' · ' + specialty + ' · Жителей ' + residents.length + ' · ' + current
 
   if (next) {
     const goal = canBuild(residents, growth)
-      ? 'доставлено ' + progress + ' из ' + next.cost
+      ? 'строительство ' + progress + ' из ' + next.cost
       : 'опыт ' + experience + '/' + next.training + ' или ' + next.population + ' жителей'
 
     return prefix + ' → ' + next.name + ' · ' + goal

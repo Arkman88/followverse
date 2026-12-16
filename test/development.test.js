@@ -60,16 +60,16 @@ test('Daytime trips build different workplaces on land and water, with no delive
       }
     }
     assert.equal(growth.level, 2)
-    assert.ok(actions.has(water ? 'Развешивает улов' : 'Сушит коренья'))
-    assert.ok(actions.has(water ? 'Собирает водоросли' : 'Собирает ягоды и коренья'))
-    assert.ok(actions.has('Несёт материалы к костру'))
+    assert.ok(actions.has(water ? 'Запечатывает амфоры для плавания' : 'Расписывает амфоры'))
+    assert.ok(actions.has(water ? 'Взвешивает улов' : 'Расставляет корзины с оливками'))
+    assert.ok(actions.has('Несёт материалы на площадь'))
     for (let i = 0; i < 1500; i++) {
       advance(residents, .1, 1150)
       for (const { activity } of residents) {
         actions.add(activity)
       }
     }
-    assert.ok(actions.has('Танцует у костра'))
+    assert.ok(actions.has('Танцует на площади'))
     advance(residents, .1, 1380, true)
     assert.ok(residents.every(person => person.mood === '😴'))
     assert.equal(growth.progress, 0)

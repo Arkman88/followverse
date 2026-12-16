@@ -4,33 +4,57 @@ import { Scene } from 'three'
 
 import { crowd } from '../src/valley/crowd.js'
 import { development } from '../src/valley/development.js'
-import { fire, huts, pier, sites } from '../src/valley/layout.js'
+import { plaza, huts, pier, sites, streets } from '../src/valley/layout.js'
 import { addResident, advance } from '../src/valley/life.js'
 import { walkMap } from '../src/valley/walkMap.js'
 
-test('A resident walks around the fire to the opposite side at the same speed across time steps', () => {
+test('A resident crosses the open plaza to the opposite side at the same speed across time steps', () => {
   const positions = []
 
   for (const dt of [.1, 1]) {
     const residents = []
     const person = addResident(residents, 'anna')
 
-    person.x = fire.x - 3
-    person.z = fire.z
+    person.x = plaza.x - 3
+    person.z = plaza.z
     person.period = null
-    person.destination = fire
+    person.destination = plaza
     for (let i = 0; i < 4 / dt; i++) {
       advance(residents, dt, 600)
-      assert.ok(Math.hypot(person.x - fire.x, person.z - fire.z) >= 1.35)
     }
+    assert.ok(Math.hypot(person.x - plaza.x, person.z - plaza.z) < 1)
     positions.push([person.x, person.z])
     for (let i = 0; i < 10 / dt; i++) {
       advance(residents, dt, 600)
-      assert.ok(Math.hypot(person.x - fire.x, person.z - fire.z) >= 1.35)
     }
-    assert.ok(person.history.includes('Отдыхает у огня'))
+    assert.ok(person.history.includes('Отдыхает на площади'))
   }
   assert.ok(Math.hypot(positions[0][0] - positions[1][0], positions[0][1] - positions[1][1]) < 1e-8)
+})
+
+test('Both housing rows face a shared street and the plaza stays open at full development', () => {
+  const [street] = streets
+
+  for (const water of [false, true]) {
+    const growth = development(water)
+    const residents = Array.from({ length: huts.length * 4 }, () => ({}))
+    const region = { growth, water, residents }
+
+    growth.level = growth.plan.length
+    const map = walkMap(residents, region, water)
+
+    for (const { x, z, yaw } of huts) {
+      assert.ok(Math.abs(z + 2 * Math.cos(yaw) - street) < 1e-6)
+      assert.ok(map.canStand(x, street))
+    }
+    for (let x = -1; x <= 7; x += .5) {
+      assert.ok(map.canStand(x, street))
+      assert.ok(map.canStand(x, plaza.z))
+    }
+    for (let z = -2; z <= 2; z += .5) {
+      assert.ok(map.canStand(plaza.x, z))
+    }
+  }
 })
 
 test('Fishers enter from the bank and their feet rise only on the land pier', () => {
@@ -69,7 +93,7 @@ test('Construction changes routes and all completed workplaces remain reachable 
 
   assert.notEqual(before, after)
   for (const goal of [...growth.plan, ...huts, ...sites]) {
-    after.route(fire.x, fire.z - 1.5, goal.x, goal.z, path)
+    after.route(plaza.x, plaza.z - 1.5, goal.x, goal.z, path)
     const end = path.at(-1)
 
     assert.ok(Math.hypot(end.x - goal.x, end.z - goal.z) < 2)

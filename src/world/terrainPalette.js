@@ -34,10 +34,12 @@ const createPalette = dry => {
 const levels = 16
 const shades = Array.from({ length: levels + 1 }, (_, i) => createPalette(.8 * i / levels))
 
-export const mapPixel = (meters, dry) => shades[Math.round(dry * levels)].colors[Math.round(meters) + 5000]
+const paletteIndex = meters => Math.max(0, Math.min(8400, Math.round(meters) + 5000))
+
+export const mapPixel = (meters, dry) => shades[Math.round(dry * levels)].colors[paletteIndex(meters)]
 
 export const terrainTint = (meters, color, dry) => {
-  const offset = (Math.round(meters) + 5000) * 4
+  const offset = paletteIndex(meters) * 4
   const { ramp } = shades[Math.round(dry * levels)]
 
   return color.setRGB(ramp[offset] / 255, ramp[offset + 1] / 255, ramp[offset + 2] / 255).convertSRGBToLinear()

@@ -11,10 +11,10 @@
   <header>
     <div>◉ &nbsp; FOLLOWVERSE</div>
     <h1>Земля</h1>
-    <small>150 млн лет назад　·　<b id="residents">0</b> жителей</small>
+    <small>Античность　·　<b id="residents">0</b> жителей</small>
     <section class="epoch-progress" aria-live="polite">
-      <span>До эволюции... <strong id="subscribers"></strong></span>
-      <progress max="100" value="0" aria-label="Подписчики до эволюции"></progress>
+      <span><b id="progress-title"></b><strong id="stages"></strong></span>
+      <progress max="1" value="0" aria-labelledby="progress-title"></progress>
     </section>
     <aside id="growth"></aside>
   </header>
@@ -29,7 +29,7 @@
     <h3>Летопись обменов</h3><ol></ol>
   </dialog>
   <footer>
-    <article hidden><button id="close" aria-label="Закрыть">×</button><strong></strong><p></p><div id="origin"></div><button id="edit-city" hidden>Указать город</button><div id="profile"></div><details><summary>Действия и воспоминания</summary><section></section><div id="memories"></div></details></article>
+    <article hidden><button id="close" aria-label="Закрыть">×</button><strong></strong><p></p><div id="origin"></div><button id="edit-city" hidden>Указать город</button><div id="profession-bonus"></div><label id="career" hidden>Профессия <select id="profession"></select><span id="profession-status" role="status"></span></label><div id="profile"></div><details><summary>Действия и воспоминания</summary><section></section><div id="memories"></div></details></article>
     <form><input id="city" hidden list="cities" aria-label="Современный город" placeholder="Город (необязательно)" autocomplete="off"><datalist id="cities"></datalist><div id="names" role="listbox" aria-label="Подходящие жители" hidden></div><input id="nickname" role="combobox" aria-autocomplete="list" aria-controls="names" aria-expanded="false" autocapitalize="none" spellcheck="false" aria-label="Ник" placeholder="Найти себя по @нику" required maxlength="31" pattern="@?[A-Za-zА-Яа-яЁё0-9_.]{1,30}" autocomplete="off"><button id="submit">Найти</button></form>
     <div id="import-actions" hidden>
       <a href="/admin?stats=1">Статистика</a>

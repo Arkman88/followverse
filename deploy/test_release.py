@@ -29,7 +29,7 @@ class ReleaseTests(unittest.TestCase):
             state = receive.simulate(root, dict(records=[], growth={}))
             key = subprocess.check_output([
                 receive.NODE, '--input-type=module', '-e',
-                "import {regions} from './src/world/regions.js'; console.log(regions[0].axis.toArray().join(','))"
+                "import {regions} from './src/world/regions.js'; console.log(regions[0].legacyAxis.toArray().join(','))"
             ], cwd=root, text=True).strip()
             data = dict(records=[{'name': 'first'}], growth={key: dict(level=5, progress=0, experience=300)})
             restored = receive.simulate(root, data)

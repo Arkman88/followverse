@@ -1,5 +1,6 @@
 import { ConeGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
 
+import { cityStreets } from '../valley/cityStreets.js'
 import { building } from '../valley/building.js'
 import { crowd } from '../valley/crowd.js'
 import { ground } from '../valley/ground.js'
@@ -25,7 +26,6 @@ export const createValley = region => {
   const projects = workplaces(details, { growth, residents, water })
   const build = water ? null : building(details)
   const wind = water ? raft(details, residents, growth) : scenery(details, terrain, region)
-  const hearth = growth.plan.findIndex(({ model }) => model === 'hearth')
   let land
   let present = residents
   let lastTraveler
@@ -54,10 +54,11 @@ export const createValley = region => {
         present = traveler?.region === region ? residents.filter(person => person !== traveler) : residents
       }
       villagers.draw(present, time, stock)
-      wind(time, hearth >= 0 && growth.level > hearth ? growth.plan[hearth] : undefined, residents[0]?.minutes)
+      wind(time, residents[0]?.minutes)
     }
   }
 
+  cityStreets(details, growth, water)
   root.position.copy(axis).multiplyScalar(settlementRadius({ water, floor }))
   root.quaternion.setFromUnitVectors(up, axis)
   pin.position.y = -6

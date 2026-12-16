@@ -31,14 +31,14 @@ test('Only daytime villages dispatch a traveler, including when the next sender 
 
 test('Night freezes the active countdown at 22:00 until 06:00, including during exchange', () => {
   const start = 19 * hour - 600_000
-  const trip = { start, ...planNights(regions[0].axis, directionOf([40.3897, 30]), start, duration) }
+  const trip = { start, ...planNights(regions[0].axis, directionOf([37.61781, 30]), start, duration) }
   const midnight = 21 * hour
 
   assert.equal(trip.end, start + duration + 8 * hour)
   assert.equal(tradePhase(trip, midnight), 'Ночёвка')
   assert.equal(travelClock(trip, midnight).remaining, 600_000)
   assert.equal(travelClock(trip, 27 * hour).progress, .5)
-  assert.equal(tradePhase(trip, 27 * hour), 'Обмен у костра')
+  assert.equal(tradePhase(trip, 27 * hour), 'Обмен на площади')
   assert.equal(travelClock(trip, trip.end).progress, 1)
 })
 

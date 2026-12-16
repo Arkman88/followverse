@@ -3,9 +3,10 @@ import { Color, Float32BufferAttribute, MathUtils, Mesh, MeshStandardMaterial, P
 import { surface } from '../world/regions.js'
 import { metersAt } from '../world/terrain.js'
 import { terrainTint } from '../world/terrainPalette.js'
+import { groundRadius } from './layout.js'
 
 export const ground = (scene, { position: center, quaternion }, { base, bank, width, water, dry, river, coastal, start, end, distanceToWater }) => {
-  const geometry = new PlaneGeometry(42, 42, 144, 144)
+  const geometry = new PlaneGeometry(groundRadius * 2, groundRadius * 2, 144, 144)
   const { attributes: { position } } = geometry
   const colors = new Float32Array(position.count * 4)
   const color = new Color()

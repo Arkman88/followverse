@@ -1,9 +1,9 @@
 export const sunrise = 360
 export const sunset = 1320
-export const night = { activity: 'Спит у хижины', mood: '😴' }
-const breakfast = { activity: 'Завтракает у огня', mood: '🥣' }
-const lunch = { activity: 'Обедает у костра', mood: '🍲' }
-export const evening = { activity: 'Общается у костра', mood: '😊' }
+export const night = { activity: 'Спит у дома', mood: '😴' }
+const breakfast = { activity: 'Завтракает на площади', mood: '🥣' }
+const lunch = { activity: 'Обедает на площади', mood: '🍲' }
+export const evening = { activity: 'Общается на площади', mood: '😊' }
 
 export const schedule = minutes => {
   if (minutes < sunrise || minutes >= sunset) {

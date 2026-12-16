@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
+import { landscape } from '../src/valley/landscape.js'
 import { createValley } from '../src/app/valley.js'
 import { regions, settlementRadius, size, surface } from '../src/world/regions.js'
 import { orbit } from '../src/world/orbit.js'
@@ -25,7 +26,7 @@ test('A full village works, rests and completes a hut without losing residents',
   assert.ok(people.reduce((total, person) => total + person.deliveries, 0) >= 104)
   for (const { history, site, x, z } of people) {
     assert.ok(history.includes(site.activity))
-    assert.ok(history.includes('Отдыхает у огня'))
+    assert.ok(history.includes('Отдыхает на площади'))
     assert.ok(Number.isFinite(x + z))
     assert.equal(history.length, 5)
   }
@@ -156,7 +157,7 @@ test('Rotation refits the globe during overview and preserves a close view', () 
 test('Land blends into the globe and local waterways have distinct banks and rounded ends', () => {
   const channels = new Set()
 
-  for (const region of regions.filter(({ water }) => water === false)) {
+  for (const region of regions.filter(({ water, axis }) => water === false && landscape(axis).coastal === false)) {
     const { root } = createValley(region)
     const [land, channel] = root.children[1].children.slice(-2)
     const { color, position } = land.geometry.attributes

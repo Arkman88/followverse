@@ -1,7 +1,6 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 
 import { batch } from './batch.js'
-import { campfire, STONE_COUNT } from './campfire.js'
 import { huts } from './layout.js'
 import { shelter } from './shelter.js'
 
@@ -10,8 +9,7 @@ export const raft = (scene, residents, { roofSides }) => {
   const poles = batch(scene, new CylinderGeometry(1, 1, 1, 12), 100)
   const addShelter = shelter(scene, huts.length, roofSides)
   const bridges = batch(scene, new BoxGeometry(), 32)
-  const roundParts = batch(scene, new SphereGeometry(1, 12, 8), STONE_COUNT + huts.length * 2 + 48)
-  const animateFire = campfire(scene, roundParts.put, poles.put, .78)
+  const roundParts = batch(scene, new SphereGeometry(1, 12, 8), huts.length * 2 + 48)
   let cabins = 0
 
   for (let row = 0; row < 6; row++) {
@@ -34,16 +32,15 @@ export const raft = (scene, residents, { roofSides }) => {
     }
     plank(x, .58, 0, .11, .11, 22, 0xf5d394)
   }
-  return (time, hearth) => {
+  return () => {
     const target = Math.min(huts.length, Math.ceil(residents.length / 4))
 
     while (cabins < target) {
-      const { x, z } = huts[cabins]
       const side = cabins % 2 ? 1 : -1
       const dockX = side === 1 ? 15.5 : -7.5
       const dockZ = -8 + Math.floor(cabins / 2) * 8
 
-      addShelter(x, z, 1.29, 2.34 + cabins % 2 * .16, cabins)
+      addShelter(huts[cabins], 1.29, 2.34 + cabins % 2 * .16, cabins)
       bridges.put(dockX, -.1, dockZ, 3.2, .23, 1.6, 0xe2ad6a)
       roundParts.put(dockX + side * 2.3, -.55, dockZ, .73, .42, 2.1, 0x743d23)
       roundParts.put(dockX + side * 2.3, -.31, dockZ, .52, .22, 1.61, 0xe7b66f)
@@ -54,6 +51,5 @@ export const raft = (scene, residents, { roofSides }) => {
       }
       cabins++
     }
-    animateFire(time, hearth)
   }
 }

@@ -1,3 +1,4 @@
+import { dialogue } from './dialogue.js'
 import { DANCE_MOOD, rest } from './life.js'
 import { remember } from './remember.js'
 import { evening } from './schedule.js'
@@ -10,10 +11,11 @@ const eligible = ({ period, encounter, availableAt, mood, activity, carrying }, 
   (period === null || period === evening) && carrying === false && time >= availableAt && encounter === null &&
   (mood === '👣' || activity === rest.activity || activity === evening.activity || mood === DANCE_MOOD)
 
-const face = (person, other, activity, mood, time, reply = false, topic) => {
+const face = (person, other, activity, mood, time, lines, reply = false) => {
   const { angle, trait } = person
+  const offset = reply ? 2 : 0
 
-  person.encounter = { activity, mood, remaining: TALK_SECONDS, reply, topic, angle, partner: other.id }
+  person.encounter = { activity, mood, remaining: TALK_SECONDS, reply, symbol: lines[offset], text: lines[offset + 1], angle, partner: other.id }
   person.angle = Math.atan2(other.x - person.x, other.z - person.z)
   person.availableAt = time + trait.pause
   person.history.unshift(activity)
@@ -52,19 +54,20 @@ const meet = (region, first, second, time) => {
     const giver = turn % 2 ? owner : peer
     const receiver = giver === first ? second : first
     const { trait } = giver
+    const lines = dialogue(giver, receiver.id, meetings, trait.icon)
 
-    face(giver, receiver, 'Дарит ' + trait.gift + ' @' + receiver.name, '🎁', time)
-    face(receiver, giver, 'Принимает подарок от @' + giver.name, trait.icon, time, true)
+    face(giver, receiver, 'Дарит ' + trait.gift + ' @' + receiver.name, '🎁', time, lines)
+    face(receiver, giver, 'Принимает подарок от @' + giver.name, trait.icon, time, lines, true)
     if (remote !== true) {
       bond.gifts++
       remember(region, [giver.id, receiver.id], '@' + giver.name + ' → @' + receiver.name + ' · ' + trait.icon + ' ' + trait.gift)
     }
   } else {
-    const topic = introduction ? undefined : first.id + second.id + meetings
+    const lines = dialogue(first, second.id, meetings)
     const greeting = introduction ? 'Знакомится с @' : friends ? 'Беседует с другом @' : 'Общается с @'
 
-    face(first, second, greeting + second.name, introduction ? '👋' : '💬', time, false, topic)
-    face(second, first, 'Слушает @' + first.name, friends ? '🤗' : '😊', time, true, topic)
+    face(first, second, greeting + second.name, introduction ? '👋' : '💬', time, lines)
+    face(second, first, 'Слушает @' + first.name, friends ? '🤗' : '😊', time, lines, true)
     if (remote !== true && (introduction || meetings === FRIEND_AT)) {
       remember(region, [first.id, second.id], names + (friends ? ' теперь друзья' : ' познакомились'))
     }

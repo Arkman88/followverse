@@ -1,3 +1,4 @@
+import { assignProfession } from '../valley/assignProfession.js'
 import { relocations } from '../relocation/relocations.js'
 import { updateSettlementName } from '../geography/updateSettlementName.js'
 import { placement } from '../geography/placement.js'
@@ -7,7 +8,7 @@ import { socialMemory } from '../valley/socialMemory.js'
 import { addResident } from '../valley/life.js'
 import { originalRadius, regions } from '../world/regions.js'
 
-export const createPopulation = (records, savedGrowth, social = {}, events = []) => {
+export const createPopulation = (records, savedGrowth, social = {}, events = [], professions = {}) => {
   const people = []
   const prepared = new Set()
   const prepare = region => {
@@ -21,7 +22,7 @@ export const createPopulation = (records, savedGrowth, social = {}, events = [])
       socialMemory(region)
       cityNames.clear()
       region.name = region.defaultName
-      region.key = region.axis.toArray().join(',')
+      region.key = region.legacyAxis.toArray().join(',')
       region.growth = development(region.water, savedGrowth[region.key], region.key)
     }
   }
@@ -68,6 +69,9 @@ export const createPopulation = (records, savedGrowth, social = {}, events = [])
   }
 
   replay(records, events)
+  for (const [id, choice] of Object.entries(professions)) {
+    assignProfession(people[id], choice)
+  }
 
   for (const [key, memory] of Object.entries(social)) {
     const region = regions.find(item => item.key === key && prepared.has(item))

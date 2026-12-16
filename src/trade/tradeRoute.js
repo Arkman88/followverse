@@ -6,7 +6,7 @@ import { batch } from '../valley/batch.js'
 import { campfire, STONE_COUNT } from '../valley/campfire.js'
 import { forestTrail } from './forestTrail.js'
 import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Line, LineDashedMaterial, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
-import { fire } from '../valley/layout.js'
+import { plaza } from '../valley/layout.js'
 import { crowd } from '../valley/crowd.js'
 import { travelSurface } from './travelSurface.js'
 
@@ -38,7 +38,7 @@ export const tradeRoute = (space, camera, settlements) => {
   const camp = (point, region) => {
     const { root } = settlements.get(region)
 
-    return point.set(fire.x - 1.4, 0, fire.z).applyQuaternion(root.quaternion).add(root.position).normalize()
+    return point.set(plaza.x - 1.4, 0, plaza.z).applyQuaternion(root.quaternion).add(root.position).normalize()
   }
   const intersect = ray => {
     if (party.visible) {
@@ -98,7 +98,7 @@ export const tradeRoute = (space, camera, settlements) => {
   geometry.setAttribute('position', vertices)
   boat.castShadow = true
   boat.receiveShadow = true
-  bivouac.position.x = .95 - fire.x
+  bivouac.position.x = .95
   party.add(boat, bivouac)
   party.visible = line.visible = false
   space.add(line, party)
