@@ -18,7 +18,7 @@ nav { top: 4%; right: 4%; display: flex; gap: 6px }
 button, input { border: none; color: inherit; background: transparent; font: inherit; padding: 11px 17px; border-radius: 26px }
 button { background: #e0ff93; color: #1a3323; font-weight: 700; cursor: pointer }
 nav button, form, article { background: #112935e6; box-shadow: 0 5px 22px #15261e2b; border: 1px solid #ffffff33 }
-nav button { color: white; font-size: 13px }
+nav button { color: white; font-size: 13px; white-space: nowrap }
 footer { bottom: 4%; left: 50%; transform: translateX(-50%); width: min(92%,390px); text-align: center }
 form { margin: 10px auto; display: flex; padding: 5px; border-radius: 32px }
 input { min-width: 0; flex: 1; font-size: 16px }
@@ -73,7 +73,6 @@ section { font-size: 13px; margin-top: 6px }
 [data-speech="house"] { --symbol: 19 }
 #profile, #memories { white-space: pre-line; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; margin-bottom: 6px }
 #memories:not(:empty) { margin-top: 8px; color: #bbe7eb }
-#music { padding-inline: 10px }
 nav button[aria-pressed="true"] { background: #e0ff93; color: #1a3323 }
 form { flex-wrap: wrap }
 #city { flex-basis: 100%; border-bottom: 1px solid #ffffff26; border-radius: 20px 20px 0 0 }
@@ -203,4 +202,5 @@ form:has(#names:not([hidden])) { border-radius: 20px }
 @media (max-width: 410px) {
   nav button { padding-inline: 7px; font-size: 12px }
   nav { gap: 3px }
+  nav:has(#admin:not([hidden])) #music span { display: none }
 }

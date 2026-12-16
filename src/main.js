@@ -240,6 +240,7 @@ document.querySelector('#close').onclick = () => {
   }
 }
 if (location.pathname === '/admin' || location.pathname === '/admin/') {
+  document.querySelector('#exchange').hidden = false
   admin.hidden = false
   admin.onclick = () => {
     managing = !managing
