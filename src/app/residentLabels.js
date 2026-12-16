@@ -1,5 +1,8 @@
 import { Vector3 } from 'three'
 
+import { speechSounds } from './speechSounds.js'
+import { speechSymbol } from './speechSymbol.js'
+
 export const residentLabels = (container, camera) => {
   const point = new Vector3()
   const pool = []
@@ -12,11 +15,12 @@ export const residentLabels = (container, camera) => {
     height = h
   }
 
-  const place = (index, name, selected) => {
+  const place = (index, { name, encounter }, selected) => {
     const x = Math.round((point.x + 1) * width / 2)
     const y = Math.round((1 - point.y) * height / 2)
     const label = pool[index] ?? { element: document.createElement('span') }
     const { element } = label
+    const symbol = speechSymbol(encounter)
 
     if (index === pool.length) {
       pool.push(label)
@@ -28,6 +32,21 @@ export const residentLabels = (container, camera) => {
     if (label.name !== name) {
       element.textContent = '@' + name
       label.name = name
+      label.encounter = null
+    }
+    if (symbol) {
+      if (label.encounter !== encounter) {
+        const bubble = label.bubble ?? document.createElement('b')
+
+        bubble.dataset.speech = symbol
+        bubble.textContent = speechSounds(encounter)
+        element.append(bubble)
+        label.bubble = bubble
+        label.encounter = encounter
+      }
+    } else if (label.encounter) {
+      label.bubble.remove()
+      label.encounter = null
     }
     if (label.selected !== selected) {
       element.classList.toggle('selected', selected)
@@ -52,7 +71,7 @@ export const residentLabels = (container, camera) => {
           point.y += .32
           point.applyMatrix4(details.matrixWorld).project(camera)
           if (Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1) {
-            place(count, person.name, person === selected)
+            place(count, person, person === selected)
             count++
           }
         }

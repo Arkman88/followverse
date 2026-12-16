@@ -4,16 +4,16 @@ import { evening } from './schedule.js'
 
 export const FRIEND_AT = 3
 const MAX_CONTACTS = 6
-const TALK_SECONDS = 5
+export const TALK_SECONDS = 5
 
 const eligible = ({ period, encounter, availableAt, mood, activity, carrying }, time) =>
   (period === null || period === evening) && carrying === false && time >= availableAt && encounter === null &&
   (mood === '👣' || activity === rest.activity || activity === evening.activity || mood === DANCE_MOOD)
 
-const face = (person, other, activity, mood, time) => {
+const face = (person, other, activity, mood, time, reply = false, topic) => {
   const { angle, trait } = person
 
-  person.encounter = { activity, mood, remaining: TALK_SECONDS, angle, partner: other.id }
+  person.encounter = { activity, mood, remaining: TALK_SECONDS, reply, topic, angle, partner: other.id }
   person.angle = Math.atan2(other.x - person.x, other.z - person.z)
   person.availableAt = time + trait.pause
   person.history.unshift(activity)
@@ -54,16 +54,17 @@ const meet = (region, first, second, time) => {
     const { trait } = giver
 
     face(giver, receiver, 'Дарит ' + trait.gift + ' @' + receiver.name, '🎁', time)
-    face(receiver, giver, 'Принимает подарок от @' + giver.name, trait.icon, time)
+    face(receiver, giver, 'Принимает подарок от @' + giver.name, trait.icon, time, true)
     if (remote !== true) {
       bond.gifts++
       remember(region, [giver.id, receiver.id], '@' + giver.name + ' → @' + receiver.name + ' · ' + trait.icon + ' ' + trait.gift)
     }
   } else {
+    const topic = introduction ? undefined : first.id + second.id + meetings
     const greeting = introduction ? 'Знакомится с @' : friends ? 'Беседует с другом @' : 'Общается с @'
 
-    face(first, second, greeting + second.name, introduction ? '👋' : '💬', time)
-    face(second, first, 'Слушает @' + first.name, friends ? '🤗' : '😊', time)
+    face(first, second, greeting + second.name, introduction ? '👋' : '💬', time, false, topic)
+    face(second, first, 'Слушает @' + first.name, friends ? '🤗' : '😊', time, true, topic)
     if (remote !== true && (introduction || meetings === FRIEND_AT)) {
       remember(region, [first.id, second.id], names + (friends ? ' теперь друзья' : ' познакомились'))
     }

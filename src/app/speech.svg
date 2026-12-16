@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="24" viewBox="0 0 480 24" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="honey" cx=".36" cy=".23" r=".8">
+      <stop stop-color="#fff590"/>
+      <stop offset=".58" stop-color="#ffce35"/>
+      <stop offset="1" stop-color="#ff9027"/>
+    </radialGradient>
+    <radialGradient id="berry" cx=".32" cy=".16" r=".87">
+      <stop stop-color="#ff9a95"/>
+      <stop offset=".53" stop-color="#ff4667"/>
+      <stop offset="1" stop-color="#cf144e"/>
+    </radialGradient>
+    <linearGradient id="mint" x2=".3" y2="1">
+      <stop stop-color="#76f6d4"/>
+      <stop offset="1" stop-color="#009a9a"/>
+    </linearGradient>
+    <linearGradient id="orchid" x2=".4" y2="1">
+      <stop stop-color="#ff9be7"/>
+      <stop offset=".52" stop-color="#a66aff"/>
+      <stop offset="1" stop-color="#5842d7"/>
+    </linearGradient>
+    <linearGradient id="flame" x2="0" y2="1">
+      <stop stop-color="#ffb21a"/>
+      <stop offset=".6" stop-color="#ff6424"/>
+      <stop offset="1" stop-color="#f22f50"/>
+    </linearGradient>
+    <linearGradient id="petal" x2="0" y2="1">
+      <stop stop-color="#ffbce6"/>
+      <stop offset="1" stop-color="#ff4283"/>
+    </linearGradient>
+    <path id="shine" d="M0-3Q.4-.5 2.7 0 .4.4 0 3-.4.4-2.7 0-.4-.5 0-3" fill="#ffb71c"/>
+    <ellipse id="bloom" cx="12" cy="6.6" rx="4.6" ry="5.6" fill="url(#petal)"/>
+  </defs>
+
+  <g id="wave">
+    <path d="M2 9Q.8 5 4 3M20 13q3 3 0 7" fill="none" stroke="#32b7cf" stroke-width="1.8"/>
+    <g transform="rotate(-22 12 12)">
+      <path fill="url(#honey)" stroke="#ed9025" stroke-width=".6" d="M6 14V6a1.4 1.4 0 0 1 2.8 0v5h.5V3.6a1.4 1.4 0 0 1 2.8 0V11h.5V5a1.4 1.4 0 0 1 2.8 0v7h.5V8a1.4 1.4 0 0 1 2.8 0v7C19 23 10 25 6 19l-3.4-5c-1.3-2.3 1-3.7 3.4 0Z"/>
+      <path d="M6 14q3-1 4 3" fill="none" stroke="#e89024" stroke-width="1.3"/>
+    </g>
+    <use href="#shine" x="19" y="5"/>
+  </g>
+
+  <g id="smile" transform="translate(24)">
+    <circle cx="12" cy="12" r="10.8" fill="url(#honey)"/>
+    <path d="M5 6.8Q7 4 10 4" fill="none" stroke="#fffac5" stroke-width="1.6"/>
+    <path d="M5.5 14h1.4m10.2 0h1.4" stroke="#ff8370" stroke-width="3"/>
+    <path d="M6 11q2-3.6 4 0m4 0q2-3.6 4 0" fill="none" stroke="#512c35" stroke-width="1.8"/>
+    <path d="M8 13.5q4 1 8 0c-.5 7-7.5 7-8 0" fill="#602536"/>
+    <path d="M9.4 17q2.6-2 5.2 0-2.6 3.3-5.2 0" fill="#ff7183"/>
+  </g>
+
+  <g id="fire" transform="translate(48)">
+    <path fill="url(#flame)" d="M12 23C3 23 1 15 5 8q.4 3 2.5 4C6 7 12 6 11 1q7 3 6 11 2-1 2-4c5 7 1 15-7 15"/>
+    <path fill="url(#honey)" d="M12 22.5q-7-.5-4-8l1.6 2Q13 13 12 9c7 6 6 13 0 13.5"/>
+    <path fill="#fff9c2" d="M12 22q-4 0 1-6 3 6-1 6"/>
+  </g>
+
+  <g id="heart" transform="translate(72)">
+    <path fill="url(#berry)" d="M12 22C9 21 1 14 1 9 1 2 8 1 12 6c4-5 11-4 11 3 0 5-8 12-11 13"/>
+    <path d="M4 9q.5-3 3.4-3" stroke="#ffede8" stroke-width="2" fill="none"/>
+    <path d="M18 9q.4 3 3 3-2.6.5-3 3-.5-2.5-3-3 2.5 0 3-3" fill="white"/>
+  </g>
+
+  <g id="gift" transform="translate(96)">
+    <path d="M12 8C-2 7 8-4 12 8c4-12 14-1 0 0" fill="none" stroke="#fa4169" stroke-width="2.8"/>
+    <rect x="3" y="9" width="18" height="13" rx="3" fill="url(#mint)"/>
+    <rect x="3" y="10" width="18" height="4" fill="#005266" opacity=".22"/>
+    <rect x="1.5" y="7" width="21" height="5.5" rx="2" fill="url(#mint)"/>
+    <path d="M9.5 7h5v15h-5Z" fill="url(#berry)"/>
+    <path d="M4 8.5h4" stroke="#defffa" stroke-width="1.3"/>
+  </g>
+
+  <g id="apple" transform="translate(120)">
+    <path d="M12 10q-1-5 2-8" stroke="#763b37" stroke-width="2.2" fill="none"/>
+    <path d="M12 7Q5 8 4 1q7-1 8 6" fill="url(#mint)"/>
+    <path fill="url(#berry)" d="M12 8C1 1 0 15 6 21c2.5 2.5 4 .3 6 .3s3.5 2.2 6-.3c6-6 5-20-6-13"/>
+    <path d="M6 13q0-2.3 2-3" fill="none" stroke="#ffdad7" stroke-width="2"/>
+  </g>
+
+  <g id="flower" transform="translate(144)">
+    <use href="#bloom"/>
+    <use href="#bloom" transform="rotate(60 12 12)"/>
+    <use href="#bloom" transform="rotate(120 12 12)"/>
+    <use href="#bloom" transform="rotate(180 12 12)"/>
+    <use href="#bloom" transform="rotate(240 12 12)"/>
+    <use href="#bloom" transform="rotate(300 12 12)"/>
+    <circle cx="12" cy="12" r="5" fill="url(#honey)"/>
+    <circle cx="10.6" cy="10.4" r="1.2" fill="#fff9cb"/>
+  </g>
+
+  <g id="basket" transform="translate(168)">
+    <path d="M5 12C5-1 19-1 19 12" stroke="#ba632f" stroke-width="2.6" fill="none"/>
+    <circle cx="8" cy="10" r="4" fill="url(#berry)"/>
+    <path d="M12 12q0-7 5-7l-1 4 6-2-3 6" fill="url(#mint)"/>
+    <path d="M2 11h20l-2.5 9q-.5 2-3 2h-9q-2.5 0-3-2Z" fill="url(#honey)"/>
+    <path d="M5 17h14M8 13l1 7m7-7-1 7" stroke="#d27727" stroke-width="1.6"/>
+    <rect x="1" y="10" width="22" height="4" rx="2" fill="#ed8832"/>
+  </g>
+
+  <g id="music" transform="translate(192)">
+    <path fill="url(#orchid)" d="M10 18c0 5-9 6-9 1q0-4.5 6-4V7q0-2 2-2.5l10-2.4q2-.5 2 1.8V15c0 5-9 6-9 1q0-4.5 6-4V7l-8 2Z"/>
+    <use href="#shine" x="3" y="9"/>
+    <use href="#shine" x="20" y="21" transform="translate(5 5) scale(.75)"/>
+  </g>
+
+  <g id="sun" transform="translate(216)">
+    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" stroke="#ff9824" stroke-width="2.6"/>
+    <circle cx="12" cy="12" r="6.6" fill="url(#honey)"/>
+    <path d="M8 10q1-2 3-2" fill="none" stroke="#fffaca" stroke-width="1.6"/>
+  </g>
+  <g id="moon" transform="translate(240)">
+    <path d="M10 2C-4 6 2 26 16 22q5-2 6-7C11 20 6 9 10 2" fill="url(#orchid)"/>
+    <use href="#shine" x="16" y="6"/>
+    <use href="#shine" x="20" y="11"/>
+  </g>
+  <g id="star" transform="translate(264)">
+    <path fill="url(#honey)" d="M10 3q2-4 4 0l2.2 4.3 5 .8q3.5.6 1 3.3L18.5 15l.9 5q.5 3.3-2.6 1.8L12 19.4l-4.8 2.4Q4 23.3 4.6 20l.9-5-3.7-3.6Q-.7 8.7 2.8 8.1l5-.8Z"/>
+    <path d="M9 10q2-1 3-5" stroke="#fffbd2" stroke-width="2" fill="none"/>
+  </g>
+  <g id="water" transform="translate(288)">
+    <path fill="url(#mint)" d="M1 18C10 18 5 2 16 4q5 1 6 6-8-4-6 3 1 4 7 3Q14 27 1 18"/>
+    <path d="M4 19q6 1 8-6 0 6 7 5-8 7-15 1" fill="#2985ed"/>
+    <circle cx="5" cy="8" r="2" fill="#65dbff"/>
+  </g>
+  <g id="fish" transform="translate(312)">
+    <path d="M15 12Q24 1 22 10l-.6 2 .6 2q2 9-7-2" fill="url(#flame)"/>
+    <path d="M1 12q8-14 17 0-9 14-17 0" fill="url(#honey)"/>
+    <path d="M11 7q-3 5 0 10" stroke="#fff6e3" stroke-width="2.6" fill="none"/>
+    <circle cx="6" cy="11" r="1.5" fill="#3e2d4d"/>
+    <circle cx="3" cy="4" r="1.7" fill="#5acdfa"/>
+  </g>
+  <g id="tree" transform="translate(336)">
+    <rect x="10" y="12" width="4" height="11" rx="1.5" fill="#a85b34"/>
+    <path d="M6 18C0 18 0 9 5 8 5-1 19-1 19 8c6 2 4 12-3 10q-4 3-10 0" fill="url(#mint)"/>
+    <circle cx="10" cy="8" r="5" fill="#96df55"/>
+    <circle cx="15" cy="13" r="2.4" fill="url(#berry)"/>
+  </g>
+  <g id="leaf" transform="translate(360)">
+    <path d="M5 19C0 5 15 6 21 2q2 22-16 17" fill="url(#mint)"/>
+    <path d="M5 19C0 5 15 6 21 2Z" fill="#9ce24c"/>
+    <path d="M3 22 16 9" stroke="#227d64" stroke-width="2"/>
+  </g>
+  <g id="cloud" transform="translate(384)">
+    <circle cx="16" cy="8" r="6.5" fill="url(#honey)"/>
+    <path d="M6 20C0 20 0 11 5 11c0-8 12-9 13 0 6 0 6 9 0 9Z" fill="#85baff"/>
+    <path d="M5 17c-4 0-4-6 1-6 0-7 10-8 11 0 5 0 5 6 1 6Z" fill="#d3efff"/>
+  </g>
+  <g id="rain" transform="translate(408)">
+    <path d="M6 14C0 14 0 6 6 6c1-7 12-7 12 0 6 0 6 8 0 8Z" fill="url(#orchid)"/>
+    <path d="M7 17l-2 3m8-3-3 5m9-5-2 3" stroke="#36bafa" stroke-width="2.8"/>
+  </g>
+  <g id="mushroom" transform="translate(432)">
+    <path d="M9 10h6l2 9q0 4-5 4t-5-4Z" fill="#f4bd88"/>
+    <path d="M10 15h4l1 4q0 3-4 2t-1-6" fill="#ffe4bf"/>
+    <path d="M4 14C-3 14 3 1 12 1s15 13 8 13Z" fill="url(#berry)"/>
+    <g fill="#fff3da">
+      <circle cx="11" cy="5" r="2.4"/>
+      <circle cx="6" cy="10" r="1.7"/>
+      <circle cx="17" cy="9" r="2"/>
+    </g>
+  </g>
+  <g id="house" transform="translate(456)">
+    <rect x="4" y="9" width="16" height="13" rx="2" fill="url(#honey)"/>
+    <path d="M3 12 12 4l9 8" stroke="#fa4861" stroke-width="4" fill="#ff7953"/>
+    <path d="M9 22v-5a3 3 0 0 1 6 0v5Z" fill="#8e4d4c"/>
+    <circle cx="12" cy="10" r="2" fill="#fff6cd"/>
+  </g>
+</svg>

@@ -6,6 +6,8 @@ import { test } from 'node:test'
 
 import { world } from '../server/world.js'
 import { describeSocial } from '../src/app/describeSocial.js'
+import { speechSounds } from '../src/app/speechSounds.js'
+import { speechSymbol } from '../src/app/speechSymbol.js'
 import { spreadDance } from '../src/valley/fireDance.js'
 import { addResident, advance } from '../src/valley/life.js'
 import { personalSpace } from '../src/valley/personalSpace.js'
@@ -29,6 +31,8 @@ test('Friendship, walks, gifts and dance survive saving a legacy world twice', a
   advance(residents, 0, 1100)
   await spreadDance([region], 0)
   await spreadDance([region], 1)
+  const topics = new Set()
+
   for (let visit = 1; visit <= 4; visit++) {
     advance(residents, 0, 1100, true)
     first.x = 3
@@ -40,16 +44,37 @@ test('Friendship, walks, gifts and dance survive saving a legacy world twice', a
     assert.equal(second.encounter.partner, first.id)
     assert.equal(first.contacts.get(second.id).meetings, visit)
     assert.equal(first.contacts.get(second.id), second.contacts.get(first.id))
+    const halfway = first.encounter.remaining / 2
+    const opening = speechSymbol(first.encounter)
+    const call = speechSounds(first.encounter)
+    const answer = speechSounds(second.encounter)
+
+    assert.match(call, /[А-Яа-я]/)
+    assert.match(answer, /[А-Яа-я]/)
+    assert.notEqual(call, answer)
+    assert.equal(speechSounds({ ...first.encounter, remaining: halfway + .1 }), call)
+
+    if (visit === 1 || visit === 4) {
+      assert.equal(opening, visit === 1 ? 'wave' : 'gift')
+    } else {
+      assert.ok(opening)
+      topics.add(opening)
+    }
+    assert.equal(speechSymbol(second.encounter), undefined)
+    assert.equal(speechSymbol({ ...first.encounter, remaining: halfway }), undefined)
+    assert.ok(speechSymbol({ ...second.encounter, remaining: halfway }))
     if (visit === 3) {
       assert.equal(first.destination, second.destination)
       assert.equal(first.wait, second.wait)
     }
   }
+  assert.equal(topics.size, 2)
   assert.equal(first.encounter.mood, '🎁')
   assert.equal(first.contacts.get(second.id).gifts, 1)
   advance(residents, 0, 1320, true)
   await spreadDance([region], 400, true)
   assert.equal(first.encounter, null)
+  assert.equal(speechSymbol(first.encounter), undefined)
   assert.equal(first.mood, '😴')
   server.save()
   const saved = JSON.parse(readFileSync(path))

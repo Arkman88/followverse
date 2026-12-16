@@ -36,6 +36,41 @@ section { font-size: 13px; margin-top: 6px }
   font-size: 11px; line-height: 13px; font-weight: 600; white-space: nowrap;
 }
 #resident-labels .selected { z-index: 1; background: #ffe497; color: #112935 }
+#resident-labels span:has([data-speech]) { z-index: 2 }
+[data-speech] {
+  position: absolute; bottom: calc(100% + 7px); left: 50%; translate: -50% 0;
+  display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px;
+  background: #fff9e7; border-radius: 16px; color: #343048; font-size: 14px; line-height: 18px;
+  filter: drop-shadow(0 2px 3px #14283455);
+}
+[data-speech]::before {
+  content: ""; flex: 0 0 24px; height: 24px;
+  background: url('./speech.svg') no-repeat calc(var(--symbol) * -24px) center;
+}
+[data-speech]::after {
+  content: ""; position: absolute; top: 100%; left: 50%; translate: -50% 0;
+  border: 7px solid transparent; border-bottom: 0; border-top-color: #fff9e7;
+}
+[data-speech="wave"] { --symbol: 0 }
+[data-speech="smile"] { --symbol: 1 }
+[data-speech="fire"] { --symbol: 2 }
+[data-speech="heart"] { --symbol: 3 }
+[data-speech="gift"] { --symbol: 4 }
+[data-speech="apple"] { --symbol: 5 }
+[data-speech="flower"] { --symbol: 6 }
+[data-speech="basket"] { --symbol: 7 }
+[data-speech="music"] { --symbol: 8 }
+[data-speech="sun"] { --symbol: 9 }
+[data-speech="moon"] { --symbol: 10 }
+[data-speech="star"] { --symbol: 11 }
+[data-speech="water"] { --symbol: 12 }
+[data-speech="fish"] { --symbol: 13 }
+[data-speech="tree"] { --symbol: 14 }
+[data-speech="leaf"] { --symbol: 15 }
+[data-speech="cloud"] { --symbol: 16 }
+[data-speech="rain"] { --symbol: 17 }
+[data-speech="mushroom"] { --symbol: 18 }
+[data-speech="house"] { --symbol: 19 }
 #profile, #memories { white-space: pre-line; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; margin-bottom: 6px }
 #memories:not(:empty) { margin-top: 8px; color: #bbe7eb }
 #music { padding-inline: 10px }
