@@ -20,7 +20,8 @@ export const tradeJournal = (regions, people, follow) => {
   let traveler
   const refresh = ({ trip, total = 0, history = [], stocks = {}, bonds = {} }, now) => {
     if (dialog.open) {
-      if (lastTotal !== total || names.size !== regions.length) {
+      if (lastTotal !== total || regions.some(({ key, name }) => key && names.get(key) !== name)) {
+        lastTotal = undefined
         for (const { key, name } of regions) {
           names.set(key, name)
         }

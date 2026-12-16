@@ -46,9 +46,9 @@ const dance = ({ context: { groups, time } }) => {
   for (const { region, audience, dancers, leader, known } of groups) {
     const { residents, social } = region
     const author = social.dance
-      ? residents.find(person => person.id === social.dance.author)
+      ? residents.find(person => person.id === social.dance.author) ?? region.former?.get(social.dance.author)
       : audience[Math.floor(Math.random() * audience.length)]
-    const starters = dancers > 0 ? audience.slice(0, dancers) : [leader ?? author]
+    const starters = dancers > 0 ? audience.slice(0, dancers) : [leader ?? (audience.includes(author) ? author : audience[0])]
 
     if (social.dance === undefined) {
       social.dance = { author: author.id, learned: [] }
@@ -107,11 +107,11 @@ export const spreadDance = async (regions, time, meetings = false) => {
   }
 }
 
-export const describeDance = ({ residents, social }) => {
+export const describeDance = ({ residents, social, former }) => {
   const tradition = social?.dance
 
   if (tradition) {
-    const author = residents.find(person => person.id === tradition.author)
+    const author = residents.find(person => person.id === tradition.author) ?? former?.get(tradition.author)
 
     return ' · Танец @' + author.name + ' · Освоили ' + tradition.learned.length
   }

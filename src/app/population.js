@@ -1,6 +1,6 @@
 import { socialSnapshot } from '../valley/socialSnapshot.js'
 import { regions, size } from '../world/regions.js'
-import { applyCityEdit } from './applyCityEdit.js'
+import { planMove } from '../relocation/planMove.js'
 import { createPopulation } from './createPopulation.js'
 import { shared, snapshot } from './sharedWorld.js'
 
@@ -10,8 +10,10 @@ const peopleKey = 'newearth.people.v2'
 const progressKey = 'newearth.development.v2'
 const savedGrowth = snapshot?.growth ?? JSON.parse(localStorage.getItem(progressKey) ?? '{}')
 const records = snapshot?.records ?? JSON.parse(localStorage.getItem(peopleKey) ?? '[]')
+const movesKey = 'newearth.moves.v1'
+const events = shared ? snapshot.moves : JSON.parse(localStorage.getItem(movesKey) ?? '[]')
 
-export const { people, place } = createPopulation(records, savedGrowth, savedSocial)
+export const { people, place, moves, replay } = createPopulation(records, savedGrowth, savedSocial, events)
 
 export const settle = (name, city) => {
   const record = city ? { name, city, placementRadius: size } : { name, city }
@@ -36,20 +38,31 @@ export const settleMany = (names, showArrival, cities) => {
   return entries.length
 }
 
-export const editLocalCity = (person, city, revision) => {
-  const { id, name } = person
-  const current = JSON.parse(localStorage.getItem(peopleKey) ?? '[]')
-  const record = current[id]
+export const saveLocalMoves = changes => {
+  const current = localStorage.getItem(peopleKey) ?? '[]'
+  const saved = localStorage.getItem(movesKey) ?? '[]'
+  const next = JSON.stringify([...moves.events, ...changes])
+  const alreadySaved = changes.every(({ arrived }) => arrived) && saved === next
 
-  if (record?.name === name && (record.cityEdit?.revision ?? 0) === revision && current.length === records.length) {
-    const cityEdit = { city, revision: revision + 1 }
-
-    record.cityEdit = cityEdit
-    localStorage.setItem(peopleKey, JSON.stringify(current))
-    records.splice(0, records.length, ...current)
-    applyCityEdit(person, cityEdit)
+  if ((alreadySaved || saved === JSON.stringify(moves.events)) && current === JSON.stringify(records)) {
+    if (alreadySaved === false) {
+      localStorage.setItem(movesKey, next)
+    }
+    for (const change of changes) {
+      moves.apply(change)
+    }
   } else {
     throw new Error('Мир изменился в другой вкладке. Обновите страницу.')
+  }
+}
+
+export const editLocalCity = (person, city, revision, trip) => {
+  const { event, error } = planMove(person, city, records.length, trip, Date.now())
+
+  if (person.cityRevision === revision && event) {
+    saveLocalMoves([event])
+  } else {
+    throw new Error(error ?? 'Город изменился. Откройте карточку заново.')
   }
 }
 

@@ -4,7 +4,7 @@ import { tradeRoute } from './trade/tradeRoute.js'
 import { advanceTrade } from './trade/advanceTrade.js'
 import { PCFSoftShadowMap, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three'
 
-import { applyCityEdit } from './app/applyCityEdit.js'
+import { moveRoutes } from './relocation/moveRoutes.js'
 import { matchResidents } from './app/matchResidents.js'
 import { setupNicknameSearch } from './app/setupNicknameSearch.js'
 import { setupCityEditor } from './app/setupCityEditor.js'
@@ -15,7 +15,7 @@ import { residentLabels } from './app/residentLabels.js'
 import { settlementLabels } from './app/settlementLabels.js'
 import { setupImport } from './app/setupImport.js'
 import { pickTarget } from './app/pickTarget.js'
-import { people, place, saveDevelopment, settle } from './app/population.js'
+import { moves, people, replay, saveDevelopment, saveLocalMoves, settle } from './app/population.js'
 import { requestWorld, shared, snapshot } from './app/sharedWorld.js'
 import { createValley } from './app/valley.js'
 import { cityName } from './geography/cityName.js'
@@ -67,10 +67,12 @@ const form = document.querySelector('form')
 const picker = cityPicker(city, document.querySelector('#cities'), hint)
 const tradeKey = 'newearth.trade.v1'
 const route = tradeRoute(space, camera, settlements)
+const journeys = moveRoutes(space, camera, settlements)
 let commerce = shared ? snapshot.trade ?? {} : JSON.parse(localStorage.getItem(tradeKey) ?? '{}')
 let traveler
 let destination
 let nextTrade = 0
+let localWrites = shared === false
 let dragged = false
 let selected = null
 let visited = null
@@ -114,33 +116,40 @@ const resize = () => {
     renderer.setSize(clientWidth, clientHeight, false)
   }
 }
-const locate = (point, { region, x, z, shiftX, shiftZ, id }, height) => {
+const locate = (point, person, height) => {
+  const { region, x, z, shiftX, shiftZ, id } = person
+  const journey = journeys.routes.get(person)
   const { root } = settlements.get(region)
 
+  if (journey) {
+    return point.copy(journey.position)
+  }
   if (traveler?.id === id) {
     return point.copy(route.position)
   }
   return point.set(x + shiftX, height, z + shiftZ).applyQuaternion(root.quaternion).add(root.position)
 }
-const describeOrigin = ({ region: { name, water, axis }, city, cityRevision }) => {
+const describeOrigin = ({ region, city, cityRevision, move, site, name }) => {
+  const { water, axis } = region
   const place = water ? 'Плавучее поселение' : 'Деревня'
   const coordinates = city ? ' · ≈ ' + city.ancient[1].toFixed(1) + '°, ' + city.ancient[0].toFixed(1) + '°' : ''
-  const origin = city ? cityName(city) : name
+  const origin = city ? cityName(city) : region.name
   const source = city?.estimated ? ' · Оценка по соседним городам' : ''
   const grouped = city && axis.angleTo(directionOf(city.ancient)) > .001
 
-  editCity.textContent = city ? 'Изменить город' : 'Указать город'
-  document.querySelector('#origin').textContent = cityRevision > 0
-    ? 'Город — ' + origin + ' · ' + place + ' «' + name + '»'
-    : (origin ?? name) + coordinates + source + ' · ' + place + (grouped ? ' в соседнем районе' : '')
+  card.querySelector('strong').textContent = '@' + name + ' · ' + site.role
+  editCity.disabled = Boolean(move)
+  editCity.textContent = move ? 'В пути' : city ? 'Изменить город' : 'Указать город'
+  document.querySelector('#origin').textContent = move ? origin + ' → ' + cityName(move.event.city)
+    : cityRevision > 0 ? 'Город — ' + origin + ' · ' + place + ' «' + region.name + '»'
+      : origin + coordinates + source + ' · ' + place + (grouped ? ' в соседнем районе' : '')
 }
 const selectResident = person => {
-  navigation.selectResident(locate(focusPoint, person, .48), selected?.region === person.region)
+  navigation.selectResident(locate(focusPoint, person, .48), person.move === undefined && selected?.region === person.region)
   visited = null
   selected = person
   refreshAt = 0
   card.hidden = false
-  card.querySelector('strong').textContent = '@' + person.name + ' · ' + person.site.role
   describeOrigin(person)
   hint.textContent = person.region.name
 }
@@ -154,22 +163,29 @@ const track = () => {
 
     profile.textContent = social.profile
     memories.textContent = social.memories
-    info.textContent = clockText(selected.minutes) + ' · ' + mood + ' ' + activity
-    if (selected === traveler) {
+    if (selected.move) {
+      info.textContent = journeys.status(selected)
+    } else if (selected === traveler) {
       const activity = route.boat.visible ? 'Спит в лодке' : 'Спит у походного костра'
 
       info.textContent = selected.mood === '😴' ? '😴 ' + activity
         : selected.mood === '🌅' ? '🌅 ' + selected.activity
         : '🧺 ' + commerce.trip.offer + ' ⇄ ' + commerce.trip.payment + ' · ' + destination.name
+    } else {
+      info.textContent = clockText(selected.minutes) + ' · ' + mood + ' ' + activity
     }
     historyList.textContent = history.join(' ← ')
     refreshAt = time + .25
   }
 }
-const register = ({ region }) => {
+const register = (region, added = false) => {
   if (settlements.has(region) === false) {
     const settlement = createValley(region)
 
+    if (added) {
+      prepareSettlement(region.axis)
+      sky.clearTrees(region.axis)
+    }
     labels.add(settlement)
     settlements.set(region, settlement)
     space.add(settlement.root)
@@ -192,7 +208,14 @@ renderer.shadowMap.type = PCFSoftShadowMap
 canvas.addEventListener('wheel', clearSelection)
 resize()
 new ResizeObserver(resize).observe(canvas)
-people.forEach(register)
+for (const region of regions) {
+  if (region.key) {
+    register(region)
+  }
+}
+for (const person of moves.active.values()) {
+  journeys.sync(person)
+}
 updatePopulationCount()
 showSearchHint()
 window.addEventListener('pagehide', saveDevelopment)
@@ -247,7 +270,7 @@ canvas.onclick = ({ clientX, clientY }) => {
   if (dragged === false && pointer.set(clientX, clientY).distanceToSquared(start) < 25) {
     pointer.set((clientX - left) * 2 / width - 1, 1 - (clientY - top) * 2 / height)
     ray.setFromCamera(pointer, camera)
-    const hit = pickTarget(ray, settlements.values(), route, traveler)
+    const hit = pickTarget(ray, settlements.values(), route, traveler, journeys.routes)
 
     if (hit?.resident) {
       selectResident(hit.resident)
@@ -259,11 +282,7 @@ canvas.onclick = ({ clientX, clientY }) => {
 const showArrival = person => {
   const { region } = person
 
-  if (region.residents.length === 1) {
-    prepareSettlement(region.axis)
-    sky.clearTrees(region.axis)
-  }
-  register(person)
+  register(region, true)
   updatePopulationCount()
   if (selected?.region === region) {
     describeOrigin(selected)
@@ -291,7 +310,14 @@ const applyGrowth = ({ growth, social, trade }) => {
   }
 }
 
-const refreshOrigin = () => {
+const refreshMove = person => {
+  register(person.move?.target ?? person.region, true)
+  journeys.sync(person)
+  refreshAt = 0
+  if (selected === person && person.move) {
+    journeys.update(Date.now(), time)
+    navigation.selectResident(locate(focusPoint, person, .48), false)
+  }
   if (selected) {
     describeOrigin(selected)
     hint.textContent = selected.region.name
@@ -302,16 +328,10 @@ const refreshOrigin = () => {
 const synchronize = async record => {
   const offset = people.length
   const result = await requestWorld(offset, record)
+  const changes = result.moves ?? []
 
-  for (const entry of result.records.slice(people.length - offset)) {
-    showArrival(place(entry))
-  }
-  for (const [id, edit] of result.cityEdits ?? []) {
-    if (applyCityEdit(people[id], edit)) {
-      refreshOrigin()
-    }
-  }
-  if (people.length === result.total) {
+  if (result.total >= people.length && changes.length >= moves.events.length) {
+    replay(result.records.slice(people.length - offset), changes.slice(moves.events.length), showArrival, refreshMove)
     applyGrowth(result)
   }
   return result.added
@@ -319,7 +339,7 @@ const synchronize = async record => {
 
 if (admin.hidden === false) {
   setupImport(openImport, synchronize, showArrival)
-  setupCityEditor(editCity, () => selected, synchronize, refreshOrigin)
+  setupCityEditor(editCity, () => selected, synchronize, refreshMove, () => commerce.trip)
 }
 
 const poll = async () => {
@@ -431,7 +451,23 @@ renderer.setAnimationLoop(now => {
   previous = now
   time += dt
   if (time >= nextTrade) {
-    if (shared === false && advanceTrade(commerce, regions, timestampMs)) {
+    if (localWrites && moves.active.size) {
+      const arrivals = moves.arrivals(timestampMs)
+
+      if (arrivals.length) {
+        try {
+          saveLocalMoves(arrivals)
+          for (const { id } of arrivals) {
+            refreshMove(people[id])
+          }
+        } catch (error) {
+          hint.textContent = error.message
+          localWrites = false
+          window.removeEventListener('pagehide', saveDevelopment)
+        }
+      }
+    }
+    if (localWrites && advanceTrade(commerce, regions, timestampMs)) {
       localStorage.setItem(tradeKey, JSON.stringify(commerce))
     }
     traveler = people[commerce.trip?.id]
@@ -439,6 +475,7 @@ renderer.setAnimationLoop(now => {
     refreshJournal(commerce, timestampMs)
     nextTrade = time + .25
   }
+  journeys.update(timestampMs, time)
   route.update(commerce.trip, traveler, destination, timestampMs, time)
   for (const { residents, axis } of regions) {
     advance(residents, dt, localMinutes(axis, timestampMs), elapsed > 30, commerce.trip, timestampMs)
@@ -447,7 +484,7 @@ renderer.setAnimationLoop(now => {
     nextDance = time + DANCE_STEP_SECONDS
     spreadDance(regions, time, true).catch(console.error)
   }
-  if (time >= nextSave) {
+  if (localWrites && time >= nextSave) {
     saveDevelopment()
     nextSave = time + 5
   }

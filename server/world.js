@@ -3,7 +3,7 @@ import { advanceTrade } from '../src/trade/advanceTrade.js'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
-import { applyCityEdit } from '../src/app/applyCityEdit.js'
+import { planMove } from '../src/relocation/planMove.js'
 import { createPopulation } from '../src/app/createPopulation.js'
 import { planArrivals } from '../src/app/planArrivals.js'
 import { cityPosition } from '../src/geography/cityPosition.js'
@@ -17,13 +17,12 @@ import { migrateWorld } from './migrateWorld.js'
 export const world = path => {
   const data = migrateWorld(JSON.parse(readFileSync(path, 'utf8')))
   const { records, growth, trade = {} } = data
-  const { place, people } = createPopulation(records, growth, data.social)
-  const restored = Object.fromEntries(regions.filter(({ residents }) => residents.length > 0)
+  const { place, people, moves } = createPopulation(records, growth, data.social, data.moves)
+  const restored = Object.fromEntries(regions.filter(({ residents, key }) => residents.length > 0 || key && Object.hasOwn(growth, key))
     .map(({ key, growth: { level, progress, experience } }) => [key, { level, progress, experience }]))
   const rows = JSON.parse(readFileSync(new URL('../public/cities.json', import.meta.url), 'utf8'))
   const position = cityPosition(rows)
   const cities = new Map(rows.map(row => [row[0], row]))
-  const cityEdits = new Map(records.flatMap(({ cityEdit }, id) => cityEdit ? [[id, cityEdit]] : []))
   const resolveCity = cityId => {
     const row = cities.get(cityId)
 
@@ -34,19 +33,32 @@ export const world = path => {
 
     return Object.keys(social).length > 0 ? { social } : {}
   }
-  const save = () => {
-    Object.assign(data, socialFields())
+  const save = (changes = []) => {
+    const next = changes.length ? { ...data, moves: [...moves.events, ...changes] } : data
+    const targets = new Set(changes.filter(({ arrived }) => arrived).map(({ id }) => people[id].move.target.key))
+
+    Object.assign(next, socialFields())
     for (const { key, residents, growth: { level, progress, experience } } of regions) {
-      if (residents.length > 0) {
+      if (residents.length > 0 || targets.has(key)) {
         growth[key] = { level, progress, experience }
       }
     }
-    writeFileSync(path + '.tmp', JSON.stringify(data), { mode: 0o600, flush: true })
+    writeFileSync(path + '.tmp', JSON.stringify(next), { mode: 0o600, flush: true })
     renameSync(path + '.tmp', path)
+    for (const event of changes) {
+      moves.apply(event)
+    }
+    if (changes.length) {
+      data.moves = moves.events
+    }
   }
   const tick = () => {
     const now = Date.now()
+    const arrivals = moves.arrivals(now)
 
+    if (arrivals.length) {
+      save(arrivals)
+    }
     if (advanceTrade(trade, regions, now)) {
       data.trade = trade
       save()
@@ -60,7 +72,7 @@ export const world = path => {
     ...socialFields(),
     ...(data.trade ? { trade } : {}),
     records: records.slice(offset),
-    ...(offset > 0 && cityEdits.size > 0 ? { cityEdits: [...cityEdits] } : {}),
+    ...(moves.events.length ? { moves: moves.events } : {}),
     total: records.length,
     growth: regions.map(({ growth: { level, progress, experience } }) => ({ level, progress, experience }))
   })
@@ -113,18 +125,16 @@ export const world = path => {
 
     if (Number.isSafeInteger(id) && person && person.name === name && city?.ancient) {
       if (person.cityRevision === revision) {
-        const cityEdit = { city, revision: revision + 1 }
-        const original = records[id]
+        const { event, error } = planMove(person, city, records.length, trade.trip, Date.now())
 
-        records[id] = { ...original, cityEdit }
-        try {
-          save()
-        } catch {
-          records[id] = original
-          return 'Не удалось сохранить город. Повторите попытку.'
+        if (error) {
+          return error
         }
-        cityEdits.set(id, cityEdit)
-        applyCityEdit(person, cityEdit)
+        try {
+          save([event])
+        } catch {
+          return 'Не удалось сохранить переезд. Повторите попытку.'
+        }
         return null
       }
       return 'Город уже изменился. Заново откройте карточку жителя.'

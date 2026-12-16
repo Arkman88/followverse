@@ -20,7 +20,7 @@ export const cityPicker = (field, list, hint, onEdit) => {
       list.replaceChildren(...options.map(({ option }) => new Option(option, option)))
     }
     if (selected?.ancient && onEdit) {
-      hint.textContent = selected.label + ' · Житель останется в своём поселении.'
+      hint.textContent = selected.label + ' · Житель отправится в путь.'
     } else if (selected?.ancient) {
       const [longitude, latitude] = selected.ancient
       const mode = heightAt(longitude, latitude) < 0 ? 'Море · поселение на плотах' : 'Суша · деревня'
@@ -32,7 +32,7 @@ export const cityPicker = (field, list, hint, onEdit) => {
     } else if (query) {
       hint.textContent = search ? 'Выберите город из списка с учётом страны' : 'Загружаю каталог городов…'
     } else {
-      hint.textContent = onEdit ? 'Поселение, связи и прогресс сохранятся.' : 'Без города место для жителя выберется автоматически'
+      hint.textContent = onEdit ? 'Выберите город для переселения.' : 'Без города место для жителя выберется автоматически'
     }
     if (onEdit) {
       onEdit(selected?.ancient ? selected : null)

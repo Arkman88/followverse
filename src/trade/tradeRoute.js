@@ -1,15 +1,19 @@
+import { boatGeometry } from './boatGeometry.js'
 import { travelClock } from './travelClock.js'
 import { travelFraction } from './travelFraction.js'
 import { night } from '../valley/schedule.js'
 import { batch } from '../valley/batch.js'
 import { campfire, STONE_COUNT } from '../valley/campfire.js'
 import { forestTrail } from './forestTrail.js'
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Line, LineDashedMaterial, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Line, LineDashedMaterial, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
 import { fire } from '../valley/layout.js'
 import { crowd } from '../valley/crowd.js'
 import { travelSurface } from './travelSurface.js'
 
 const steps = 256
+const hull = boatGeometry()
+const timber = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 })
+const waterline = .13
 
 export const tradeRoute = (space, camera, settlements) => {
   const sample = travelSurface(settlements)
@@ -17,7 +21,7 @@ export const tradeRoute = (space, camera, settlements) => {
   const vertices = new Float32BufferAttribute(new Float32Array((steps + 1) * 3), 3)
   const line = new Line(geometry, new LineDashedMaterial({ color: 0xffdc78, dashSize: 4, gapSize: 3 }))
   const party = new Group()
-  const boat = new Mesh(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: 0x995233 }))
+  const boat = new Mesh(hull, timber)
   const bivouac = new Group()
   const stones = batch(bivouac, new SphereGeometry(1, 6, 4), STONE_COUNT)
   const logs = batch(bivouac, new CylinderGeometry(1, 1, 1, 6), 10)
@@ -44,19 +48,19 @@ export const tradeRoute = (space, camera, settlements) => {
     }
   }
   let departure
-  const update = (trip, traveler, destination, now, time) => {
+  const update = (trip, traveler, destination, now, time, oneWay = false) => {
     party.visible = Boolean(traveler && destination)
     line.visible = party.visible
     if (party.visible) {
       const { start } = trip
       const { region, id, name, water } = traveler
       const { progress, asleep, waiting } = travelClock(trip, now)
-      const fraction = travelFraction(progress)
-      const returning = progress >= .5
+      const fraction = travelFraction(progress, oneWay)
+      const returning = oneWay === false && progress >= .5
       const resting = fraction === 1
       let ground
 
-      if (departure !== start) {
+      if (departure !== start || members[0]?.id !== id) {
         departure = start
         trail = forestTrail(space, camp(origin, region), camp(goal, destination))
         members[0] = { id, name, water, x: 0, z: 0, shiftX: 0, shiftZ: 0, carrying: true }
@@ -85,15 +89,15 @@ export const tradeRoute = (space, camera, settlements) => {
       if (bivouac.visible) {
         animateFire(time)
       }
-      party.position.copy(direction).multiplyScalar(ground.radius + (boat.visible ? .24 : .04))
+      party.position.copy(direction).multiplyScalar(ground.radius + (boat.visible ? waterline : .04))
       party.scale.setScalar(Math.max(1, camera.position.distanceTo(party.position) * .025))
       model.draw(members, time)
     }
   }
 
   geometry.setAttribute('position', vertices)
-  boat.scale.set(.49, .18, 1.04)
-  boat.position.y = -.13
+  boat.castShadow = true
+  boat.receiveShadow = true
   bivouac.position.x = .95 - fire.x
   party.add(boat, bivouac)
   party.visible = line.visible = false

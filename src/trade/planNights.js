@@ -4,7 +4,7 @@ import { solarMinutes } from '../world/solarClock.js'
 import { travelFraction } from './travelFraction.js'
 
 // Solar time along the shared arc is independent of client-side forest detours.
-export const planNights = (origin, goal, start, duration, elapsed = 0) => {
+export const planNights = (origin, goal, start, duration, elapsed = 0, oneWay = false) => {
   const rotation = new Quaternion().setFromUnitVectors(origin, goal)
   const turn = new Quaternion()
   const point = new Vector3()
@@ -13,7 +13,7 @@ export const planNights = (origin, goal, start, duration, elapsed = 0) => {
   let lastStop = -Infinity
 
   for (let active = elapsed; active < duration; active += 1000) {
-    const fraction = travelFraction(active / duration)
+    const fraction = travelFraction(active / duration, oneWay)
     const stop = start + active + delay
     const position = point.copy(origin).applyQuaternion(turn.identity().slerp(rotation, fraction))
     const minutes = solarMinutes(position, stop)

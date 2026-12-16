@@ -1,9 +1,11 @@
+import { placement } from '../geography/placement.js'
+import { regions } from '../world/regions.js'
 import { cityName } from '../geography/cityName.js'
 import { cityPicker } from './cityPicker.js'
 import { editLocalCity } from './population.js'
 import { shared } from './sharedWorld.js'
 
-export const setupCityEditor = (button, getSelected, synchronize, refresh) => {
+export const setupCityEditor = (button, getSelected, synchronize, refresh, getTrip) => {
   const dialog = document.querySelector('#city-editor')
   const title = dialog.querySelector('h2')
   const current = dialog.querySelector('#current-city')
@@ -16,12 +18,15 @@ export const setupCityEditor = (button, getSelected, synchronize, refresh) => {
   let city
 
   const picker = cityPicker(field, dialog.querySelector('datalist'), status, selected => {
-    const same = selected && selected.id === person.city?.id
+    const nearby = selected && placement(regions, selected) === person.region
+    const same = nearby && selected.id === person.city?.id
 
     city = selected
     save.disabled = city === null || same || field.disabled
     if (same) {
       status.textContent = 'Этот город уже указан.'
+    } else if (nearby) {
+      status.textContent = 'Оба города относятся к одному поселению. Изменится только город.'
     }
   })
 
@@ -32,7 +37,7 @@ export const setupCityEditor = (button, getSelected, synchronize, refresh) => {
     title.textContent = 'Город @' + person.name
     current.textContent = person.city ? 'Сейчас — ' + cityName(person.city) : 'Город пока не указан'
     field.value = ''
-    save.textContent = shared ? 'Сохранить для всех' : 'Сохранить'
+    save.textContent = shared ? 'Подтвердить для всех' : 'Подтвердить'
     save.disabled = true
     status.textContent = 'Загружаю каталог городов…'
     dialog.showModal()
@@ -55,8 +60,8 @@ export const setupCityEditor = (button, getSelected, synchronize, refresh) => {
       if (shared) {
         await synchronize({ action: 'editCity', id, name, cityId: city.id, revision })
       } else {
-        editLocalCity(person, city, revision)
-        refresh()
+        editLocalCity(person, city, revision, getTrip())
+        refresh(person)
       }
       dialog.close()
     } catch (error) {

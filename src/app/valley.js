@@ -30,6 +30,7 @@ export const createValley = region => {
   let present = residents
   let lastTraveler
   let lastCount = 0
+  let lastVersion
   const update = (cameraPosition, time, traveler, stock) => {
     const distance = root.position.distanceTo(cameraPosition)
     const scale = MathUtils.smoothstep(distance, 110, 340) +
@@ -46,7 +47,8 @@ export const createValley = region => {
       }
       build?.(deliveries)
       projects()
-      if (lastTraveler !== traveler || lastCount !== residents.length) {
+      if (lastTraveler !== traveler || lastCount !== residents.length || lastVersion !== region.membershipVersion) {
+        lastVersion = region.membershipVersion
         lastTraveler = traveler
         lastCount = residents.length
         present = traveler?.region === region ? residents.filter(person => person !== traveler) : residents

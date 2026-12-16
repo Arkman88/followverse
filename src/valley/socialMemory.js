@@ -1,8 +1,11 @@
 export const socialMemory = (region, saved) => {
-  const { residents } = region
+  const { residents, former } = region
   const memory = saved ?? { bonds: [], events: [] }
   const members = new Map(residents.map(person => [person.id, person]))
   const { bonds, events, dance } = memory
+  const known = id => members.has(id) || former?.has(id)
+  const pairs = new Set()
+  const archived = new Map()
 
   if (region.remote && region.social) {
     for (const { a, b, gifts } of bonds) {
@@ -21,21 +24,33 @@ export const socialMemory = (region, saved) => {
     const { a, b, meetings, gifts } = bond
     const first = members.get(a)
     const second = members.get(b)
+    const pair = Math.min(a, b) + ':' + Math.max(a, b)
 
-    if (first && second && first !== second && first.contacts.has(b) === false &&
+    if (known(a) && known(b) && a !== b && pairs.has(pair) === false &&
       Number.isSafeInteger(meetings) && meetings > 0 && Number.isSafeInteger(gifts) && gifts >= 0) {
-      first.contacts.set(b, bond)
-      second.contacts.set(a, bond)
+      pairs.add(pair)
+      if (first && second) {
+        first.contacts.set(b, bond)
+        second.contacts.set(a, bond)
+      } else {
+        for (const id of [a, b]) {
+          const history = archived.get(id) ?? []
+
+          history.push(bond)
+          archived.set(id, history)
+        }
+      }
     } else {
       throw new Error('Invalid settlement relationship')
     }
   }
-  if (dance && (members.has(dance.author) === false || dance.learned.includes(dance.author) === false ||
-    dance.learned.some(id => members.has(id) === false))) {
+  if (dance && (known(dance.author) !== true || dance.learned.includes(dance.author) === false ||
+    dance.learned.some(id => known(id) !== true))) {
     throw new Error('Invalid dance tradition')
   }
   if (Array.isArray(events) && events.every(({ ids, text, at }) =>
-    Array.isArray(ids) && ids.every(id => members.has(id)) && typeof text === 'string' && Number.isFinite(at))) {
+    Array.isArray(ids) && ids.every(known) && typeof text === 'string' && Number.isFinite(at))) {
+    region.archived = archived
     region.social = memory
     region.socialDirty = false
   } else {

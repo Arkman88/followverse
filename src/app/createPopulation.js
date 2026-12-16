@@ -1,4 +1,5 @@
-import { cityName } from '../geography/cityName.js'
+import { relocations } from '../relocation/relocations.js'
+import { updateSettlementName } from '../geography/updateSettlementName.js'
 import { placement } from '../geography/placement.js'
 import { development } from '../valley/development.js'
 import { huts } from '../valley/layout.js'
@@ -6,30 +7,34 @@ import { socialMemory } from '../valley/socialMemory.js'
 import { addResident } from '../valley/life.js'
 import { originalRadius, regions } from '../world/regions.js'
 
-export const createPopulation = (records, savedGrowth, social = {}) => {
+export const createPopulation = (records, savedGrowth, social = {}, events = []) => {
   const people = []
-
-  // Replay each arrival on the globe that was in use when it was recorded.
-  const place = ({ name, city, cityEdit, placementRadius = originalRadius }) => {
-    const region = placement(regions, city, placementRadius)
-    const person = addResident(people, name, region.water)
+  const prepared = new Set()
+  const prepare = region => {
     const { cityNames } = region
-    const current = cityEdit?.city ?? city
-    const origin = current && cityName(current)
 
-    if (regions.includes(region) === false) {
-      regions.push(region)
-    }
-    if (region.residents.length === 0) {
+    if (prepared.has(region) === false) {
+      if (regions.includes(region) === false) {
+        regions.push(region)
+      }
+      prepared.add(region)
       socialMemory(region)
       cityNames.clear()
       region.name = region.defaultName
       region.key = region.axis.toArray().join(',')
       region.growth = development(region.water, savedGrowth[region.key], region.key)
     }
-    if (origin && cityNames.has(origin) === false) {
-      cityNames.add(origin)
-      region.name = [...cityNames].sort((a, b) => a.localeCompare(b, 'ru')).join(', ')
+  }
+  const moves = relocations(people, prepare)
+  // Replay each arrival on the globe that was in use when it was recorded.
+  const place = ({ name, city, cityEdit, placementRadius = originalRadius }) => {
+    const region = placement(regions, city, placementRadius)
+    const person = addResident(people, name, region.water)
+    const current = cityEdit?.city ?? city
+
+    prepare(region)
+    if (current) {
+      updateSettlementName(region, current)
     }
     if (region.water) {
       person.home = huts[Math.floor(region.residents.length / 4) % huts.length]
@@ -42,12 +47,30 @@ export const createPopulation = (records, savedGrowth, social = {}) => {
     return person
   }
 
-  for (const record of records) {
-    place(record)
+  // Replay moves between the original arrivals, including residents without a city.
+  const replay = (entries, changes, onArrival, onMove) => {
+    let index = 0
+
+    for (const change of changes) {
+      while (people.length < change.offset && index < entries.length) {
+        const person = place(entries[index++])
+
+        onArrival?.(person)
+      }
+      moves.apply(change)
+      onMove?.(people[change.id])
+    }
+    while (index < entries.length) {
+      const person = place(entries[index++])
+
+      onArrival?.(person)
+    }
   }
 
+  replay(records, events)
+
   for (const [key, memory] of Object.entries(social)) {
-    const region = regions.find(item => item.key === key && item.residents.length > 0)
+    const region = regions.find(item => item.key === key && prepared.has(item))
 
     if (region) {
       socialMemory(region, memory)
@@ -55,5 +78,5 @@ export const createPopulation = (records, savedGrowth, social = {}) => {
       throw new Error('Unknown settlement in social history')
     }
   }
-  return { people, place }
+  return { people, place, moves, replay }
 }
