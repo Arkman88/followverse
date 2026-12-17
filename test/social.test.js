@@ -163,3 +163,22 @@ test('Head-on walkers step to opposite sides and retain their destinations', () 
   assert.equal(first.destination, first.site)
   assert.equal(second.destination, second.site)
 })
+
+test('Simultaneous introductions and gifts keep unique partners and chronological memories', async () => {
+  const residents = []
+  const region = { residents }
+  const people = ['anna', 'leo', 'mira', 'max'].map(name => addResident(residents, name))
+  const [first, second, third, fourth] = people
+
+  socialMemory(region, { bonds: [{ a: third.id, b: fourth.id, meetings: 3, gifts: 0 }], events: [] })
+  advance(residents, 0, 1100, true)
+  for (const [index, person] of people.entries()) {
+    person.x = 3 + index % 2
+    person.z = 2
+  }
+  await spreadDance([region], 60, true)
+  assert.deepEqual(people.map(({ encounter }) => encounter.partner), [second.id, first.id, fourth.id, third.id])
+  assert.equal(first.encounter.mood, '👋')
+  assert.equal(third.encounter.mood, '🎁')
+  assert.deepEqual(region.social.events.map(({ ids }) => ids), [[third.id, fourth.id], [first.id, second.id]])
+})

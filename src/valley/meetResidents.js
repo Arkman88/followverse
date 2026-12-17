@@ -20,87 +20,141 @@ const face = (person, other, activity, mood, time, reply = false, topic) => {
   person.history.length = Math.min(5, person.history.length)
 }
 
-const meet = (region, first, second, time) => {
-  const { social, remote } = region
-  const bond = first.contacts.get(second.id) ?? { a: first.id, b: second.id, meetings: 0, gifts: 0 }
-  const meetings = bond.meetings + Number(remote !== true)
-  const friends = meetings >= FRIEND_AT
-  const introduction = meetings <= 1
-  const names = '@' + first.name + ' и @' + second.name
-  const owner = first.id === bond.a ? first : second
-  const peer = owner === first ? second : first
-  const interval = Math.min(first.trait.giftEvery ?? 4, second.trait.giftEvery ?? 4)
-  const gift = remote ? owner.pendingGifts.delete(peer.id) : friends && (meetings - FRIEND_AT) % interval === 1
-
-  if (remote !== true) {
-    if (bond.meetings === 0) {
-      social.bonds.push(bond)
-      first.contacts.set(second.id, bond)
-      second.contacts.set(first.id, bond)
-    }
-    bond.meetings = meetings
-    region.socialDirty = true
-  }
-  if (friends && first.activity === evening.activity && second.activity === evening.activity) {
-    second.destination = first.destination
-    second.phase = first.phase + Math.PI
-    first.wait = 1
-    second.wait = 1
-  }
-  if (gift) {
-    const turn = bond.gifts + Number(remote !== true)
-    const giver = turn % 2 ? owner : peer
-    const receiver = giver === first ? second : first
-    const { trait } = giver
-
-    face(giver, receiver, 'Дарит ' + trait.gift + ' @' + receiver.name, '🎁', time)
-    face(receiver, giver, 'Принимает подарок от @' + giver.name, trait.icon, time, true)
-    if (remote !== true) {
-      bond.gifts++
-      remember(region, [giver.id, receiver.id], '@' + giver.name + ' → @' + receiver.name + ' · ' + trait.icon + ' ' + trait.gift)
-    }
-  } else {
-    const topic = introduction ? undefined : first.id + second.id + meetings
-    const greeting = introduction ? 'Знакомится с @' : friends ? 'Беседует с другом @' : 'Общается с @'
-
-    face(first, second, greeting + second.name, introduction ? '👋' : '💬', time, false, topic)
-    face(second, first, 'Слушает @' + first.name, friends ? '🤗' : '😊', time, true, topic)
-    if (remote !== true && (introduction || meetings === FRIEND_AT)) {
-      remember(region, [first.id, second.id], names + (friends ? ' теперь друзья' : ' познакомились'))
-    }
-  }
-}
-
-export const meetResidents = (region, time) => {
+export const meetResidents = (region, time, pairs) => {
   const { residents } = region
+  const available = new Uint8Array(residents.length)
+  const offset = Math.floor(time / 5)
+  const windowSize = Math.min(24, residents.length)
+
+  for (let index = 0; index < residents.length; index++) {
+    available[index] = Number(eligible(residents[index], time))
+  }
 
   for (let index = 0; index < residents.length; index++) {
     const first = residents[index]
 
-    if (eligible(first, time)) {
-      let best
+    if (available[index]) {
+      let bestIndex
       let score = Infinity
 
       // Rotate the candidate window so large settlements avoid all-pairs searches.
-      for (let i = 0; i < Math.min(24, residents.length); i++) {
-        const second = residents[(index + i + Math.floor(time / 5)) % residents.length]
+      for (let i = 0; i < windowSize; i++) {
+        const candidate = (index + i + offset) % residents.length
+        const second = residents[candidate]
         const known = first.contacts.has(second.id)
         const room = first.contacts.size < MAX_CONTACTS && second.contacts.size < MAX_CONTACTS
 
-        if (first !== second && (known || (region.remote !== true && room)) && eligible(second, time)) {
+        if (available[candidate] && first !== second && (known || (region.remote !== true && room))) {
           const distance = Math.hypot(first.x - second.x, first.z - second.z)
           const rank = distance * (known ? .65 : 1)
 
           if (distance >= .45 && distance <= first.trait.range && rank < score &&
             first.map.canStand((first.x + second.x) / 2, (first.z + second.z) / 2)) {
-            best = second
+            bestIndex = candidate
             score = rank
           }
         }
       }
-      if (best) {
-        meet(region, first, best, time)
+      if (bestIndex !== undefined) {
+        available[index] = 0
+        available[bestIndex] = 0
+        pairs.push({ region, first, second: residents[bestIndex] })
       }
+    }
+  }
+}
+
+export const connect = ({ context: { pairs } }) => {
+  for (const pair of pairs) {
+    const { region, first, second } = pair
+    const bond = first.contacts.get(second.id) ?? { a: first.id, b: second.id, meetings: 0, gifts: 0 }
+
+    if (region.remote !== true) {
+      if (bond.meetings === 0) {
+        region.social.bonds.push(bond)
+        first.contacts.set(second.id, bond)
+        second.contacts.set(first.id, bond)
+      }
+      bond.meetings++
+      region.socialDirty = true
+    }
+    pair.bond = bond
+  }
+}
+
+export const friendship = ({ context: { pairs } }) => {
+  for (const { first, second, bond } of pairs) {
+    if (bond.meetings >= FRIEND_AT && first.activity === evening.activity && second.activity === evening.activity) {
+      second.destination = first.destination
+      second.phase = first.phase + Math.PI
+      first.wait = 1
+      second.wait = 1
+    }
+  }
+}
+
+export const exchangeGifts = ({ context: { pairs, time } }) => {
+  for (const pair of pairs) {
+    const { region, first, second, bond } = pair
+    const { meetings } = bond
+    const owner = first.id === bond.a ? first : second
+    const peer = owner === first ? second : first
+    const interval = Math.min(first.trait.giftEvery ?? 4, second.trait.giftEvery ?? 4)
+    const gift = region.remote ? owner.pendingGifts.delete(peer.id) : meetings >= FRIEND_AT && (meetings - FRIEND_AT) % interval === 1
+
+    if (gift) {
+      const turn = bond.gifts + Number(region.remote !== true)
+      const giver = turn % 2 ? owner : peer
+      const receiver = giver === first ? second : first
+      const { trait } = giver
+
+      face(giver, receiver, 'Дарит ' + trait.gift + ' @' + receiver.name, '🎁', time)
+      face(receiver, giver, 'Принимает подарок от @' + giver.name, trait.icon, time, true)
+      if (region.remote !== true) {
+        bond.gifts++
+        pair.event = { ids: [giver.id, receiver.id], text: '@' + giver.name + ' → @' + receiver.name + ' · ' + trait.icon + ' ' + trait.gift }
+      }
+    }
+  }
+}
+
+export const introduce = ({ context: { pairs, time } }) => {
+  for (const pair of pairs) {
+    const { region, first, second, bond } = pair
+
+    if (first.encounter === null && bond.meetings <= 1) {
+      face(first, second, 'Знакомится с @' + second.name, '👋', time)
+      face(second, first, 'Слушает @' + first.name, '😊', time, true)
+      if (region.remote !== true) {
+        pair.event = { ids: [first.id, second.id], text: '@' + first.name + ' и @' + second.name + ' познакомились' }
+      }
+    }
+  }
+}
+
+export const converse = ({ context: { pairs, time } }) => {
+  for (const pair of pairs) {
+    const { region, first, second, bond: { meetings } } = pair
+
+    if (first.encounter === null) {
+      const friends = meetings >= FRIEND_AT
+      const topic = first.id + second.id + meetings
+      const greeting = friends ? 'Беседует с другом @' : 'Общается с @'
+
+      face(first, second, greeting + second.name, '💬', time, false, topic)
+      face(second, first, 'Слушает @' + first.name, friends ? '🤗' : '😊', time, true, topic)
+      if (region.remote !== true && meetings === FRIEND_AT) {
+        pair.event = { ids: [first.id, second.id], text: '@' + first.name + ' и @' + second.name + ' теперь друзья' }
+      }
+    }
+  }
+}
+
+// Preserve meeting order across different scenarios in the settlement history.
+export const recordMeetings = ({ context: { pairs } }) => {
+  for (const { region, event } of pairs) {
+    if (event) {
+      remember(region, event.ids, event.text)
     }
   }
 }

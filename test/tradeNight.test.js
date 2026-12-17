@@ -107,7 +107,8 @@ test('The traveler stays in place with a fire on land and without fire aboard th
   }))
 
   for (const region of [regions[0], regions[3]]) {
-    const route = tradeRoute(new Scene(), { position: new Vector3() }, settlements)
+    const camera = { position: new Vector3() }
+    const route = tradeRoute(new Scene(), camera, settlements)
     const stop = region.water ? 180_000 : 1000
     const wake = stop + 8 * hour
     const trip = { start: 0, end: duration + 8 * hour, pauses: [{ stop, wake, resume: wake }] }
@@ -116,6 +117,12 @@ test('The traveler stays in place with a fire on land and without fire aboard th
 
     route.update(trip, traveler, regions[4], hour, 1)
     point.copy(route.position)
+    camera.position.copy(point).multiplyScalar(2)
+    route.update(trip, traveler, regions[4], hour, 1)
+    assert.equal(route.bivouac.visible, false)
+
+    camera.position.copy(point).addScaledVector(region.axis, 10)
+    route.update(trip, traveler, regions[4], hour, 1)
 
     assert.equal(route.bivouac.visible, region.water === false)
     assert.equal(route.boat.visible, region.water)
