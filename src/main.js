@@ -111,6 +111,7 @@ const visitSettlement = ({ root, region }) => {
 const cave = caveEntrance()
 const wall = caveWall(people, () => navigation.fly(cave.root.position, 38))
 const enterCave = () => {
+  wall.prepare()
   clearSelection()
   navigation.fly(cave.target, 1.85, cave.target, wall.open)
 }

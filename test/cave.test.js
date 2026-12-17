@@ -1,10 +1,11 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { Group, PerspectiveCamera, Vector3 } from 'three'
 
 import { handwriting } from '../src/cave/handwriting.js'
 import { groundRadius } from '../src/world/biomes.js'
 import { caveFootprints } from '../src/cave/caveFootprints.js'
+import { caveTorches } from '../src/cave/caveTorches.js'
 import { caveEntrance } from '../src/cave/caveEntrance.js'
 import { CEILING, WALL_COUNT, wallLayout } from '../src/cave/wallLayout.js'
 import { orbit } from '../src/world/orbit.js'
@@ -97,4 +98,23 @@ test('The trail follows the terrain toward the cave without extending its click 
     assert.ok(clearance > 0 && clearance < .05)
     assert.ok(root.worldToLocal(point.multiplyScalar(radius)).z > 3.8)
   }
+})
+
+test('Two torch lights flicker independently on opposite sides of the cave exit', () => {
+  const exit = new Group()
+  const torches = caveTorches(exit)
+  const lights = exit.children.filter(child => child.isPointLight)
+
+  torches.update(0)
+  assert.equal(lights.length, 2)
+  assert.ok(lights[0].position.x < 0 && lights[1].position.x > 0)
+  assert.notEqual(lights[0].intensity, lights[1].intensity)
+  for (const light of lights) {
+    const { intensity } = light
+
+    torches.update(light.position.x + 2)
+    assert.ok(light.intensity > 0)
+    assert.notEqual(light.intensity, intensity)
+  }
+  torches.dispose()
 })

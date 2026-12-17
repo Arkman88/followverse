@@ -1,10 +1,13 @@
 import { MathUtils, Raycaster, Vector2 } from 'three'
 
+import { caveAudio } from './caveAudio.js'
 import { caveRoom } from './caveRoom.js'
 import './cave.css'
 
 export const caveWall = (people, leave) => {
   const dialog = document.querySelector('#cave')
+  const sound = document.createElement('button')
+  const audio = caveAudio(document.querySelector('audio'), sound)
   const ray = new Raycaster()
   const pointer = new Vector2()
   const count = dialog.querySelector('output')
@@ -24,6 +27,7 @@ export const caveWall = (people, leave) => {
     room.camera.fov = 65
     room.camera.updateProjectionMatrix()
     dialog.showModal()
+    audio.enter()
     refresh()
   }
   const zoom = factor => {
@@ -34,19 +38,22 @@ export const caveWall = (people, leave) => {
   }
   const render = (renderer, aspect, time) => {
     if (dialog.open) {
-      const { scene, camera, light } = room
+      const { scene, camera, torches, exit } = room
 
       if (camera.aspect !== aspect) {
         camera.aspect = aspect
         camera.updateProjectionMatrix()
       }
-      light.intensity = 54 + Math.sin(time * 4) * 2 + Math.sin(time * 9)
+      audio.update(camera.rotation.y - exit.rotation.y)
+      torches.update(time)
       renderer.render(scene, camera)
     }
     return dialog.open
   }
 
+  dialog.append(sound)
   dialog.onclose = () => {
+    audio.stop()
     drag = null
     room.dispose()
     room = null
@@ -85,7 +92,7 @@ export const caveWall = (people, leave) => {
       pointer.set((clientX - left) * 2 / width - 1, 1 - (clientY - top) * 2 / height)
       camera.updateMatrixWorld()
       ray.setFromCamera(pointer, camera)
-      if (ray.intersectObject(exit).length > 0) {
+      if (ray.intersectObject(exit, false).length > 0) {
         dialog.close()
       }
     }
@@ -93,5 +100,5 @@ export const caveWall = (people, leave) => {
   dialog.onlostpointercapture = () => {
     drag = null
   }
-  return { open, refresh, render }
+  return { open, refresh, render, prepare: audio.prepare }
 }

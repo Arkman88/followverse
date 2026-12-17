@@ -8,6 +8,7 @@ import stone from './stone.svg'
 import mural from './mural.svg'
 import figure from './figure.svg'
 import { charcoalWriter } from './charcoalWriter.js'
+import { caveTorches } from './caveTorches.js'
 import { caveExit } from './caveExit.js'
 import { CEILING, WALL_COUNT, wallLayout } from './wallLayout.js'
 
@@ -26,6 +27,7 @@ export const caveRoom = people => {
   const disk = new CircleGeometry(radius + 1, 32)
   const floor = new Mesh(disk, rock)
   const exit = caveExit()
+  const torches = caveTorches(exit)
   const blocks = new InstancedMesh(new DodecahedronGeometry(1), rock, WALL_COUNT * 12)
   const block = new Object3D()
   const panel = new PlaneGeometry(width + .01, height, 24, 32)
@@ -39,6 +41,7 @@ export const caveRoom = people => {
     human.onload = null
     texture.dispose()
     rock.dispose()
+    torches.dispose()
     exit.material.map.dispose()
     exit.material.dispose()
     exit.geometry.dispose()
@@ -158,5 +161,5 @@ export const caveRoom = people => {
   human.onload = refresh
   animal.src = mural
   human.src = figure
-  return { scene, camera, light, exit, refresh, dispose }
+  return { scene, camera, torches, exit, refresh, dispose }
 }
