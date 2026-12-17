@@ -113,6 +113,7 @@ test('The traveler stays in place with a fire on land and without fire aboard th
     const wake = stop + 8 * hour
     const trip = { start: 0, end: duration + 8 * hour, pauses: [{ stop, wake, resume: wake }] }
     const point = new Vector3()
+    const boatScale = new Vector3()
     const traveler = { name: 'traveler', id: 0, region, water: region.water }
 
     route.update(trip, traveler, regions[4], hour, 1)
@@ -120,10 +121,13 @@ test('The traveler stays in place with a fire on land and without fire aboard th
     camera.position.copy(point).multiplyScalar(2)
     route.update(trip, traveler, regions[4], hour, 1)
     assert.equal(route.bivouac.visible, false)
+    assert.equal(route.boat.visible, region.water)
+    route.boat.getWorldScale(boatScale)
 
     camera.position.copy(point).addScaledVector(region.axis, 10)
     route.update(trip, traveler, regions[4], hour, 1)
 
+    assert.ok(route.boat.getWorldScale(new Vector3()).distanceTo(boatScale) < 1e-6)
     assert.equal(route.bivouac.visible, region.water === false)
     assert.equal(route.boat.visible, region.water)
     route.update(trip, traveler, regions[4], hour * 7, 2)

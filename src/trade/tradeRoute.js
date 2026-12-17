@@ -87,6 +87,7 @@ export const tradeRoute = (space, camera, settlements) => {
       boat.rotation.y = asleep ? 0 : members[0].angle
       party.position.copy(direction).multiplyScalar(ground.radius + (boat.visible ? waterline : .04))
       party.scale.setScalar(Math.max(1, camera.position.distanceTo(party.position) * .025))
+      boat.scale.setScalar(1 / party.scale.x)
       bivouac.visible = asleep && ground.water === false && party.scale.x === 1
       if (bivouac.visible) {
         animateFire(time)
