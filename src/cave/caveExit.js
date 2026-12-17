@@ -1,15 +1,28 @@
-import { CanvasTexture, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, SRGBColorSpace } from 'three'
 
-export const caveExit = () => {
+import { exitArch, PASSAGE_LENGTH } from './exitArch.js'
+
+export const caveExit = grain => {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('2d')
   const sky = context.createLinearGradient(0, 0, 0, 512)
-  const outline = [[0, 0], [.03, .48], [.13, .77], [.36, .96], [.62, 1], [.85, .82], [1, .41], [.96, 0]]
-  const shape = new Shape(outline.map(([x, y]) => ({ x, y })))
-  const geometry = new ShapeGeometry(shape)
+  const { arch, aperture } = exitArch(grain)
+  const skyPlane = new PlaneGeometry(3, 3)
+  const daylight = new PointLight(0xa4dcff, 7, 4.6)
   const map = new CanvasTexture(canvas)
   const material = new MeshBasicMaterial({ map })
-  const exit = new Mesh(geometry, material)
+  const landscape = new Mesh(skyPlane, material)
+  const hitArea = new MeshBasicMaterial({ visible: false })
+  const exit = new Mesh(aperture, hitArea)
+  const dispose = () => {
+    material.dispose()
+    map.dispose()
+    skyPlane.dispose()
+    arch.geometry.dispose()
+    arch.material.dispose()
+    aperture.dispose()
+    hitArea.dispose()
+  }
 
   canvas.width = 512
   canvas.height = 512
@@ -32,12 +45,9 @@ export const caveExit = () => {
     context.lineTo(512, 512)
     context.fill()
   }
-  context.fillStyle = '#fff4c8'
-  context.font = 'bold 52px Georgia, serif'
-  context.textAlign = 'center'
-  context.fillText('Выход', 256, 450)
   map.colorSpace = SRGBColorSpace
-  geometry.translate(-.5, 0, 0)
-  geometry.scale(1.7, 2.45, 1)
-  return exit
+  daylight.position.set(.17, 1.55, -PASSAGE_LENGTH + .7)
+  landscape.position.set(0, 1.38, -PASSAGE_LENGTH - .01)
+  exit.add(arch, landscape, daylight)
+  return { exit, dispose }
 }

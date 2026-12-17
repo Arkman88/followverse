@@ -113,7 +113,7 @@ const wall = caveWall(people, () => navigation.fly(cave.root.position, 38))
 const enterCave = () => {
   wall.prepare()
   clearSelection()
-  navigation.fly(cave.target, 1.85, cave.target, wall.open)
+  navigation.fly(cave.target, 1.85, cave.target, wall.open, cave.approach)
 }
 const labels = settlementLabels(canvas.parentElement, camera, visitSettlement)
 const resize = () => {
@@ -211,6 +211,7 @@ const updatePopulationCount = () => {
   epochBar.value = progress
 }
 
+sky.clearTrees(cave.axis)
 space.add(planet, cave.root, caveFootprints(cave.root))
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
 renderer.shadowMap.enabled = true
@@ -297,7 +298,6 @@ const showArrival = person => {
 
   register(region, true)
   updatePopulationCount()
-  wall.refresh()
   if (selected?.region === region) {
     describeOrigin(selected)
     hint.textContent = region.name
@@ -431,6 +431,7 @@ const renderWorld = (altitude, timestampMs) => {
 
   updateSun(altitude, time, camera.position, timestampMs)
   sky.update(altitude, time, camera.position)
+  cave.update(camera, time)
   for (const [region, settlement] of settlements) {
     const distance = settlement.root.position.distanceTo(camera.position)
 

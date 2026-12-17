@@ -1,34 +1,34 @@
-import { DodecahedronGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three'
+import { Group, Matrix4, Vector3 } from 'three'
 
 import { directionOf, surface } from '../world/regions.js'
+import { caveCliff } from './caveCliff.js'
+import { caveTorches, torchOffset, torchHeight } from './caveTorches.js'
 
 export const caveEntrance = () => {
   const axis = directionOf([141, 69])
   const east = new Vector3(axis.z, 0, -axis.x).normalize()
   const south = new Vector3().crossVectors(east, axis)
+  const approach = { outward: south, distance: 13, seconds: 1.35 }
   const root = new Group()
-  const stone = new DodecahedronGeometry(1)
-  const rock = new MeshStandardMaterial({ color: 0x92634c, flatShading: true, emissive: 0x24130e })
-  const shade = new MeshBasicMaterial({ color: 0x130b0a })
-  const amber = new MeshBasicMaterial({ color: 0xffb049 })
-  const add = (material, x, y, z, width, height, depth, angle) => {
-    const mesh = new Mesh(stone, material)
-
-    mesh.position.set(x, y, z)
-    mesh.scale.set(width, height, depth)
-    mesh.rotation.z = angle
-    root.add(mesh)
+  const sconces = new Group()
+  const scale = 2.65
+  const mountY = -2.48
+  const mountZ = 3.92
+  const cliff = caveCliff(torchOffset * scale, mountY + torchHeight * scale, mountZ + .34 * scale)
+  const torches = caveTorches(sconces, { dynamicLights: false })
+  const target = new Vector3(0, 1.4, .45)
+  const update = (camera, time) => {
+    sconces.visible = camera.position.distanceToSquared(target) < 160 ** 2
+    if (sconces.visible) {
+      torches.update(time)
+    }
   }
 
   root.position.copy(axis).multiplyScalar(surface(axis))
   root.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(east, axis, south))
-  add(rock, 0, 1, -2, 8, 6, 5, .12)
-  add(shade, 0, 1, 2, 3.6, 3.8, 1.8, 0)
-  for (const side of [-1, 1]) {
-    add(rock, side * 4, 1, 2, 2, 4.4, 2, side * .28)
-    add(rock, side * 6, 0, 3, 2.6, 2.4, 2.4, side)
-    add(amber, side * 2.55, 1.6, 3.75, .24, .6, .25, side * .18)
-  }
-  add(rock, 0, 5, 1, 4, 1.6, 2.4, -.12)
-  return { root, axis, target: root.localToWorld(new Vector3(0, 2, 3)) }
+  sconces.position.set(0, mountY, mountZ)
+  sconces.scale.setScalar(scale)
+  root.add(cliff, sconces)
+  root.localToWorld(target)
+  return { root, axis, target, update, approach }
 }

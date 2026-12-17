@@ -6,7 +6,7 @@ const hands = [
   '"Noteworthy", "Segoe Script", cursive',
   '"Comic Sans MS", "Chalkboard", sans-serif'
 ]
-const pigments = ['#170f0c', '#211812', '#1d1918', '#24140e', '#160e09', '#692618', '#ffd08a', '#ffe7be']
+const pigments = ['#170f0c', '#211812', '#1d1918', '#24140e', '#160e09', '#501e0c', '#48220e', '#372015']
 
 export const handwriting = name => {
   let seed = 2166136261
@@ -25,7 +25,6 @@ export const handwriting = name => {
 
   return {
     color: pigments[pigment],
-    pale: pigment >= 6,
     family: hands[Math.floor(random() * hands.length)],
     weight: random() < .55 ? 700 : 400,
     slant: random() * .44 - .31,

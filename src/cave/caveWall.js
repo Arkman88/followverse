@@ -1,10 +1,12 @@
 import { MathUtils, Raycaster, Vector2 } from 'three'
 
 import { caveAudio } from './caveAudio.js'
+import { firstResidents } from './firstResidents.js'
 import { caveRoom } from './caveRoom.js'
 import './cave.css'
 
 export const caveWall = (people, leave) => {
+  const residents = firstResidents(people)
   const dialog = document.querySelector('#cave')
   const sound = document.createElement('button')
   const audio = caveAudio(document.querySelector('audio'), sound)
@@ -13,22 +15,13 @@ export const caveWall = (people, leave) => {
   const count = dialog.querySelector('output')
   let room
   let drag = null
-  let painted = -1
-  const refresh = () => {
-    if (dialog.open && painted !== people.length) {
-      room.refresh()
-      painted = people.length
-      count.textContent = painted ? 'Жителей · ' + painted : 'Здесь появятся имена первых жителей'
-    }
-  }
   const open = () => {
-    room ??= caveRoom(people)
+    room ??= caveRoom(residents)
     room.camera.rotation.set(0, 0, 0)
     room.camera.fov = 65
     room.camera.updateProjectionMatrix()
     dialog.showModal()
     audio.enter()
-    refresh()
   }
   const zoom = factor => {
     const { camera } = room
@@ -38,26 +31,26 @@ export const caveWall = (people, leave) => {
   }
   const render = (renderer, aspect, time) => {
     if (dialog.open) {
-      const { scene, camera, torches, exit } = room
+      const { scene, camera, illuminate, exit } = room
 
       if (camera.aspect !== aspect) {
         camera.aspect = aspect
         camera.updateProjectionMatrix()
       }
       audio.update(camera.rotation.y - exit.rotation.y)
-      torches.update(time)
+      illuminate(time)
       renderer.render(scene, camera)
     }
     return dialog.open
   }
 
+  count.textContent = 'Высечено имён · ' + residents.length
   dialog.append(sound)
   dialog.onclose = () => {
     audio.stop()
     drag = null
     room.dispose()
     room = null
-    painted = -1
     leave()
   }
   dialog.querySelector('#closer').onclick = () => zoom(.65)
@@ -100,5 +93,5 @@ export const caveWall = (people, leave) => {
   dialog.onlostpointercapture = () => {
     drag = null
   }
-  return { open, refresh, render, prepare: audio.prepare }
+  return { open, render, prepare: audio.prepare }
 }
