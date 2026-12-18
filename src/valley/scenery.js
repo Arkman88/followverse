@@ -1,10 +1,11 @@
-import { CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry } from 'three'
+import { CylinderGeometry, Group, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry } from 'three'
 
 import { frondGeometry } from '../world/frondGeometry.js'
 import { treeGeometry } from '../world/treeGeometry.js'
 import { batch } from './batch.js'
+import { campfire } from './campfire.js'
 import { fishingTrail } from './fishingTrail.js'
-import { huts, pier } from './layout.js'
+import { hearth, huts, pier } from './layout.js'
 
 const fern = frondGeometry(7, 1, .19, .69, .36)
 const barkAndLeaves = new MeshStandardMaterial({ vertexColors: true })
@@ -15,10 +16,16 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
   const { put: ball } = batch(scene, sphere, 1400)
   const { put: pole } = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 112)
   const ferns = batch(scene, fern, 270)
+  const fire = new Group()
+  const animateFire = campfire(fire,
+    (x, y, z, ...rest) => ball(hearth.x + x, y, hearth.z + z, ...rest),
+    (x, y, z, ...rest) => pole(hearth.x + x, y, hearth.z + z, ...rest), .85)
   const [species] = trees
   const glints = batch(scene, sphere, 118, new MeshBasicMaterial())
   const updateTrail = fishingTrail(scene, sphere, path, region)
 
+  fire.position.set(hearth.x, 0, hearth.z)
+  scene.add(fire)
   updateTrail()
   if (species) {
     const treesAtEdge = batch(scene, treeGeometry(species), 7, barkAndLeaves)
@@ -88,6 +95,7 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
   glints.mesh.castShadow = false
   return (time, minutes) => {
     updateTrail()
+    animateFire(time)
     glints.begin()
     for (let i = 0; i < 100; i++) {
       const z = start + (i * 7.31 + time * .65) % (end - start)

@@ -2,6 +2,10 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { Group } from 'three'
 
+import { createValley } from '../src/app/valley.js'
+import { regions } from '../src/world/regions.js'
+import { hearth } from '../src/valley/layout.js'
+import { walkMap } from '../src/valley/walkMap.js'
 import { speechText } from '../src/app/speechText.js'
 import { epochClock } from '../src/app/epochClock.js'
 import { antiquityProgress } from '../src/valley/antiquityProgress.js'
@@ -105,17 +109,54 @@ test('Developed cities reveal projects during the hour without changing saved co
   const restored = new Group()
 
   update(clock.update(start - 1))
-  assert.deepEqual(counts(), [0, 0, 0])
+  const village = counts()
+
+  assert.ok(village.every(count => count > 0))
   update(clock.update(start))
-  assert.deepEqual(counts(), [0, 0, 0])
+  assert.deepEqual(counts(), village)
   update(clock.update(start + 1800000))
   const halfway = counts()
 
-  assert.ok(halfway[0] > 0)
+  assert.ok(halfway[0] > village[0])
+  assert.deepEqual(halfway.slice(3), [0, 1, 0])
   update(clock.update(start + 3600000))
   assert.ok(counts()[0] > halfway[0])
   workplaces(restored, { growth, water: false })(1)
-  assert.deepEqual(counts(), restored.children.map(mesh => mesh.count))
+  assert.deepEqual(counts().slice(3), [0, 0, 0])
+  assert.deepEqual(counts().slice(0, 3), restored.children.map(mesh => mesh.count))
   assert.equal(growth.level, 14)
   assert.equal(growth.progress, 120)
+})
+
+test('The village fire flickers beside the plaza and leaves its centre open', () => {
+  const region = regions[3]
+  const { root, update } = createValley(region, 0)
+  const map = walkMap([], region, false)
+  const light = root.getObjectByProperty('isPointLight', true)
+
+  update(root.position, 0)
+  const start = light.intensity
+
+  assert.ok(start > 0)
+  assert.equal(map.canStand(hearth.x, hearth.z), false)
+  update(root.position, .4)
+  assert.notEqual(light.intensity, start)
+})
+
+test('Stone and antique workshops share buffers at every construction level', () => {
+  for (const water of [false, true]) {
+    const scene = new Group()
+    const growth = development(water)
+    const update = workplaces(scene, { growth, water })
+
+    for (let level = 1; level <= growth.plan.length; level++) {
+      growth.level = level
+      for (let step = 0; step <= 16; step++) {
+        update(step / 16)
+        for (const mesh of scene.children) {
+          assert.ok(mesh.count <= mesh.instanceMatrix.count)
+        }
+      }
+    }
+  }
 })

@@ -2,40 +2,56 @@ import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 
 import { batch } from './batch.js'
 import { drawDistrict } from './drawDistrict.js'
+import { drawStoneProject } from './drawStoneProject.js'
+import { stretchedHide } from './stretchedHide.js'
+import { thatchBatch } from './thatchBatch.js'
 
 export const workplaces = (scene, { growth, water }) => {
   const boards = batch(scene, new BoxGeometry(), 256)
-  const posts = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 112)
-  const goods = batch(scene, new SphereGeometry(1, 10, 7), 64)
+  const posts = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 336)
+  const goods = batch(scene, new SphereGeometry(1, 10, 7), 320)
   const groups = [boards, posts, goods]
   const { accent, material, symbol } = growth
   const parts = { boards, posts, goods, water, accent, material, symbol }
   const wood = 0x965735
   const linen = 0xffe7ba
+  let converted = -1
   let built = -1
   let fraction = -1
 
   return (epochProgress = 1) => {
     const { plan, level, progress } = growth
     const next = plan[level]
-    const visible = Math.min(level, Math.floor(epochProgress * (level + 1)))
-    const stage = epochProgress === 1 && next && progress > 0 ? 1 + Math.floor(progress * 3 / next.cost) : 0
+    const plots = Math.min(level, 15)
+    const visible = Math.min(plots, Math.floor(epochProgress * (plots + 1)))
+    const stage = next && progress > 0 ? 1 + Math.floor(progress * 3 / next.cost) : 0
 
-    if (built !== visible || fraction !== stage) {
+    if (built !== level || converted !== visible || fraction !== stage) {
       const completed = []
 
-      built = visible
+      if (visible < plots && parts.roofs === undefined) {
+        parts.roofs = thatchBatch(scene, 12, 2)
+        parts.shelters = thatchBatch(scene, 12, 1, Math.PI / 6)
+        parts.skins = stretchedHide(scene)
+        groups.push(parts.roofs, parts.shelters, parts.skins)
+      }
+      built = level
+      converted = visible
       fraction = stage
       for (const group of groups) {
         group.begin()
       }
-      for (let i = 0; i < visible; i++) {
+      for (let i = 0; i < level; i++) {
         const project = plan[i]
 
         completed[project.plot] = project
       }
       for (const project of completed) {
-        drawDistrict(parts, project)
+        if (project.plot < visible) {
+          drawDistrict(parts, project)
+        } else {
+          drawStoneProject(parts, project)
+        }
       }
       if (stage > 0) {
         const base = next.z + (next.upgraded ? .96 : 0)

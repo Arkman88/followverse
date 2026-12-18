@@ -29,7 +29,7 @@ export const createRegion = (name, axis, legacyAxis = axis, coastAngle) => {
 
   return {
     axis, legacyAxis, maritime, coastAngle, name, defaultName: name, cityNames: new Set(), water, floor, residents: [],
-    growth: development(maritime, undefined, legacyAxis.toArray().join(','))
+    fictional: false, growth: development(maritime, undefined, legacyAxis.toArray().join(','))
   }
 }
 
@@ -62,6 +62,7 @@ for (const [name, coordinates, modern, cityId] of initial) {
   const region = projectRegion(name, directionOf(coordinates), directionOf(modern), regions)
 
   region.defaultCityId = cityId
+  region.fictional = cityId === undefined
   regions.push(region)
 }
 

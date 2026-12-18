@@ -1,5 +1,5 @@
 import { landscape } from './landscape.js'
-import { plaza, huts, pier, sites } from './layout.js'
+import { hearth, plaza, huts, pier, sites } from './layout.js'
 
 const STEP = .5
 const MIN_X = -5.5
@@ -33,6 +33,7 @@ const createMap = ({ water, axis, growth, coastAngle }, plots, cabins) => {
     })
 
     return column > 0 && column < WIDTH - 1 && clear &&
+      (hearth.x - x) ** 2 + (hearth.z - z) ** 2 >= 1.1 ** 2 &&
       (dock ? x >= pier.start + .5 && Math.abs(z - pier.z) <= 1 : x >= shore) &&
       (water || (sites[2].x - x) ** 2 + (sites[2].z - z) ** 2 >= 1.4 ** 2) &&
       buildings.every(plot => Math.abs(plot.x - x) >= 1.4 || Math.abs(plot.z - z) >= 1.25)

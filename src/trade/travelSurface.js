@@ -15,7 +15,7 @@ export const travelSurface = settlements => {
     sample.radius = groundRadius(direction)
     sample.water = metersAt(direction) < 0
     for (const [region, { root, land, terrain }] of settlements) {
-      if (region.axis.distanceToSquared(direction) * size * size < 21 ** 2) {
+      if (root.visible && region.axis.distanceToSquared(direction) * size * size < 21 ** 2) {
         const radius = root.position.length()
 
         local.copy(direction).applyQuaternion(inverse.copy(root.quaternion).invert())

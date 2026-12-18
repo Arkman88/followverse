@@ -1,3 +1,4 @@
+import { visibleSettlement } from '../world/visibleSettlement.js'
 import { ConeGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
 
 import { housing } from '../valley/housing.js'
@@ -35,10 +36,11 @@ export const createValley = (region, progress = 1) => {
       (globeScale - 1) * MathUtils.smoothstep(distance, 340, 340 * globeScale)
     let deliveries = 0
 
-    marker.visible = scale > 0
+    root.visible = visibleSettlement(region)
+    marker.visible = root.visible && scale > 0
     marker.scale.setScalar(scale)
     marker.position.y = 10 * scale
-    details.visible = distance < 130
+    details.visible = root.visible && distance < 130
     if (details.visible) {
       for (const person of residents) {
         deliveries += person.deliveries

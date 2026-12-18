@@ -1,3 +1,4 @@
+import { visibleSettlement } from './visibleSettlement.js'
 import { Color, InstancedMesh, MathUtils, MeshStandardMaterial, Object3D, Vector3 } from 'three'
 
 import { planet } from './planet.js'
@@ -10,6 +11,7 @@ const up = new Vector3(0, 1, 0)
 
 export const forest = scene => {
   const { geometry: { attributes: { position } } } = planet
+  const settlements = regions.filter(visibleSettlement)
   const stands = new Map()
   const point = new Vector3()
   const axis = new Vector3()
@@ -29,7 +31,7 @@ export const forest = scene => {
     if (Math.random() < density) {
       let distance = Infinity
 
-      for (const region of regions) {
+      for (const region of settlements) {
         distance = Math.min(distance, region.axis.distanceToSquared(axis))
       }
       if (Math.random() < MathUtils.smoothstep(Math.sqrt(distance) * size, clearance, 39)) {

@@ -1,3 +1,4 @@
+import { visibleSettlement } from '../world/visibleSettlement.js'
 import { travelClock } from './travelClock.js'
 import { tradePhase } from './tradePhase.js'
 import { relationship } from './relationship.js'
@@ -10,6 +11,7 @@ export const tradeJournal = (regions, people, follow) => {
   const log = dialog.querySelector('ol')
   const supplies = dialog.querySelector('ul')
   const names = new Map()
+  const active = new Set()
   const row = (list, text) => {
     const item = document.createElement('li')
 
@@ -20,10 +22,15 @@ export const tradeJournal = (regions, people, follow) => {
   let traveler
   const refresh = ({ trip, total = 0, history = [], stocks = {}, bonds = {} }, now) => {
     if (dialog.open) {
-      if (lastTotal !== total || regions.some(({ key, name }) => key && names.get(key) !== name)) {
+      if (lastTotal !== total || regions.some(region => region.key &&
+          (names.get(region.key) !== region.name || active.has(region.key) !== visibleSettlement(region)))) {
         lastTotal = undefined
-        for (const { key, name } of regions) {
-          names.set(key, name)
+        active.clear()
+        for (const region of regions) {
+          names.set(region.key, region.name)
+          if (visibleSettlement(region)) {
+            active.add(region.key)
+          }
         }
       }
       traveler = people[trip?.id]
@@ -50,7 +57,9 @@ export const tradeJournal = (regions, people, follow) => {
         for (const [key, stock] of Object.entries(stocks)) {
           const items = Object.entries(stock).map(([item, quantity]) => item + ' × ' + quantity)
 
-          row(supplies, names.get(key) + ' · ' + items.join(', '))
+          if (active.has(key)) {
+            row(supplies, names.get(key) + ' · ' + items.join(', '))
+          }
         }
         for (const { id, host, from, to, end, offer, payment, count, amount } of history) {
           const date = new Date(end).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })

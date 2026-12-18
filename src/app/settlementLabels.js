@@ -33,7 +33,7 @@ export const settlementLabels = (container, camera, visit) => {
       const distance = camera.position.distanceTo(position)
       let show = false
 
-      if (distance > 52 && distance < 320 && camera.position.dot(axis) > position.length()) {
+      if (root.visible && distance > 52 && distance < 320 && camera.position.dot(axis) > position.length()) {
         const offset = Math.min(height * .18, 13 * height * camera.projectionMatrix.elements[5] / (2 * distance))
 
         const projected = point.copy(position).project(camera)

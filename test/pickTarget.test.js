@@ -9,8 +9,8 @@ import { crowd } from '../src/valley/crowd.js'
 import { regions } from '../src/world/regions.js'
 
 test('A visible settlement pin is selectable, bare terrain and hidden pins are not', () => {
-  const { axis } = regions[0]
-  const village = createValley(regions[0])
+  const { axis } = regions[3]
+  const village = createValley(regions[3])
   const origin = axis.clone().multiplyScalar(600)
   const ray = new Raycaster(origin, axis.clone().negate())
   const offset = new Vector3().crossVectors(axis, new Vector3(0, 1, 0)).setLength(30)
@@ -25,7 +25,7 @@ test('A visible settlement pin is selectable, bare terrain and hidden pins are n
 })
 
 test('Zooming in shrinks the pin towards the ground and clears the village centre', () => {
-  const [region] = regions
+  const region = regions[3]
   const { root, marker, update } = createValley(region)
   const eye = root.position.clone()
   let previous = Infinity
@@ -76,4 +76,27 @@ test('A traveler outside the village can be selected only on the visible side du
   route.update(null, null, null, trip.end, 1200)
   ray.set(camera.position, direction.clone().negate())
   assert.equal(pickTarget(ray, [], route, traveler), null)
+})
+
+test('A vacant fictional settlement loses its pin and buildings until a real city is assigned', () => {
+  const region = { ...regions[1], cityNames: new Set(), residents: [] }
+  const village = createValley(region)
+  const { root, marker, details } = village
+  const origin = region.axis.clone().multiplyScalar(600)
+  const ray = new Raycaster(origin, region.axis.clone().negate())
+
+  region.cityNames.add('Шанхай')
+  village.update(origin, 0)
+  root.updateMatrixWorld()
+  assert.equal(pickTarget(ray, [village])?.settlement, village)
+  region.cityNames.clear()
+  village.update(origin, 1)
+  assert.equal(marker.visible, false)
+  assert.equal(pickTarget(ray, [village]), null)
+  village.update(root.position, 2)
+  assert.equal(details.visible, false)
+  assert.equal(root.visible, false)
+  region.cityNames.add('Шанхай')
+  village.update(root.position, 3)
+  assert.equal(details.visible, true)
 })

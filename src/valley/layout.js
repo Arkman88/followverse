@@ -1,5 +1,6 @@
 export const groundRadius = 21
 export const plaza = { x: 3, z: 0 }
+export const hearth = { x: plaza.x + 1.25, z: plaza.z - 1.85 }
 const columns = [-1, 3, 7, 10.5]
 const rows = [-9.5, -5.5, -2, 2, 5.5, 9.5]
 const residential = columns.slice(0, 3)

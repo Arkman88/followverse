@@ -26,7 +26,12 @@ test('Picking a face after turning selects the right resident', () => {
   }
 })
 
-test('Forest instances leave all settlement footprints clear', () => {
+test('Forest instances leave all occupied settlement footprints clear', t => {
+  for (const region of regions) {
+    region.residents.push({})
+    t.after(() => region.residents.pop())
+  }
+
   const scene = new Scene()
   const center = new Vector3()
 
@@ -78,12 +83,14 @@ test('Movement keeps colors on the GPU while a change of resident refreshes them
   assert.notDeepEqual(instanceColor.array, initial)
 })
 
-test('Nearby trees stay outside village footprints and disappear on zoom out', () => {
+test('Nearby trees stay outside village footprints and disappear on zoom out', t => {
   const scene = new Scene()
   const update = understory(scene)
   const center = new Vector3()
   const [first] = regions
 
+  first.residents.push({})
+  t.after(() => first.residents.pop())
   update(first.axis, 8)
   const trees = scene.children.filter(({ material }) => material.vertexColors)
 
@@ -92,7 +99,7 @@ test('Nearby trees stay outside village footprints and disappear on zoom out', (
     assert.ok(count <= instanceMatrix.count)
     for (let i = 0; i < count; i++) {
       center.fromArray(instanceMatrix.array, i * 16 + 12).normalize()
-      assert.ok(regions.every(({ axis }) => axis.distanceTo(center) * size > 20))
+      assert.ok(first.axis.distanceTo(center) * size > 20)
     }
   }
   update(first.axis, 100)

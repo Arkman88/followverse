@@ -1,3 +1,4 @@
+import { visibleSettlement } from './world/visibleSettlement.js'
 import { settleUnassigned } from './relocation/settleUnassigned.js'
 import { epochClock } from './app/epochClock.js'
 import { professionSummary } from './app/professionSummary.js'
@@ -269,11 +270,12 @@ canvas.addEventListener('wheel', clearSelection)
 resize()
 new ResizeObserver(resize).observe(canvas)
 for (const region of regions) {
-  if (region.key) {
+  if (region.key && visibleSettlement(region)) {
     register(region)
   }
 }
 for (const person of moves.active.values()) {
+  register(person.region)
   journeys.sync(person)
 }
 residents.textContent = people.length
@@ -285,7 +287,7 @@ document.querySelector('#close').onclick = () => {
 
   navigation.hold()
   clearSelection()
-  if (region) {
+  if (region && visibleSettlement(region)) {
     visited = region
     showSettlementHint(region)
   }
@@ -394,8 +396,11 @@ const refreshMove = person => {
   if (selected) {
     describeOrigin(selected)
     hint.textContent = selected.region.name
-  } else if (visited) {
+  } else if (visited && visibleSettlement(visited)) {
     showSettlementHint(visited)
+  } else if (visited) {
+    visited = null
+    showSearchHint()
   }
 }
 const synchronize = async record => {
@@ -499,7 +504,7 @@ const renderWorld = (altitude, timestampMs) => {
     const distance = settlement.root.position.distanceTo(camera.position)
 
     settlement.update(camera.position, time, traveler, commerce.stocks?.[region.key], epochProgress)
-    if (distance < closest) {
+    if (settlement.root.visible && distance < closest) {
       local = region
       closest = distance
       regionName = region.name
