@@ -17,6 +17,9 @@ h1 { max-width: min(90vw, 640px); overflow-wrap: anywhere; max-height: 18dvh; ov
 nav { top: 4%; right: 4%; display: flex; gap: 6px }
 button, input { border: none; color: inherit; background: transparent; font: inherit; padding: 11px 17px; border-radius: 26px }
 button { background: #e0ff93; color: #1a3323; font-weight: 700; cursor: pointer }
+#colosseum { display: block; pointer-events: auto; color: white; width: 228px; max-width: 90vw }
+#colosseum[hidden] { display: none }
+#colosseum:hover { background: #254958 }
 nav button, form, article { background: #112935e6; box-shadow: 0 5px 22px #15261e2b; border: 1px solid #ffffff33 }
 nav button { color: white; font-size: 13px; white-space: nowrap }
 footer { bottom: 4%; left: 50%; transform: translateX(-50%); width: min(92%,390px); text-align: center }

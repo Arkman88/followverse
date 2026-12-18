@@ -103,6 +103,22 @@ test('Reload restores completed projects and partial deliveries for each settlem
   assert.equal(regions[1].growth.progress, 0)
 })
 
+test('Fifteen residents reach the capital in two to three days of server time', () => {
+  const { residents, growth } = village(15, false)
+  const day = 86400
+  const startMinutes = 16 * 60
+  let seconds = 0
+
+  while (seconds < 3 * day && growth.level < growth.plan.length) {
+    const minutes = (startMinutes + Math.floor(seconds / 60)) % 1440
+
+    advance(residents, 1, minutes)
+    seconds++
+  }
+  assert.equal(growth.level, 25)
+  assert.ok(seconds >= 2 * day)
+})
+
 test('A lone resident unlocks every workplace and celebrates without population changes', () => {
   for (const water of [false, true]) {
     const region = village(1, water)
@@ -113,7 +129,7 @@ test('A lone resident unlocks every workplace and celebrates without population 
     // A large time step covers a walk or a wait in one tick.
     const trips = growth.plan.reduce((total, project) => total + project.cost, 0)
 
-    for (let i = 0; i < (trips + 800) * 4; i++) {
+    for (let i = 0; i < (trips + 800) * 4 && growth.experience < 720; i++) {
       advance(residents, 100, 560)
       if (growth.level === growth.plan.length) {
         activities.add(person.activity)

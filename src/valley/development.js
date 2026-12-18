@@ -14,17 +14,17 @@ const milestones = [
     sea: ['Амфорная мастерская', 'Запечатывает амфоры для плавания', '🏺', 'pottery']
   },
   {
-    cost: 40,
+    cost: 5000,
     land: ['Общественный фонтан', 'Набирает воду из фонтана', '💧', 'fountain'],
     sea: ['Цистерна пресной воды', 'Наполняет кувшины', '💧', 'fountain']
   },
   {
-    cost: 90,
+    cost: 14000,
     land: ['Мраморная мастерская', 'Обтёсывает мрамор', '🗿', 'stonework'],
     sea: ['Двор скульпторов', 'Вырезает морские узоры', '🐚', 'stonework']
   },
   {
-    cost: 220,
+    cost: 23000,
     land: ['Храм покровителя', 'Приносит в храм оливковую ветвь', '🌿', 'temple'],
     sea: ['Храм моря', 'Оставляет подношение моряков', '🐚', 'temple']
   }
@@ -35,8 +35,9 @@ export const development = (water, saved, key = '') => {
   const level = Number.isInteger(saved?.level) && saved.level >= 0 && saved.level <= plan.length ? saved.level : 0
   const progress = Number.isInteger(saved?.progress) && saved.progress >= 0 && saved.progress < plan[level]?.cost ? saved.progress : 0
   const experience = Number.isSafeInteger(saved?.experience) && saved.experience >= 0 ? saved.experience : 0
+  const colosseum = Number.isSafeInteger(saved?.colosseum) && saved.colosseum > 0 ? saved.colosseum : 0
 
-  return { plan, specialty, material, symbol, roofSides, accent, chore, level, progress, experience, trades: { ...saved?.trades }, dirty: false }
+  return { colosseum, plan, specialty, material, symbol, roofSides, accent, chore, level, progress, experience, trades: { ...saved?.trades }, dirty: false }
 }
 
 const festivals = [
@@ -60,6 +61,7 @@ export const contribute = ({ growth }, { profession, models }) => {
   const deliveries = (trades[profession] ?? 0) + 1
 
   trades[profession] = deliveries
+  growth.colosseum++
   growth.dirty = true
   if (next) {
     const amount = deliveryValue(deliveries, models, next)

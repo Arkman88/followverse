@@ -51,7 +51,7 @@ test('Missing, unsupported or incompatible saves never become empty worlds', () 
     { version: 99, records, growth },
     { records, growth: {} },
     { records, growth: { [key]: { level: 99, progress: 0, experience: 0 } } },
-    { records, growth: { [key]: { level: 2, progress: 500, experience: 1 } } }
+    { records, growth: { [key]: { level: 2, progress: 50000, experience: 1 } } }
   ]) {
     const original = JSON.stringify(data)
 

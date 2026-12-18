@@ -1,3 +1,5 @@
+import { colosseum } from './valley/colosseum.js'
+import { COLOSSEUM_BLOCKS, colosseumProgress } from './valley/colosseumProgress.js'
 import { setupSelfie } from './app/setupSelfie.js'
 import { visibleSettlement } from './world/visibleSettlement.js'
 import { settleUnassigned } from './relocation/settleUnassigned.js'
@@ -49,6 +51,11 @@ const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true })
 const camera = new PerspectiveCamera(43, 1, .08, 7000 * globeScale)
 const navigation = orbit(camera, canvas)
 const space = new Scene()
+const monument = colosseum(space)
+const monumentButton = document.querySelector('#colosseum')
+const monumentBar = monumentButton.querySelector('progress')
+const monumentStage = monumentButton.querySelector('small')
+const monumentPercent = monumentButton.querySelector('strong')
 const updateSun = solarSystem(space)
 const pointer = new Vector2()
 const start = new Vector2()
@@ -232,6 +239,9 @@ const register = (region, added = false) => {
       prepareSettlement(region.axis)
       sky.clearTrees(region.axis)
     }
+    if (settlement.root.position.distanceToSquared(monument.target) < 30 ** 2) {
+      monument.pit.cut(settlement.land)
+    }
     labels.add(settlement)
     settlements.set(region, settlement)
     space.add(settlement.root)
@@ -250,6 +260,23 @@ const updateEpoch = () => {
     }, 6000)
   } else if (epochGoal.textContent !== goal) {
     epochGoal.textContent = goal
+  }
+}
+
+const updateColosseum = () => {
+  const active = epochProgress === 1 && people.length > 0
+  const count = colosseumProgress(regions)
+
+  monumentButton.hidden = active === false
+  monument.root.visible = active && camera.position.distanceToSquared(monument.target) < 130 ** 2
+  renderer.localClippingEnabled = monument.root.visible
+  monument.pit.show(monument.root.visible)
+  if (active && (monumentBar.max !== COLOSSEUM_BLOCKS || monumentBar.value !== count)) {
+    monumentStage.textContent = monument.update(count)
+    monumentBar.max = COLOSSEUM_BLOCKS
+    monumentBar.value = count
+    monumentPercent.textContent = count === COLOSSEUM_BLOCKS ? 'Готов' : Math.floor(count * 100 / COLOSSEUM_BLOCKS) + '%'
+    monumentButton.title = 'К Колизею · ' + count + ' из ' + COLOSSEUM_BLOCKS + ' блоков'
   }
 }
 
@@ -276,6 +303,8 @@ const updateDevelopmentBar = local => {
 epoch.textContent = epochProgress === 1 ? 'Античность' : 'Каменный век'
 epochGoal.hidden = epochProgress === 1
 sky.clearTrees(cave.axis)
+sky.clearTrees(monument.target.clone().normalize())
+monument.pit.cut(planet)
 space.add(planet, cave.root, caveFootprints(cave.root))
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
 renderer.shadowMap.enabled = true
@@ -296,6 +325,13 @@ residents.textContent = people.length
 showSearchHint()
 window.addEventListener('pagehide', saveDevelopment)
 world.onclick = overview
+monumentButton.onclick = () => {
+  clearSelection()
+  navigation.fly(monument.target, Math.max(25, 20 / camera.aspect))
+  hint.textContent = monumentBar.value === COLOSSEUM_BLOCKS
+    ? 'Колизей построен всем миром'
+    : monumentBar.value + ' из ' + COLOSSEUM_BLOCKS + ' блоков · каждая доставка в любом городе добавляет один блок'
+}
 document.querySelector('#close').onclick = () => {
   const region = selected?.region
 
@@ -531,6 +567,7 @@ const renderWorld = (altitude, timestampMs) => {
       updateEpoch()
     }
     updateDevelopmentBar(local)
+    updateColosseum()
     nextStatus = time + .5
     if (growthLabel.textContent !== status) {
       growthLabel.textContent = status

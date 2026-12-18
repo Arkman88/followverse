@@ -14,7 +14,11 @@ export const migrateWorld = data => {
       throw new Error('Unknown construction epoch')
     }
     // Legacy settlements acquire an empty profession ledger on load. Keep it absent on disk until the first delivery.
-    for (const { trades } of Object.values(growth)) {
+    for (const { trades, colosseum = 0 } of Object.values(growth)) {
+      // An absent counter represents a world saved before the first shared block.
+      if (Number.isSafeInteger(colosseum) === false || colosseum < 0) {
+        throw new Error('Invalid Colosseum contribution')
+      }
       if (trades !== undefined) {
         const valid = trades && typeof trades === 'object' && Array.isArray(trades) === false &&
           Object.entries(trades).every(([profession, count]) => Number.isSafeInteger(count) && count >= 0 &&

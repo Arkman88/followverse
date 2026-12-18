@@ -173,6 +173,6 @@ test('Growth labels follow each rendered plot and keep the current construction 
   assert.match(during, /Государственный склад → Барабаны племени/)
   assert.match(after, /Центр провинции.*Государственный склад → Большой амфитеатр/)
   for (const text of [before, during, after]) {
-    assert.match(text, /строительство 84 из 540/)
+    assert.match(text, /строительство 84 из 46000/)
   }
 })

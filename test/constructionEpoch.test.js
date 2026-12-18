@@ -6,6 +6,7 @@ import { test } from 'node:test'
 
 import { migrateWorld } from '../server/migrateWorld.js'
 import { world } from '../server/world.js'
+import { contribute } from '../src/valley/development.js'
 import { advanceConstructionEpoch } from '../src/valley/advanceConstructionEpoch.js'
 import { ANTIQUITY_START_MS, TRANSITION_MS } from '../src/valley/antiquityProgress.js'
 import { regions } from '../src/world/regions.js'
@@ -55,9 +56,12 @@ test('old world retains residents, professions, history and new construction acr
   await server.tick()
   deepEqual(read(), { ...data, version: 1, constructionEpochMs: end,
     growth: { [key]: { level: 0, progress: 0, experience: 0, trades } } })
-  first.growth.progress = 1
+  equal(first.growth.colosseum, 0)
+  contribute(first, first.residents[0].site)
   server.save()
   await start().tick()
-  equal(first.growth.progress, 1)
+  equal(first.growth.progress, 2)
+  equal(first.growth.colosseum, 1)
+  equal(first.growth.trades.fisher, 8)
   equal(first.residents[0].name, 'resident')
 })
