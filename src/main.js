@@ -17,7 +17,7 @@ import { matchResidents } from './app/matchResidents.js'
 import { setupNicknameSearch } from './app/setupNicknameSearch.js'
 import { setupCityEditor } from './app/setupCityEditor.js'
 import { describeSocial } from './app/describeSocial.js'
-import { socialMemory } from './valley/socialMemory.js'
+import { applyRemoteSocial } from './app/applyRemoteSocial.js'
 import { cityPicker } from './app/cityPicker.js'
 import { residentLabels } from './app/residentLabels.js'
 import { settlementLabels } from './app/settlementLabels.js'
@@ -390,11 +390,9 @@ const applyGrowth = ({ growth, social, trade, professions = {} }) => {
     learnCrafts(regions, commerce.teachers)
   }
   nextTrade = 0
+  applyRemoteSocial(regions, social)
   for (const [index, region] of regions.entries()) {
     region.remote = true
-    if (social?.[region.key]) {
-      socialMemory(region, social[region.key])
-    }
     Object.assign(region.growth, growth[index])
   }
 }

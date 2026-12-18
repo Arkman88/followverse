@@ -9,7 +9,8 @@ import { createPopulation } from './createPopulation.js'
 import { shared, snapshot } from './sharedWorld.js'
 
 const socialKey = 'newearth.social.v1'
-const savedSocial = shared ? snapshot?.social : JSON.parse(localStorage.getItem(socialKey) ?? '{}')
+// Shared history is applied after replay, on both initial load and subsequent polls.
+const savedSocial = shared ? undefined : JSON.parse(localStorage.getItem(socialKey) ?? '{}')
 const peopleKey = 'newearth.people.v2'
 const progressKey = 'newearth.development.v2'
 const savedGrowth = snapshot?.growth ?? JSON.parse(localStorage.getItem(progressKey) ?? '{}')
