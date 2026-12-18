@@ -29,10 +29,12 @@ export const orbit = (camera, canvas) => {
   let from = 0
   let to = 0
   let tracking = null
+  let arrival = null
+  let approach = null
   let held = false
   let home = 480 * globeScale
 
-  const fly = (point, altitude, person = null) => {
+  const fly = (point, altitude, person = null, onArrival = null, entrance = null) => {
     const angle = proxy.position.angleTo(point)
 
     held = false
@@ -44,9 +46,13 @@ export const orbit = (camera, canvas) => {
     duration = .85 + angle * .65 + Math.min(.95, Math.abs(Math.log(to / from)) * .2)
     elapsed = 0
     tracking = person
+    arrival = onArrival
+    approach = entrance
   }
   const hold = () => {
     heldPosition.copy(proxy.position)
+    arrival = null
+    approach = null
     held = true
     duration = 0
     tracking = null
@@ -82,16 +88,17 @@ export const orbit = (camera, canvas) => {
     fly(overviewPoint, home)
   }
   const move = dt => {
-    const active = elapsed < duration
+    const active = elapsed < duration || approach !== null
     let altitude = proxy.position.length()
     let lift = 0
 
     if (active) {
       const t = Math.min(1, (elapsed + dt) / duration)
       const ease = t * t * (3 - 2 * t)
+      const destination = approach?.distance ?? to
 
       elapsed += dt
-      altitude = from * Math.pow(to / from, ease)
+      altitude = from * Math.pow(destination / from, ease)
       lift = origin.angleTo(facing) * 105 * globeScale * Math.sin(Math.PI * ease)
       proxy.position.copy(origin).applyQuaternion(turn.identity().slerp(rotation, ease)).multiplyScalar(altitude + lift)
     } else if (tracking) {
@@ -151,11 +158,28 @@ export const orbit = (camera, canvas) => {
       const minimum = Math.max(floor, surface(eye)) + 1.55
 
       camera.position.setLength(Math.max(minimum, camera.position.length()))
-      target.addScaledVector(tangent, inside * 10).addScaledVector(direction, inside * 1.65)
+      if (arrival === null) {
+        target.addScaledVector(tangent, inside * 10).addScaledVector(direction, inside * 1.65)
+      }
     }
     camera.up.copy(tangent)
+    if (approach) {
+      const progress = MathUtils.smoothstep(elapsed, duration * .84, duration)
+      const entry = MathUtils.smoothstep(elapsed, duration, duration + approach.seconds)
+
+      camera.position.lerp(eye.copy(tracking).addScaledVector(approach.outward,
+        MathUtils.lerp(approach.distance, to, entry)), progress)
+      camera.up.lerp(facing, progress).normalize()
+      target.lerp(tracking, progress)
+    }
     camera.lookAt(target)
     camera.updateMatrixWorld()
+    if (arrival && elapsed >= duration + (approach?.seconds ?? 0)) {
+      const complete = arrival
+
+      hold()
+      complete()
+    }
     return proxy.position.length()
   }
 

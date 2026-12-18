@@ -30,6 +30,9 @@ import { vegetation } from './world/vegetation.js'
 import { planet, prepareSettlement } from './world/planet.js'
 import { clockText, localMinutes } from './world/solarClock.js'
 import { solarSystem } from './world/solarSystem.js'
+import { caveFootprints } from './cave/caveFootprints.js'
+import { caveEntrance } from './cave/caveEntrance.js'
+import { caveWall } from './cave/caveWall.js'
 import { orbit } from './world/orbit.js'
 import { environment } from './world/environment.js'
 import { directionOf, globeScale, regions } from './world/regions.js'
@@ -108,6 +111,13 @@ const visitSettlement = ({ root, region }) => {
   visited = region
   navigation.fly(root.position, 38)
   showSettlementHint(region)
+}
+const cave = caveEntrance()
+const wall = caveWall(people, () => navigation.fly(cave.root.position, 38))
+const enterCave = () => {
+  wall.prepare()
+  clearSelection()
+  navigation.fly(cave.target, 1.85, cave.target, wall.open, cave.approach)
 }
 const labels = settlementLabels(canvas.parentElement, camera, visitSettlement)
 const resize = () => {
@@ -220,7 +230,8 @@ const updateDevelopmentBar = local => {
   }
 }
 
-space.add(planet)
+sky.clearTrees(cave.axis)
+space.add(planet, cave.root, caveFootprints(cave.root))
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = PCFSoftShadowMap
@@ -250,6 +261,7 @@ document.querySelector('#close').onclick = () => {
   }
 }
 if (location.pathname === '/admin' || location.pathname === '/admin/') {
+  document.querySelector('#exchange').hidden = false
   admin.hidden = false
   admin.onclick = () => {
     managing = !managing
@@ -269,7 +281,7 @@ if (location.pathname === '/admin' || location.pathname === '/admin/') {
   }
 }
 window.onkeydown = ({ key }) => {
-  if (key === 'Escape') {
+  if (key === 'Escape' && document.querySelector('#cave').open === false) {
     overview()
   }
 }
@@ -291,7 +303,9 @@ canvas.onclick = ({ clientX, clientY }) => {
     ray.setFromCamera(pointer, camera)
     const hit = pickTarget(ray, settlements.values(), route, traveler, journeys.routes)
 
-    if (hit?.resident) {
+    if (camera.position.dot(cave.axis) > cave.root.position.length() && ray.intersectObject(cave.root).length) {
+      enterCave()
+    } else if (hit?.resident) {
       selectResident(hit.resident)
     } else if (hit?.settlement) {
       visitSettlement(hit.settlement)
@@ -450,6 +464,7 @@ const renderWorld = (altitude, timestampMs) => {
 
   updateSun(altitude, time, camera.position, timestampMs)
   sky.update(altitude, time, camera.position)
+  cave.update(camera, time)
   for (const [region, settlement] of settlements) {
     const distance = settlement.root.position.distanceTo(camera.position)
 
@@ -525,7 +540,9 @@ renderer.setAnimationLoop(now => {
   if (selected) {
     locate(focusPoint, selected, .48)
   }
-  renderWorld(navigation.update(dt), timestampMs)
+  if (wall.render(renderer, camera.aspect, time) === false) {
+    renderWorld(navigation.update(dt), timestampMs)
+  }
   if (selected) {
     track()
   }

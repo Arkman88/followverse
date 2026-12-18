@@ -1,7 +1,7 @@
 import { createFlow } from 'slapflow'
 
 import { DANCE_MOOD, rest } from './life.js'
-import { meetResidents } from './meetResidents.js'
+import { connect, converse, exchangeGifts, friendship, introduce, meetResidents, recordMeetings } from './meetResidents.js'
 import { remember } from './remember.js'
 import { evening } from './schedule.js'
 import { socialMemory } from './socialMemory.js'
@@ -75,23 +75,29 @@ const dance = ({ context: { groups, time } }) => {
   }
 }
 
-const socialize = ({ context: { regions, time, meetings } }) => {
+const socialize = ({ context: { regions, time, meetings, pairs } }) => {
   for (const region of regions) {
     if (region.residents.length >= 2) {
       if (region.social === undefined) {
         socialMemory(region)
       }
       if (meetings) {
-        meetResidents(region, time)
+        meetResidents(region, time, pairs)
       }
     }
   }
 }
 
 const flow = createFlow({
-  actions: { socialize, gather, dance },
+  actions: { socialize, connect, friendship, exchangeGifts, introduce, converse, recordMeetings, gather, dance },
   strategies: {
-    socialize: { fn: 'socialize', then: ['gather'] },
+    socialize: { fn: 'socialize', then: ['connect'] },
+    connect: { fn: 'connect', then: ['friendship'] },
+    friendship: { fn: 'friendship', then: ['exchangeGifts'] },
+    exchangeGifts: { fn: 'exchangeGifts', then: ['introduce'] },
+    introduce: { fn: 'introduce', then: ['converse'] },
+    converse: { fn: 'converse', then: ['recordMeetings'] },
+    recordMeetings: { fn: 'recordMeetings', then: ['gather'] },
     gather: { fn: 'gather', then: ['dance'] },
     dance: { fn: 'dance' }
   }
@@ -100,7 +106,7 @@ const flow = createFlow({
 flow.start()
 
 export const spreadDance = async (regions, time, meetings = false) => {
-  const { status, error } = await flow.runner.run('socialize', { regions, time, meetings, groups: [] }, {})
+  const { status, error } = await flow.runner.run('socialize', { regions, time, meetings, pairs: [], groups: [] }, {})
 
   if (status === 'failed') {
     throw new Error('Не удалось обновить жизнь поселения', { cause: error })

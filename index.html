@@ -19,7 +19,16 @@
     <aside id="growth"></aside>
   </header>
   <audio src="/dawn.ogg" preload="none" loop></audio>
-  <nav><button id="music" aria-label="Фоновая музыка" title="Фоновая музыка" aria-pressed="false">♪</button><button id="exchange">Обмен</button><button id="world">Вся Земля</button><button id="admin" hidden>Управление</button></nav>
+  <nav><button id="music" title="Фоновая музыка" aria-pressed="false"><span aria-hidden="true">♪</span> Музыка</button><button id="exchange" hidden>Обмен</button><button id="world">Вся Земля</button><button id="admin" hidden>Управление</button></nav>
+  <dialog id="cave" aria-labelledby="cave-title">
+    <h2 id="cave-title">Пещера имён</h2>
+    <output></output>
+    <small>Выход справа · Нажмите на светлый проём</small>
+    <div>
+      <button id="farther" aria-label="Отдалить">−</button>
+      <button id="closer" aria-label="Приблизить">+</button>
+    </div>
+  </dialog>
   <dialog id="trade" aria-labelledby="trade-title">
     <button aria-label="Закрыть обмен">×</button>
     <h2 id="trade-title">Обмен</h2>
