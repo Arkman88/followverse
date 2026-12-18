@@ -72,8 +72,10 @@ export const crowd = (scene, terrain = {}, accent) => {
       const slot = outfit.mesh.count
       const { id, water, wait, period, carrying, mounted, driving, rowingReach, encounter = null } = person
       const { mood } = encounter ?? person
-      const originX = person.x + person.shiftX
-      const originZ = person.z + person.shiftZ
+      const { fromX = person.x, fromZ = person.z, region } = person
+      const blend = region?.blend ?? 1
+      const originX = fromX + (person.x - fromX) * blend + person.shiftX
+      const originZ = fromZ + (person.z - fromZ) * blend + person.shiftZ
       const moving = wait === 0 && encounter === null
       const asleep = sleeping(period) && wait > 0
       const together = mood === DANCE_MOOD

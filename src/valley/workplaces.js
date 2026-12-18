@@ -1,5 +1,6 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 
+import { convertedPlots } from './convertedPlots.js'
 import { batch } from './batch.js'
 import { drawDistrict } from './drawDistrict.js'
 import { drawStoneProject } from './drawStoneProject.js'
@@ -22,14 +23,13 @@ export const workplaces = (scene, { growth, water }) => {
   return (epochProgress = 1) => {
     const { plan, level, progress } = growth
     const next = plan[level]
-    const plots = Math.min(level, 15)
-    const visible = Math.min(plots, Math.floor(epochProgress * (plots + 1)))
+    const visible = convertedPlots(level, epochProgress)
     const stage = next && progress > 0 ? 1 + Math.floor(progress * 3 / next.cost) : 0
 
     if (built !== level || converted !== visible || fraction !== stage) {
       const completed = []
 
-      if (visible < plots && parts.roofs === undefined) {
+      if (visible < level && epochProgress < 1 && parts.roofs === undefined) {
         parts.roofs = thatchBatch(scene, 12, 2)
         parts.shelters = thatchBatch(scene, 12, 1, Math.PI / 6)
         parts.skins = stretchedHide(scene)

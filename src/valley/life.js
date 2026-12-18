@@ -1,3 +1,5 @@
+import { antiquityProgress } from './antiquityProgress.js'
+import { projectName } from './projectName.js'
 import { tradePhase } from '../trade/tradePhase.js'
 import { contribute, festival } from './development.js'
 import { plaza, huts, sites } from './layout.js'
@@ -20,7 +22,7 @@ const leisure = [
   { x: -1, z: 3, activity: 'Любуется звёздами', mood: '✨' }
 ]
 
-const arrive = person => {
+const arrive = (person, now) => {
   const { destination, site, id, period, region } = person
   const resting = destination === plaza
   const atFire = period === evening && region?.residents.length === 1 ? solo : period ?? rest
@@ -35,7 +37,7 @@ const arrive = person => {
 
     contribute(region, person.deliverySite)
     if (region.social && region.growth.level > level) {
-      remember(region, [person.id], '@' + person.name + ' завершает строительство · ' + plan[level].name)
+      remember(region, [person.id], '@' + person.name + ' завершает строительство · ' + projectName(plan[level], region, antiquityProgress(now ?? Date.now())))
     }
   }
   person.carrying = false
@@ -129,12 +131,12 @@ export const advance = (people, dt, minutes, resumed = false, trip, now) => {
       }
       person.period = undefined
     } else {
-      advanceResident(person, map, dt, minutes, resumed, period, night)
+      advanceResident(person, map, dt, minutes, resumed, period, night, now)
     }
   }
 }
 
-const advanceResident = (person, map, dt, minutes, resumed, period, night) => {
+const advanceResident = (person, map, dt, minutes, resumed, period, night, now) => {
   const { id, home, site } = person
   const initial = person.period === undefined || resumed
 
@@ -175,7 +177,7 @@ const advanceResident = (person, map, dt, minutes, resumed, period, night) => {
     const step = (.65 + id % 9 * .052) * dt
 
     if (walkTo(person, map, step, night, initial && period)) {
-      arrive(person)
+      arrive(person, now)
     } else {
       if (person.carrying) {
         person.activity = 'Несёт материалы на площадь'

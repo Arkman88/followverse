@@ -10,7 +10,7 @@ import { speechText } from '../src/app/speechText.js'
 import { epochClock } from '../src/app/epochClock.js'
 import { antiquityProgress } from '../src/valley/antiquityProgress.js'
 import { crowd } from '../src/valley/crowd.js'
-import { development } from '../src/valley/development.js'
+import { describeGrowth, development } from '../src/valley/development.js'
 import { workplaces } from '../src/valley/workplaces.js'
 import { housing } from '../src/valley/housing.js'
 
@@ -158,5 +158,21 @@ test('Stone and antique workshops share buffers at every construction level', ()
         }
       }
     }
+  }
+})
+
+test('Growth labels follow each rendered plot and keep the current construction counter', () => {
+  const growth = development(false, { level: 18, progress: 84 })
+  const region = { growth, residents: Array(15) }
+  const before = describeGrowth(region, 0)
+  const during = describeGrowth(region, 8 / 16)
+  const after = describeGrowth(region, 1)
+
+  assert.match(before, /Каменный алтарь → Барабаны племени/)
+  assert.doesNotMatch(before, /Центр провинции|Государственный склад|амфитеатр/)
+  assert.match(during, /Государственный склад → Барабаны племени/)
+  assert.match(after, /Центр провинции.*Государственный склад → Большой амфитеатр/)
+  for (const text of [before, during, after]) {
+    assert.match(text, /строительство 84 из 540/)
   }
 })

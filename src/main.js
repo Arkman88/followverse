@@ -27,12 +27,14 @@ import { requestWorld, shared, snapshot } from './app/sharedWorld.js'
 import { createValley } from './app/valley.js'
 import { cityName } from './geography/cityName.js'
 import { capacity } from './valley/crowd.js'
+import { projectName } from './valley/projectName.js'
 import { describeGrowth } from './valley/development.js'
 import { DANCE_STEP_SECONDS, describeDance, spreadDance } from './valley/fireDance.js'
-import { advance } from './valley/life.js'
+import { advanceSettlement } from './app/advanceSettlement.js'
+import { frameClock } from './app/frameClock.js'
 import { vegetation } from './world/vegetation.js'
 import { planet, prepareSettlement } from './world/planet.js'
-import { clockText, localMinutes } from './world/solarClock.js'
+import { clockText } from './world/solarClock.js'
 import { solarSystem } from './world/solarSystem.js'
 import { caveFootprints } from './cave/caveFootprints.js'
 import { caveEntrance } from './cave/caveEntrance.js'
@@ -95,7 +97,7 @@ let dragged = false
 let selected = null
 let visited = null
 let managing = false
-let previous = performance.now()
+const frames = frameClock(performance.now())
 let time = 0
 let refreshAt = 0
 let nextSave = 0
@@ -142,7 +144,8 @@ const resize = () => {
   }
 }
 const locate = (point, person, height) => {
-  const { region, x, z, shiftX, shiftZ, id } = person
+  const { region, x, z, fromX = x, fromZ = z, shiftX, shiftZ, id } = person
+  const { blend = 1 } = region
   const journey = journeys.routes.get(person)
   const { root } = settlements.get(region)
 
@@ -152,7 +155,17 @@ const locate = (point, person, height) => {
   if (traveler?.id === id) {
     return point.copy(route.position)
   }
-  return point.set(x + shiftX, height, z + shiftZ).applyQuaternion(root.quaternion).add(root.position)
+  return point.set(fromX + (x - fromX) * blend + shiftX, height, fromZ + (z - fromZ) * blend + shiftZ).applyQuaternion(root.quaternion).add(root.position)
+}
+const professionBonus = document.querySelector('#profession-bonus')
+const showProjects = ({ region, site }) => {
+  const projects = region.growth.plan.filter(({ model }) => site.models.includes(model))
+    .map(project => projectName(project, region, epochProgress))
+  const label = 'Двойной вклад · ' + projects.join(', ')
+
+  if (professionBonus.textContent !== label) {
+    professionBonus.textContent = label
+  }
 }
 const describeOrigin = person => {
   const { region, city, cityRevision, move, site, name } = person
@@ -161,12 +174,11 @@ const describeOrigin = person => {
   const point = city ? cityCoordinates(city) : null
   const coordinates = point ? ' · ≈ ' + point[1].toFixed(1) + '°, ' + point[0].toFixed(1) + '°' : ''
   const origin = city ? cityName(city) : region.name
-  const projects = region.growth.plan.filter(({ model }) => site.models.includes(model)).map(({ name }) => name)
   const grouped = point && axis.angleTo(directionOf(point)) > .001
 
   showMastery(person)
   card.querySelector('strong').textContent = '@' + name + ' · ' + site.role
-  document.querySelector('#profession-bonus').textContent = 'Двойной вклад · ' + projects.join(', ')
+  showProjects(person)
   document.querySelector('#profession').value = site.profession
   document.querySelector('#profession-status').textContent = ''
   editCity.disabled = Boolean(move)
@@ -193,6 +205,7 @@ const track = () => {
     const social = describeSocial(selected, people)
 
     showMastery(selected)
+    showProjects(selected)
     profile.textContent = social.profile
     memories.textContent = social.memories
     if (selected.move) {
@@ -511,7 +524,7 @@ const renderWorld = (altitude, timestampMs) => {
     }
   }
   if (time >= nextStatus || title.textContent !== regionName) {
-    const status = local ? describeGrowth(local) + describeDance(local, epochProgress) : ''
+    const status = local ? describeGrowth(local, epochProgress) + describeDance(local, epochProgress) : ''
 
     if (epochGoal.hidden === false) {
       updateEpoch()
@@ -530,12 +543,10 @@ const renderWorld = (altitude, timestampMs) => {
   nicknames.update(settlements, selected, epochProgress)
 }
 
-renderer.setAnimationLoop(now => {
+const renderFrame = elapsed => {
   const timestampMs = Date.now()
-  const elapsed = (now - previous) / 1000
   const dt = Math.min(.1, elapsed)
 
-  previous = now
   time += dt
   if (time >= nextTrade) {
     if (localWrites) {
@@ -569,8 +580,8 @@ renderer.setAnimationLoop(now => {
   epochProgress = clock.update(timestampMs)
   journeys.update(timestampMs, time, epochProgress)
   route.update(commerce.trip, traveler, destination, timestampMs, time, false, epochProgress)
-  for (const { residents, axis } of regions) {
-    advance(residents, dt, localMinutes(axis, timestampMs), elapsed > 30, commerce.trip, timestampMs)
+  for (const settlement of settlements.values()) {
+    advanceSettlement(settlement, dt, elapsed > 30, commerce.trip, timestampMs)
   }
   if (time >= nextDance) {
     nextDance = time + DANCE_STEP_SECONDS
@@ -588,5 +599,19 @@ renderer.setAnimationLoop(now => {
   }
   if (selected) {
     track()
+  }
+}
+
+const wake = () => frames.wake(performance.now())
+
+for (const event of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'focus']) {
+  window.addEventListener(event, wake, { passive: true, capture: true })
+}
+
+renderer.setAnimationLoop(now => {
+  const elapsed = frames.tick(now)
+
+  if (elapsed > 0) {
+    renderFrame(elapsed)
   }
 })

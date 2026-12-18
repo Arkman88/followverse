@@ -29,12 +29,12 @@ export const createValley = (region, progress = 1) => {
   let present = residents
   let lastTraveler
   let lastCount = 0
+  let nextConstruction = 0
   let lastVersion
   const update = (cameraPosition, time, traveler, stock, fraction = progress) => {
     const distance = root.position.distanceTo(cameraPosition)
     const scale = MathUtils.smoothstep(distance, 110, 340) +
       (globeScale - 1) * MathUtils.smoothstep(distance, 340, 340 * globeScale)
-    let deliveries = 0
 
     root.visible = visibleSettlement(region)
     marker.visible = root.visible && scale > 0
@@ -42,12 +42,17 @@ export const createValley = (region, progress = 1) => {
     marker.position.y = 10 * scale
     details.visible = root.visible && distance < 130
     if (details.visible) {
-      for (const person of residents) {
-        deliveries += person.deliveries
+      if (time >= nextConstruction || lastCount !== residents.length) {
+        let deliveries = 0
+
+        for (const person of residents) {
+          deliveries += person.deliveries
+        }
+        homes.upgrade(fraction)
+        homes.construct(deliveries)
+        projects(fraction)
+        nextConstruction = time + 1
       }
-      homes.upgrade(fraction)
-      homes.construct(deliveries)
-      projects(fraction)
       if (lastTraveler !== traveler || lastCount !== residents.length || lastVersion !== region.membershipVersion) {
         lastVersion = region.membershipVersion
         lastTraveler = traveler

@@ -1,3 +1,4 @@
+import { projectName } from './projectName.js'
 import { deliveryValue } from './deliveryValue.js'
 import { settlementPlan } from './settlementPlan.js'
 
@@ -76,19 +77,20 @@ export const contribute = ({ growth }, { profession, models }) => {
   }
 }
 
-export const describeGrowth = ({ residents, growth, water }) => {
+export const describeGrowth = (region, epochProgress) => {
+  const { residents, growth } = region
   const { plan, specialty, level, progress, experience } = growth
   const next = plan[level]
   const event = festival(growth)
   const round = Math.floor(experience / cycle) + 1
-  const current = level > 0 ? plan[level - 1].name : water ? 'Пристань' : 'Посёлок'
-  const rank = ranks[Math.floor(level / 5)]
+  const current = level > 0 ? projectName(plan[level - 1], region, epochProgress) : 'Посёлок'
+  const rank = epochProgress === 1 ? ranks[Math.floor(level / 5)] : 'Поселение'
   const prefix = rank + ' · ' + specialty + ' · Жителей ' + residents.length + ' · ' + current
 
   if (next) {
     const completed = Math.min(next.cost - 1, progress + experience)
 
-    return prefix + ' → ' + next.name + ' · строительство ' + completed + ' из ' + next.cost
+    return prefix + ' → ' + projectName(next, region, epochProgress) + ' · строительство ' + completed + ' из ' + next.cost
   }
 
   return prefix + ' · ' + (event ? event.name : 'Подготовка к празднику ' + experience % cycle + '/' + preparation) + ' №' + round
