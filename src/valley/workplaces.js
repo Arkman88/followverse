@@ -15,20 +15,21 @@ export const workplaces = (scene, { growth, water }) => {
   let built = -1
   let fraction = -1
 
-  return () => {
+  return (epochProgress = 1) => {
     const { plan, level, progress } = growth
     const next = plan[level]
-    const stage = next && progress > 0 ? 1 + Math.floor(progress * 3 / next.cost) : 0
+    const visible = Math.min(level, Math.floor(epochProgress * (level + 1)))
+    const stage = epochProgress === 1 && next && progress > 0 ? 1 + Math.floor(progress * 3 / next.cost) : 0
 
-    if (built !== level || fraction !== stage) {
+    if (built !== visible || fraction !== stage) {
       const completed = []
 
-      built = level
+      built = visible
       fraction = stage
       for (const group of groups) {
         group.begin()
       }
-      for (let i = 0; i < level; i++) {
+      for (let i = 0; i < visible; i++) {
         const project = plan[i]
 
         completed[project.plot] = project

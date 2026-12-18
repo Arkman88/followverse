@@ -4,7 +4,7 @@ import { Vector3 } from 'three'
 
 import { createValley } from '../src/app/valley.js'
 import { landscape } from '../src/valley/landscape.js'
-import { groundRadius, pier, sites } from '../src/valley/layout.js'
+import { groundRadius, huts, pier, plots, sites } from '../src/valley/layout.js'
 import { addResident, advance } from '../src/valley/life.js'
 import { walkMap } from '../src/valley/walkMap.js'
 import { createRegion, directionOf, regions } from '../src/world/regions.js'
@@ -75,4 +75,25 @@ test('После застройки рыбак проходит все пово�
   assert.equal(person.activity, sites[0].activity)
   assert.ok(Math.abs(person.x - pier.bank) <= .5)
   assert.equal(person.angle, -Math.PI / 2)
+})
+
+test('Прибрежные кварталы стоят вдоль моря, включая узкий берег Джакарты', () => {
+  for (const region of [regions[1], regions[2], regions[3]]) {
+    const { root, terrain } = createValley(region)
+    const height = (x, z) => metersAt(new Vector3(x, 0, z)
+      .applyQuaternion(root.quaternion).add(root.position).normalize())
+
+    assert.equal(region.water, false)
+    assert.equal(typeof region.coastAngle, 'number')
+    assert.equal(terrain.yaw, region.coastAngle)
+    assert.ok(height(pier.start, pier.z) < 0)
+    for (const z of [-9, -4, 0, 6, 9]) {
+      assert.ok(height(-7, z) < 0)
+      assert.ok(height(-1, z) >= 0)
+      assert.ok(terrain.distanceToWater(-3.33, z) > 0)
+    }
+    for (const [x, z] of [...plots, ...huts.map(({ x, z }) => [x, z])]) {
+      assert.ok(terrain.distanceToWater(x, z) > 1.5)
+    }
+  }
 })

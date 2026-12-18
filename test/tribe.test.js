@@ -42,12 +42,12 @@ test('All ten improvements add details on their original plots and restore from 
   }
 })
 
-test('Land and raft scenes fit their buffers through construction, ceremonies and sleep', () => {
-  for (const water of [false, true]) {
-    const { axis, floor } = regions.find(region => region.water === water)
-    const growth = development(water, { level: 11 })
+test('Inland and coastal scenes fit their buffers through construction, ceremonies and sleep', () => {
+  for (const maritime of [false, true]) {
+    const { axis, floor, water, coastAngle } = regions.find(region => region.maritime === maritime)
+    const growth = development(maritime, { level: 11 })
     const residents = []
-    const region = { axis, floor, growth, residents, water }
+    const region = { axis, floor, growth, residents, water, maritime, coastAngle }
     const { root, update } = createValley(region)
     const eye = root.position.clone().addScaledVector(axis, 9)
 

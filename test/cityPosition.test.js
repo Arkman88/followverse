@@ -75,6 +75,7 @@ test('Tbilisi keeps its identity, estimated position and settlement after a serv
   const restored = regions.find(region => region.residents.some(person => person.city?.id === city.id))
 
   assert.equal(restored.name, 'Тбилиси')
-  assert.equal(restored.water, true)
+  assert.equal(restored.water, false)
+  assert.equal(restored.maritime, true)
   assert.deepEqual(restored.residents.map(person => person.name), ['guest', 'neighbor'])
 })

@@ -4,16 +4,16 @@ import { Raycaster, Scene, Vector3 } from 'three'
 
 import { building } from '../src/valley/building.js'
 import { huts } from '../src/valley/layout.js'
-import { raft } from '../src/valley/raft.js'
+import { shelter } from '../src/valley/shelter.js'
 
-test('Raft shelters open onto the residential street and protect the sides and back', () => {
+test('Shelters open onto the residential street and protect the sides and back', () => {
   const { x, z, yaw } = huts[0]
 
   for (const roofSides of [4, 6, 16]) {
     const scene = new Scene()
-    const draw = raft(scene, [{}], { roofSides })
+    const draw = shelter(scene, 1, roofSides)
 
-    draw(0)
+    draw(huts[0], 1.49, 2.72, 0)
     scene.updateMatrixWorld()
     for (const y of [.3, .68, 1]) {
       const origin = new Vector3(x, y, z)

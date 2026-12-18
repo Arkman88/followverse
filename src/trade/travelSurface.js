@@ -19,16 +19,7 @@ export const travelSurface = settlements => {
         const radius = root.position.length()
 
         local.copy(direction).applyQuaternion(inverse.copy(root.quaternion).invert())
-        if (region.water) {
-          const distance = radius / local.y
-          const x = distance * local.x
-          const z = distance * local.z
-
-          if (x >= -6 && x <= 14 && Math.abs(z) <= 12) {
-            sample.radius = Math.max(sample.radius, distance)
-            sample.water = false
-          }
-        } else if (land) {
+        if (land) {
           sampleVillage(sample, local, radius, land.geometry, terrain)
         }
       }

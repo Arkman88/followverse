@@ -9,7 +9,7 @@ import { pier } from './layout.js'
 
 const landscapes = new WeakMap()
 
-const createLandscape = axis => {
+const createLandscape = (axis, coastAngle) => {
   const meters = metersAt(axis)
   const dry = groundDryness(Math.atan2(axis.x, axis.z) * 180 / Math.PI, Math.asin(axis.y) * 180 / Math.PI, meters)
   const { trees } = vegetation(axis)
@@ -22,15 +22,15 @@ const createLandscape = axis => {
   const bank = path.clone().lerp(new Color(0xffdea1), .28 + .5 * shore)
   const bend = Math.sin(axis.x * 43 + axis.z * 31)
   const frequency = .24 + .09 * Math.cos(axis.y * 51)
-  const yaw = meters >= 0 ? coastYaw(axis) : undefined
+  const yaw = coastAngle ?? (meters >= 0 ? coastYaw(axis) : undefined)
   const coastal = yaw !== undefined
   const width = 2.35 + .68 * bend + .32 * shore
-  const start = coastal ? -8 : -2 + 6 * Math.sin(axis.y * 75 + axis.z * 56)
-  const end = 8
+  const start = coastal ? -11 : -2 + 6 * Math.sin(axis.y * 75 + axis.z * 56)
+  const end = coastal ? 11 : 8
   const inlet = z => {
     const dz = z - pier.z
 
-    return pier.bank + .42 * Math.sin(dz * frequency * 2) - .27 * Math.abs(dz) + .55 * bend * Math.sin(dz * .7)
+    return pier.bank + .32 * Math.sin(dz * frequency * 2) + .24 * bend * Math.sin(dz * .7)
   }
   const river = z => {
     const meander = 1.85 * Math.cos((z - pier.z) * frequency) + bend * Math.sin((z - pier.z) * .52)
@@ -53,13 +53,13 @@ const createLandscape = axis => {
   }
 }
 
-export const landscape = axis => {
+export const landscape = (axis, coastAngle) => {
   const cached = landscapes.get(axis)
 
-  if (cached) {
+  if (cached && (coastAngle === undefined || cached.yaw === coastAngle)) {
     return cached
   } else {
-    const terrain = createLandscape(axis)
+    const terrain = createLandscape(axis, coastAngle)
 
     landscapes.set(axis, terrain)
     return terrain

@@ -3,20 +3,26 @@ import { BoxGeometry } from 'three'
 import { batch } from './batch.js'
 import { avenues, plaza, streets } from './layout.js'
 
-export const cityStreets = (scene, { accent }, water) => {
+export const cityStreets = (scene, { accent }, coastal) => {
   const paving = batch(scene, new BoxGeometry(), 128)
-  const stone = water ? 0xf2d39e : 0xe8c99b
+  const stone = 0xe8c99b
+  const width = coastal ? 14.05 : 13.5
+  const center = 11.25 - width / 2
   const { x, z } = plaza
 
+  if (coastal) {
+    paving.put(-2.8, .004, 0, 1.05, .016, 20.5, stone)
+    paving.put(-3.3, .01, 0, .08, .016, 20.5, 0xb68158)
+  }
   for (const avenue of avenues) {
     paving.put(avenue, .004, 0, .93, .016, 19.8, stone)
   }
   for (const street of streets) {
     const main = street === z
 
-    paving.put(4.5, .006, street, 13.5, .018, main ? 1.32 : .83, stone)
+    paving.put(center, .006, street, width, .018, main ? 1.32 : .83, stone)
     for (const side of [-1, 1]) {
-      paving.put(4.5, .01, street + side * (main ? .6 : .36), 13.5, .016, .07, 0xb68158)
+      paving.put(center, .01, street + side * (main ? .6 : .36), width, .016, .07, 0xb68158)
     }
   }
 

@@ -2,8 +2,7 @@ import { ANTIQUITY_START_MS, TRANSITION_MS, antiquityProgress } from '../valley/
 import { shared, snapshot } from './sharedWorld.js'
 
 export const epochClock = () => {
-  const preview = import.meta.env?.DEV && shared === false && location.origin === 'http://localhost:5173'
-  let currentMs = preview ? ANTIQUITY_START_MS + TRANSITION_MS : 0
+  let currentMs = 0
 
   return {
     update(now) {

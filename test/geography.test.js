@@ -16,7 +16,7 @@ const jakarta = lookup('Джакарта').exact
 test('Modern terrain and settlement positions preserve the identity of pre-antiquity cities', () => {
   const rome = lookup('Rome').options.find(({ id }) => id === 3169070)
   const { id, label, ancient, lon, lat } = rome
-  const raft = placement(regions, { id, label, ancient })
+  const port = placement(regions, { id, label, ancient })
   const [moscowRegion] = regions
 
   assert.ok(heightAt(90, 30) > 3500)
@@ -26,10 +26,10 @@ test('Modern terrain and settlement positions preserve the identity of pre-antiq
   assert.ok(heightAt(0, 0) < -1000)
   assert.ok(moscowRegion.axis.distanceTo(directionOf([moscow.lon, moscow.lat])) < 1e-10)
   assert.deepEqual(moscowRegion.legacyAxis, directionOf(moscow.ancient))
-  assert.deepEqual(raft.legacyAxis, directionOf(ancient))
-  assert.ok(raft.axis.angleTo(directionOf([lon, lat])) < Math.PI / 60)
-  assert.ok(raft.water && elevation(raft.axis) < 0)
-  assert.deepEqual(raft.axis, placement(regions, rome).axis)
+  assert.deepEqual(port.legacyAxis, directionOf(ancient))
+  assert.ok(port.axis.angleTo(directionOf([lon, lat])) < Math.PI / 60)
+  assert.ok(port.maritime && elevation(port.axis) >= 0)
+  assert.deepEqual(port.axis, placement(regions, rome).axis)
 })
 
 test('Modern and reconstructed coordinates are distinct, with matching terrain and settlement types', () => {
@@ -42,13 +42,13 @@ test('Modern and reconstructed coordinates are distinct, with matching terrain a
   for (const city of [moscow, jakarta]) {
     const region = placement(regions, city)
 
-    assert.equal(region.water, city === jakarta)
+    assert.equal(region.water, false)
     assert.equal(region.water, elevation(region.axis) < 0)
-    assert.equal(region.water, legacyHeightAt(...city.ancient) < 0)
+    assert.equal(region.maritime, legacyHeightAt(...city.ancient) < 0)
   }
 })
 
-test('Explicit arrivals share a floating village across reloads', async () => {
+test('Explicit arrivals share a land settlement across reloads', async () => {
   const storage = new Map()
   const localStorage = {
     getItem: key => storage.get(key) ?? null,
@@ -62,7 +62,7 @@ test('Explicit arrivals share a floating village across reloads', async () => {
   const region = first.region
   const view = createValley(region)
 
-  assert.equal(region.water, true)
+  assert.equal(region.water, false)
   assert.equal(region.residents.length, 1)
   view.update(view.root.position, 0)
   assert.equal(settle('second', rome).region, region)
@@ -77,7 +77,7 @@ test('Explicit arrivals share a floating village across reloads', async () => {
 
   assert.equal(people[0].city.id, rome.id)
   assert.equal(people[0].region, people[1].region)
-  assert.equal(people[1].region.water, true)
+  assert.equal(people[1].region.water, false)
   assert.equal(people[0].region.residents.length, 3)
 })
 

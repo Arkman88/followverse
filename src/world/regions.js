@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 
+import { coastalSite } from './coastalSite.js'
 import { development } from '../valley/development.js'
 import { elevation, legacyWater, relief } from './terrain.js'
 
@@ -17,23 +18,24 @@ const initial = [
   ['Долина рассвета', [40.3897, 49.6964], [37.61781, 55.75204]],
   ['Янтарный берег', [123.76, 33.5578], [121.45806, 31.22222]],
   ['Туманные холмы', [-11.981, -20.417], [-46.63611, -23.5475]],
-  ['Плавучая Джакарта', [123.4101, -.0572], [106.84513, -6.21462]],
+  ['Джакарта', [123.4101, -.0572], [106.84513, -6.21462]],
   ['Солнечная бухта', [41.4453, -32.6479], [77.23149, 28.65195]]
 ]
-export const createRegion = (name, axis, legacyAxis = axis) => {
+export const createRegion = (name, axis, legacyAxis = axis, coastAngle) => {
   const height = elevation(axis)
   const water = height < 0
+  const maritime = legacyWater(legacyAxis)
   const floor = size + relief(height)
 
   return {
-    axis, legacyAxis, name, defaultName: name, cityNames: new Set(), water, floor, residents: [],
-    growth: development(water, undefined, legacyAxis.toArray().join(','))
+    axis, legacyAxis, maritime, coastAngle, name, defaultName: name, cityNames: new Set(), water, floor, residents: [],
+    growth: development(maritime, undefined, legacyAxis.toArray().join(','))
   }
 }
 
-// Keep the original settlement identity and type while fitting its footprint to the new coast.
+// Legacy coordinates preserve membership and trade identity. The modern map determines the building site.
 export const projectRegion = (name, legacyAxis, target, neighbors) => {
-  const water = legacyWater(legacyAxis)
+  const available = point => neighbors.every(({ axis }) => axis.distanceToSquared(point) >= (settlementSpacing / size) ** 2)
   const east = new Vector3(target.z, 0, -target.x).normalize()
   const north = new Vector3().crossVectors(target, east)
   const candidate = new Vector3()
@@ -45,9 +47,10 @@ export const projectRegion = (name, legacyAxis, target, neighbors) => {
     candidate.copy(target).multiplyScalar(Math.cos(offset))
       .addScaledVector(east, Math.sin(offset) * Math.cos(angle))
       .addScaledVector(north, Math.sin(offset) * Math.sin(angle))
-    if ((elevation(candidate) < 0) === water &&
-        neighbors.every(({ axis }) => axis.distanceTo(candidate) * size >= settlementSpacing)) {
-      return createRegion(name, candidate, legacyAxis)
+    if (elevation(candidate) >= 0 && available(candidate)) {
+      const { axis, yaw } = coastalSite(candidate, size, available)
+
+      return createRegion(name, axis, legacyAxis, yaw)
     }
   }
   throw new Error('Нет места для поселения ' + name)

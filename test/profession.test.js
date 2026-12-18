@@ -12,7 +12,7 @@ import { sites } from '../src/valley/layout.js'
 import { advance } from '../src/valley/life.js'
 import { regions } from '../src/world/regions.js'
 
-test('A profession survives partial sync, a legacy world restart and a move onto a raft', () => {
+test('A profession survives partial sync, a legacy world restart and a move onto a port', () => {
   const path = join(mkdtempSync(join(tmpdir(), 'polis-')), 'world.json')
   const records = [{ name: 'anna' }]
   const request = { id: 0, name: 'anna', profession: 'potter', revision: 0 }
@@ -33,17 +33,17 @@ test('A profession survives partial sync, a legacy world restart and a move onto
   region.residents.length = 0
   const restored = world(path)
   const [person] = region.residents
-  const raft = regions.find(({ water }) => water)
+  const port = regions.find(({ maritime }) => maritime)
 
   assert.equal(person.site.profession, 'potter')
   assert.equal(person.destination, person.site)
   assert.deepEqual(restored.snapshot(0).records, records)
   assert.throws(() => migrateWorld({ records, growth, professions: { 1: request } }))
   region.residents.length = 0
-  moveResident(person, raft, { id: 1642911, label: 'Джакарта' })
+  moveResident(person, port, { id: 1642911, label: 'Джакарта' })
   assert.equal(person.site.profession, 'potter')
   assert.equal(person.destination, person.site)
-  raft.residents.length = 0
+  port.residents.length = 0
 })
 
 test('Every project has a specialist and double contributions stop exactly at completion', () => {

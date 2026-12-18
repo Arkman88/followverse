@@ -1,3 +1,4 @@
+import { settleUnassigned } from './relocation/settleUnassigned.js'
 import { epochClock } from './app/epochClock.js'
 import { professionSummary } from './app/professionSummary.js'
 import { assignProfession } from './valley/assignProfession.js'
@@ -82,6 +83,7 @@ const epochEvent = document.querySelector('#epoch-event')
 const clock = epochClock()
 let epochProgress = clock.update(Date.now())
 const route = tradeRoute(space, camera, settlements)
+const resettle = shared ? null : settleUnassigned(people)
 const journeys = moveRoutes(space, camera, settlements)
 let commerce = shared ? snapshot.trade ?? {} : JSON.parse(localStorage.getItem(tradeKey) ?? '{}')
 let traveler
@@ -153,8 +155,8 @@ const locate = (point, person, height) => {
 }
 const describeOrigin = person => {
   const { region, city, cityRevision, move, site, name } = person
-  const { water, axis } = region
-  const place = water ? 'Плавучее поселение' : 'Полис'
+  const { axis } = region
+  const place = 'Полис'
   const point = city ? cityCoordinates(city) : null
   const coordinates = point ? ' · ≈ ' + point[1].toFixed(1) + '°, ' + point[0].toFixed(1) + '°' : ''
   const origin = city ? cityName(city) : region.name
@@ -531,13 +533,17 @@ renderer.setAnimationLoop(now => {
   previous = now
   time += dt
   if (time >= nextTrade) {
-    if (localWrites && moves.active.size) {
-      const arrivals = moves.arrivals(timestampMs)
+    if (localWrites) {
+      const changes = resettle(commerce.trip, timestampMs)
 
-      if (arrivals.length) {
+      if (moves.active.size) {
+        changes.push(...moves.arrivals(timestampMs))
+      }
+
+      if (changes.length) {
         try {
-          saveLocalMoves(arrivals)
-          for (const { id } of arrivals) {
+          saveLocalMoves(changes)
+          for (const { id } of changes) {
             refreshMove(people[id])
           }
         } catch (error) {

@@ -4,7 +4,6 @@ import { housing } from '../valley/housing.js'
 import { crowd } from '../valley/crowd.js'
 import { ground } from '../valley/ground.js'
 import { scenery } from '../valley/scenery.js'
-import { raft } from '../valley/raft.js'
 import { landscape } from '../valley/landscape.js'
 import { workplaces } from '../valley/workplaces.js'
 import { globeScale, settlementRadius } from '../world/regions.js'
@@ -20,11 +19,11 @@ export const createValley = (region, progress = 1) => {
   const details = new Group()
   const marker = new Mesh(beacon, gold)
   const pin = new Mesh(cone, gold)
-  const terrain = landscape(axis)
+  const terrain = landscape(axis, region.coastAngle)
   const villagers = crowd(details, terrain, growth.accent)
-  const projects = workplaces(details, { growth, residents, water })
-  const homes = housing(details, region, progress)
-  const wind = water ? raft(details, residents, growth, homes) : scenery(details, terrain, region)
+  const projects = workplaces(details, { growth, residents, water: region.maritime })
+  const homes = housing(details, region, progress, terrain.coastal)
+  const wind = scenery(details, terrain, region)
   let land
   let present = residents
   let lastTraveler
@@ -46,7 +45,7 @@ export const createValley = (region, progress = 1) => {
       }
       homes.upgrade(fraction)
       homes.construct(deliveries)
-      projects()
+      projects(fraction)
       if (lastTraveler !== traveler || lastCount !== residents.length || lastVersion !== region.membershipVersion) {
         lastVersion = region.membershipVersion
         lastTraveler = traveler
@@ -64,10 +63,8 @@ export const createValley = (region, progress = 1) => {
   pin.rotation.z = Math.PI
   marker.add(pin)
   root.add(marker, details)
-  if (water === false) {
-    root.rotateY(terrain.yaw ?? 0)
-    land = ground(details, root, terrain)
-  }
+  root.rotateY(terrain.yaw ?? 0)
+  land = ground(details, root, terrain)
   return {
     root, details, marker, villagers, update, region, axis, land, terrain,
     get residents() {

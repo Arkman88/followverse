@@ -11,7 +11,7 @@ export const placement = (regions, city, placementRadius = size) => {
     const axis = directionOf(city.ancient)
     const target = directionOf(cityCoordinates(city))
     const water = legacyWater(axis)
-    const nearest = regions.filter(region => region.water === water)
+    const nearest = regions.filter(region => region.maritime === water)
       .sort((a, b) => a.legacyAxis.distanceToSquared(axis) - b.legacyAxis.distanceToSquared(axis))[0]
     const available = point => regions.every(region => region.legacyAxis.distanceTo(point) >= spacing)
 

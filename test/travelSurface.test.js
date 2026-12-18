@@ -33,15 +33,15 @@ test('Traveler stays above actual globe triangles and boards a boat even on rais
   assert.ok(raisedWater && steepGround)
 })
 
-test('Local ground, river, pier and raft override the global coastline', () => {
+test('Local ground, river, pier and port override the global coastline', () => {
   const region = regions.find(item => item.water === false)
-  const raft = regions.find(item => item.water)
+  const port = regions.find(item => item.maritime)
   const village = createValley(region)
-  const floating = createValley(raft)
-  const sample = travelSurface(new Map([[region, village], [raft, floating]]))
+  const harbor = createValley(port)
+  const sample = travelSurface(new Map([[region, village], [port, harbor]]))
   const local = (root, x, z) => new Vector3(x, 0, z).applyQuaternion(root.quaternion).add(root.position)
   const { root, terrain } = village
-  const deck = local(floating.root, 2, 1)
+  const deck = local(harbor.root, 2, 1)
   const bank = local(root, 3, 0)
   const dock = local(root, pier.start, pier.z)
   const river = local(root, terrain.bankX(pier.z) - 2, pier.z)
@@ -53,5 +53,5 @@ test('Local ground, river, pier and raft override the global coastline', () => {
     assert.ok(radius >= point.length() - .001)
   }
   assert.equal(sample(river.normalize()).water, true)
-  assert.equal(sample(local(floating.root, 15, 0).normalize()).water, true)
+  assert.equal(sample(local(harbor.root, -8, pier.z).normalize()).water, true)
 })

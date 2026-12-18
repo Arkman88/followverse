@@ -7,6 +7,7 @@ import { epochClock } from '../src/app/epochClock.js'
 import { antiquityProgress } from '../src/valley/antiquityProgress.js'
 import { crowd } from '../src/valley/crowd.js'
 import { development } from '../src/valley/development.js'
+import { workplaces } from '../src/valley/workplaces.js'
 import { housing } from '../src/valley/housing.js'
 
 test('The transition lasts one hour of real time including time away', () => {
@@ -31,24 +32,18 @@ test('Moscow countdown switches from waiting to the transition and resumes on re
   assert.equal(epochClock().update(start + 3600000), 1)
 })
 
-test('Upgraded homes match a direct load on land and water, including ongoing construction', () => {
-  for (const water of [false, true]) {
-    const region = { water, growth: development(water) }
+test('Upgraded homes match a direct load on inland and coastal sites, including ongoing construction', () => {
+  for (const coastal of [false, true]) {
+    const region = { growth: development(coastal) }
     const render = ancient => {
       const scene = new Group()
-      const homes = housing(scene, region, Number(ancient))
+      const homes = housing(scene, region, Number(ancient), coastal)
       const matrices = []
 
-      if (water) {
-        homes.addHome()
-      }
       homes.construct(48)
       if (ancient === false) {
         homes.upgrade(.5)
         homes.upgrade(1)
-      }
-      if (water) {
-        homes.addHome()
       }
       homes.construct(80)
       scene.traverse(mesh => {
@@ -98,4 +93,29 @@ test('Residents acquire words, phrases and full speech at different times', () =
   assert.equal(speechText(encounter, 1, .5), encounter.phrase)
   assert.equal(speechText(encounter, 0, 5 / 6), encounter.phrase)
   assert.equal(speechText(encounter, 1, 5 / 6), encounter.text)
+})
+
+test('Developed cities reveal projects during the hour without changing saved construction', () => {
+  const scene = new Group()
+  const growth = development(false, { level: 14, progress: 120, experience: 1860 })
+  const update = workplaces(scene, { growth, water: false })
+  const counts = () => scene.children.map(mesh => mesh.count)
+  const clock = epochClock()
+  const start = Date.parse('2026-12-18T15:00:00+03:00')
+  const restored = new Group()
+
+  update(clock.update(start - 1))
+  assert.deepEqual(counts(), [0, 0, 0])
+  update(clock.update(start))
+  assert.deepEqual(counts(), [0, 0, 0])
+  update(clock.update(start + 1800000))
+  const halfway = counts()
+
+  assert.ok(halfway[0] > 0)
+  update(clock.update(start + 3600000))
+  assert.ok(counts()[0] > halfway[0])
+  workplaces(restored, { growth, water: false })(1)
+  assert.deepEqual(counts(), restored.children.map(mesh => mesh.count))
+  assert.equal(growth.level, 14)
+  assert.equal(growth.progress, 120)
 })

@@ -15,8 +15,8 @@ const queue = new Uint16Array(SIZE)
 const previous = new Int16Array(SIZE)
 const maps = new WeakMap()
 
-const createMap = ({ water, axis, growth }, plots, cabins) => {
-  const terrain = axis && water === false ? landscape(axis) : null
+const createMap = ({ water, axis, growth, coastAngle }, plots, cabins) => {
+  const terrain = axis && water === false ? landscape(axis, coastAngle) : null
   const buildings = growth?.plan.slice(0, plots) ?? []
   const homes = huts.slice(0, cabins)
   const trail = []

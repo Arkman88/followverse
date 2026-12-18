@@ -1,3 +1,4 @@
+import { settleUnassigned } from '../src/relocation/settleUnassigned.js'
 import { growthSnapshot } from '../src/valley/growthSnapshot.js'
 import { arrivalRecord } from '../src/geography/arrivalRecord.js'
 import { assignProfession } from '../src/valley/assignProfession.js'
@@ -22,6 +23,7 @@ export const world = path => {
   const data = migrateWorld(JSON.parse(readFileSync(path, 'utf8')))
   const { records, growth, trade = {} } = data
   const { place, people, moves } = createPopulation(records, growth, data.social, data.moves, data.professions)
+  const resettle = settleUnassigned(people)
   const restored = Object.fromEntries(regions.filter(({ residents, key }) => residents.length > 0 || key && Object.hasOwn(growth, key))
     .map(region => [region.key, growthSnapshot(region.growth)]))
   const rows = JSON.parse(readFileSync(new URL('../public/cities.json', import.meta.url), 'utf8'))
@@ -61,9 +63,10 @@ export const world = path => {
   const tick = () => {
     const now = Date.now()
     const arrivals = moves.arrivals(now)
+    const departures = resettle(trade.trip, now)
 
-    if (arrivals.length) {
-      save(arrivals)
+    if (departures.length || arrivals.length) {
+      save([...departures, ...arrivals])
     }
     if (advanceTrade(trade, regions, now)) {
       data.trade = trade

@@ -1,5 +1,4 @@
 import { citySearch } from '../geography/citySearch.js'
-import { legacyHeightAt } from '../geography/heightAt.js'
 
 let search
 
@@ -22,10 +21,9 @@ export const cityPicker = (field, list, hint, onEdit) => {
     if (selected?.ancient && onEdit) {
       hint.textContent = selected.label + ' · Житель отправится в путь.'
     } else if (selected?.ancient) {
-      const { lon, lat, ancient } = selected
-      const mode = legacyHeightAt(...ancient) < 0 ? 'Поселение на плотах' : 'Полис'
+      const { lon, lat } = selected
 
-      hint.textContent = mode + ' · ≈ ' + lat.toFixed(1) + '°, ' + lon.toFixed(1) + '°'
+      hint.textContent = 'Полис · ≈ ' + lat.toFixed(1) + '°, ' + lon.toFixed(1) + '°'
     } else if (selected) {
       hint.textContent = onEdit ? 'Нет координат. Выберите другой город.' : 'Нет реконструкции для этого города. Очистите поле для выбора случайного крупного города.'
     } else if (query) {

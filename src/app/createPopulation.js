@@ -3,7 +3,7 @@ import { relocations } from '../relocation/relocations.js'
 import { updateSettlementName } from '../geography/updateSettlementName.js'
 import { placement } from '../geography/placement.js'
 import { development } from '../valley/development.js'
-import { huts, originalSites, sites } from '../valley/layout.js'
+import { originalSites, sites } from '../valley/layout.js'
 import { socialMemory } from '../valley/socialMemory.js'
 import { addResident } from '../valley/life.js'
 import { originalRadius, regions } from '../world/regions.js'
@@ -23,7 +23,7 @@ export const createPopulation = (records, savedGrowth, social = {}, events = [],
       cityNames.clear()
       region.name = region.defaultName
       region.key = region.legacyAxis.toArray().join(',')
-      region.growth = development(region.water, savedGrowth[region.key], region.key)
+      region.growth = development(region.maritime, savedGrowth[region.key], region.key)
     }
   }
   const moves = relocations(people, prepare)
@@ -37,9 +37,6 @@ export const createPopulation = (records, savedGrowth, social = {}, events = [],
     prepare(region)
     if (current) {
       updateSettlementName(region, current)
-    }
-    if (region.water) {
-      person.home = huts[Math.floor(region.residents.length / 4) % huts.length]
     }
     person.region = region
     person.placementCityId = city?.id
