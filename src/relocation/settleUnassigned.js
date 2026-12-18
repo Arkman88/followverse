@@ -3,7 +3,8 @@ import { planMove } from './planMove.js'
 
 // Work from the replayed population. Original records never change, even after arrival.
 export const settleUnassigned = people => {
-  const pending = new Set(people.filter(({ city, move }) => city == null && move === undefined))
+  const pending = new Set(people.filter(({ city, move, region }) =>
+    city == null && move === undefined && region.cityNames.size === 0 && region.defaultCityId === undefined))
   let waitingFor
 
   return (trip, now) => {
@@ -25,7 +26,7 @@ export const settleUnassigned = people => {
       destinations = cities.size ? [...cities.values()] : majorCities
 
       for (const person of pending) {
-        if (person.city || person.move) {
+        if (person.city || person.move || person.region.cityNames.size > 0) {
           pending.delete(person)
         } else if (trip?.id === person.id || trip?.host === person.id) {
           waitingFor = trip

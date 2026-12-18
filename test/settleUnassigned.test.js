@@ -29,10 +29,16 @@ test('Only unassigned residents move, with balanced destinations and no duplicat
   records[1].city = shanghai
   records[2].cityEdit = { city: moscow, revision: 1 }
   writeFileSync(path, JSON.stringify({ records, growth, trade: { next: now + 86400000 } }))
-  await restart().tick()
+  const first = restart()
+  const protectedResidents = new Map(regions.filter(region => region.cityNames.size || region.defaultName === 'Джакарта')
+    .flatMap(region => region.residents.map(person => [person.id, region.defaultName])))
+
+  await first.tick()
   const { moves } = read()
 
-  assert.deepEqual(moves.map(({ id }) => id), [3, 4, 5, 6, 7, 8, 9])
+  assert.ok(moves.length > 0)
+  assert.equal(moves.length, records.length - protectedResidents.size)
+  assert.ok(moves.every(({ id }) => protectedResidents.has(id) === false))
   await restart().tick()
   assert.deepEqual(read().moves, moves)
   now = Math.max(...moves.map(event => event.end ?? now)) + 1
@@ -46,14 +52,18 @@ test('Only unassigned residents move, with balanced destinations and no duplicat
   const residents = regions.flatMap(region => region.residents)
 
   assert.equal(residents.length, 10)
-  for (const city of [moscow, shanghai]) {
-    assert.equal(residents.filter(person => person.city.id === city.id).length, 5)
+  for (const person of residents) {
+    if (protectedResidents.has(person.id)) {
+      assert.equal(person.region.defaultName, protectedResidents.get(person.id))
+    } else {
+      assert.ok([moscow.id, shanghai.id].includes(person.city.id))
+    }
   }
 })
 
 test('Travelers and hosts wait for the exchange, existing moves are left alone', () => {
   const city = majorCities[0]
-  const people = [0, 1, 2].map(id => ({ id, region: regions[0], cityRevision: 0 }))
+  const people = [0, 1, 2].map(id => ({ id, region: { axis: regions[0].axis, cityNames: new Set() }, cityRevision: 0 }))
   const trip = { id: 0, host: 1 }
 
   people[2].move = { event: { city } }

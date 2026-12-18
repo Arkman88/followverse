@@ -17,6 +17,7 @@ import { socialSnapshot } from '../src/valley/socialSnapshot.js'
 import { advance } from '../src/valley/life.js'
 import { regions } from '../src/world/regions.js'
 import { localMinutes } from '../src/world/solarClock.js'
+import { restoreCityResidents } from './restoreCityResidents.js'
 import { migrateWorld } from './migrateWorld.js'
 
 export const world = path => {
@@ -34,6 +35,7 @@ export const world = path => {
 
     return row && { id: cityId, label: row[1] + ', ' + row[2], ...position(row) }
   }
+  const restore = restoreCityResidents(people, records, moves.events, resolveCity)
   const socialFields = () => {
     const social = socialSnapshot(regions)
 
@@ -41,7 +43,8 @@ export const world = path => {
   }
   const save = (changes = []) => {
     const next = changes.length ? { ...data, moves: [...moves.events, ...changes] } : data
-    const targets = new Set(changes.filter(({ arrived }) => arrived).map(({ id }) => people[id].move.target.key))
+    const targets = new Set(changes.filter(({ arrived, id }) => arrived && people[id].move)
+      .map(({ id }) => people[id].move.target.key))
 
     Object.assign(next, socialFields())
     for (const region of regions) {
@@ -64,9 +67,10 @@ export const world = path => {
     const now = Date.now()
     const arrivals = moves.arrivals(now)
     const departures = resettle(trade.trip, now)
+    const corrections = restore(trade.trip, now)
 
-    if (departures.length || arrivals.length) {
-      save([...departures, ...arrivals])
+    if (departures.length || arrivals.length || corrections.length) {
+      save([...departures, ...arrivals, ...corrections])
     }
     if (advanceTrade(trade, regions, now)) {
       data.trade = trade

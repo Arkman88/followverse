@@ -18,7 +18,7 @@ const initial = [
   ['Долина рассвета', [40.3897, 49.6964], [37.61781, 55.75204]],
   ['Янтарный берег', [123.76, 33.5578], [121.45806, 31.22222]],
   ['Туманные холмы', [-11.981, -20.417], [-46.63611, -23.5475]],
-  ['Джакарта', [123.4101, -.0572], [106.84513, -6.21462]],
+  ['Джакарта', [123.4101, -.0572], [106.84513, -6.21462], 1642911],
   ['Солнечная бухта', [41.4453, -32.6479], [77.23149, 28.65195]]
 ]
 export const createRegion = (name, axis, legacyAxis = axis, coastAngle) => {
@@ -58,8 +58,11 @@ export const projectRegion = (name, legacyAxis, target, neighbors) => {
 
 export const regions = []
 
-for (const [name, coordinates, modern] of initial) {
-  regions.push(projectRegion(name, directionOf(coordinates), directionOf(modern), regions))
+for (const [name, coordinates, modern, cityId] of initial) {
+  const region = projectRegion(name, directionOf(coordinates), directionOf(modern), regions)
+
+  region.defaultCityId = cityId
+  regions.push(region)
 }
 
 export const surface = direction => {
