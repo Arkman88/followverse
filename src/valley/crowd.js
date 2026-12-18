@@ -221,5 +221,16 @@ export const crowd = (scene, terrain = {}, accent) => {
     return object === tunics.mesh ? tunicOwners[instanceId] : hideOwners[instanceId]
   }
 
-  return { mesh, draw, parts, garments: tunics.mesh, targets: [mesh, tunics.mesh, hides.mesh], ownerIndex, headPosition }
+  const dispose = () => {
+    for (const item of [body, cargo, props, tunics, hides]) {
+      item.mesh.dispose()
+    }
+    // The clothing batches share their geometry and material across crowds.
+    for (const { mesh } of [body, cargo, props]) {
+      mesh.geometry.dispose()
+      mesh.material.dispose()
+    }
+  }
+
+  return { mesh, draw, dispose, parts, garments: tunics.mesh, targets: [mesh, tunics.mesh, hides.mesh], ownerIndex, headPosition }
 }

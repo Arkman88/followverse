@@ -5,6 +5,9 @@ export const epochClock = () => {
   let currentMs = 0
 
   return {
+    get timestampMs() {
+      return currentMs
+    },
     update(now) {
       const timestamp = shared ? snapshot.serverMs + (now - snapshot.receivedMs) : now
 

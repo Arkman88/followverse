@@ -1,3 +1,4 @@
+import { setupSelfie } from './app/setupSelfie.js'
 import { visibleSettlement } from './world/visibleSettlement.js'
 import { settleUnassigned } from './relocation/settleUnassigned.js'
 import { epochClock } from './app/epochClock.js'
@@ -326,7 +327,7 @@ if (location.pathname === '/admin' || location.pathname === '/admin/') {
   }
 }
 window.onkeydown = ({ key }) => {
-  if (key === 'Escape' && document.querySelector('#cave').open === false) {
+  if (key === 'Escape' && document.querySelector('dialog[open]') === null) {
     overview()
   }
 }
@@ -436,6 +437,8 @@ if (admin.hidden === false) {
 if (shared === false || admin.hidden === false) {
   setupProfession(() => selected, synchronize, describeOrigin)
 }
+
+setupSelfie(renderer, () => selected, settlements, clock)
 
 const poll = async () => {
   try {

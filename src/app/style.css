@@ -231,3 +231,13 @@ form:has(#names:not([hidden])) { border-radius: 20px }
   text-align: center;
   pointer-events: none;
 }
+
+#selfie { display: block; margin: 6px 0 10px; padding: 8px 13px; font-size: 13px }
+#portrait { border: 0; border-radius: 20px; background: #112935; color: white; text-align: center; padding: 12px }
+#portrait::backdrop { background: #051323bf }
+#portrait img { display: block; width: min(82vw,42dvh,420px); border-radius: 12px; margin: 0 auto 10px }
+.portrait-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 13px }
+.portrait-links a { color: #edffae; text-underline-offset: 3px }
+#portrait a[download], #portrait button { display: inline-block; background: #e0ff93; color: #1a3323; border-radius: 22px; padding: 10px 12px; font-size: 14px; font-weight: 700; text-decoration: none }
+#portrait button[hidden] { display: none }
+#portrait #close-selfie { position: absolute; right: 18px; top: 18px; background: #112935cc; color: white; font-size: 20px; width: 44px }

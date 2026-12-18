@@ -40,7 +40,7 @@
     <h3>Летопись обменов</h3><ol></ol>
   </dialog>
   <footer>
-    <article hidden><button id="close" aria-label="Закрыть">×</button><strong></strong><p></p><div id="origin"></div><button id="edit-city" hidden>Указать город</button><div id="profession-rank"></div><div id="profession-bonus"></div><label id="career" hidden>Профессия <select id="profession"></select><span id="profession-status" role="status"></span></label><details id="city-professions"><summary>Профессии города</summary><div></div></details><div id="profile"></div><details><summary>Действия и воспоминания</summary><section></section><div id="memories"></div></details></article>
+    <article hidden><button id="close" aria-label="Закрыть">×</button><strong></strong><p></p><div id="origin"></div><button id="edit-city" hidden>Указать город</button><button id="selfie">📷 Сделать селфи для Instagram</button><div id="profession-rank"></div><div id="profession-bonus"></div><label id="career" hidden>Профессия <select id="profession"></select><span id="profession-status" role="status"></span></label><details id="city-professions"><summary>Профессии города</summary><div></div></details><div id="profile"></div><details><summary>Действия и воспоминания</summary><section></section><div id="memories"></div></details></article>
     <form><input id="city" hidden list="cities" aria-label="Современный город" placeholder="Город (необязательно)" autocomplete="off"><datalist id="cities"></datalist><div id="names" role="listbox" aria-label="Подходящие жители" hidden></div><input id="nickname" role="combobox" aria-autocomplete="list" aria-controls="names" aria-expanded="false" autocapitalize="none" spellcheck="false" aria-label="Ник" placeholder="Найти себя по @нику" required maxlength="31" pattern="@?[A-Za-zА-Яа-яЁё0-9_.]{1,30}" autocomplete="off"><button id="submit">Найти</button></form>
     <div id="import-actions" hidden>
       <a href="/admin?stats=1">Статистика</a>
@@ -52,6 +52,18 @@
     <button id="logout" form="sign-out" name="action" value="logout">Выйти</button>
   </footer>
 </main>
+
+<dialog id="portrait" aria-label="Селфи для Instagram">
+  <img alt="Селфи выбранного жителя">
+  <a download="followverse.jpg">Скачать</a>
+  <button id="share-selfie" hidden>Поделиться</button>
+  <div class="portrait-links">
+    <a href="https://followverse.ru/" target="_blank" rel="noopener noreferrer">followverse.ru</a>
+    <a href="https://www.instagram.com/followverse_planet/" target="_blank" rel="noopener noreferrer">@followverse_planet ↗</a>
+  </div>
+  <button id="close-selfie" aria-label="Закрыть">×</button>
+  <div role="status"></div>
+</dialog>
 <form id="sign-out" hidden method="post" action="/admin"></form>
 <dialog id="city-editor" aria-labelledby="city-editor-title">
   <h2 id="city-editor-title"></h2>
