@@ -11,7 +11,7 @@ export const shelter = (scene, limit, sides) => {
   const masonry = batch(scene, new BoxGeometry(), limit * 32)
   const columns = batch(scene, new CylinderGeometry(.85, 1, 1, sides), limit * 4)
 
-  return ({ x, z, yaw }, radius, height, variant, start = 0, end = SHELTER_STAGES) => {
+  return ({ x, z, yaw, base = 0 }, radius, height, variant, start = 0, end = SHELTER_STAGES) => {
     const sin = Math.sin(yaw)
     const cos = Math.cos(yaw)
     const wall = WALLS[variant % WALLS.length]
@@ -21,6 +21,8 @@ export const shelter = (scene, limit, sides) => {
         w * radius, h * height, d * radius, tint, yaw, tilt)
     }
 
+    masonry.setBase(base)
+    columns.setBase(base)
     for (let stage = start; stage < end; stage++) {
       if (stage === 0) {
         part(masonry, 0, .025, 0, 1.56, .05, 1.68, 0xd8bb92)

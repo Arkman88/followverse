@@ -1,11 +1,9 @@
 import { Quaternion, Vector3 } from 'three'
 
-import { sampleVillage } from './sampleVillage.js'
 import { groundRadius } from '../world/biomes.js'
 import { size } from '../world/regions.js'
 import { metersAt } from '../world/terrain.js'
 
-// Sample the same triangles as the globe and the settlement beneath the traveler.
 export const travelSurface = settlements => {
   const local = new Vector3()
   const inverse = new Quaternion()
@@ -14,13 +12,17 @@ export const travelSurface = settlements => {
   return direction => {
     sample.radius = groundRadius(direction)
     sample.water = metersAt(direction) < 0
-    for (const [region, { root, land, terrain }] of settlements) {
-      if (root.visible && region.axis.distanceToSquared(direction) * size * size < 21 ** 2) {
-        const radius = root.position.length()
+    for (const [region, { root, terrain }] of settlements) {
+      if (terrain?.coastal && root.visible && region.axis.distanceToSquared(direction) * size * size < 30 ** 2) {
+        const { scale, offsetX, offsetZ, deck, onPier } = terrain
+        const heading = local.copy(direction).applyQuaternion(inverse.copy(root.quaternion).invert())
+        const distance = (root.position.length() + deck * scale) / heading.y
+        const x = (distance * heading.x - offsetX) / scale
+        const z = (distance * heading.z - offsetZ) / scale
 
-        local.copy(direction).applyQuaternion(inverse.copy(root.quaternion).invert())
-        if (land) {
-          sampleVillage(sample, local, radius, land.geometry, terrain)
+        if (onPier(x, z)) {
+          sample.radius = Math.max(sample.radius, distance)
+          sample.water = false
         }
       }
     }

@@ -2,6 +2,10 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
 import rows from '../public/cities.json' with { type: 'json' }
+import { Vector3 } from 'three'
+import { groundRadius } from '../src/world/biomes.js'
+import { addResident } from '../src/valley/life.js'
+import { huts } from '../src/valley/layout.js'
 import { createValley } from '../src/app/valley.js'
 import { citySearch } from '../src/geography/citySearch.js'
 import { heightAt, legacyHeightAt } from '../src/geography/heightAt.js'
@@ -81,21 +85,57 @@ test('Explicit arrivals share a land settlement across reloads', async () => {
   assert.equal(people[0].region.residents.length, 3)
 })
 
-test('Settlement floors follow local terrain and the outer ground blends into the globe', () => {
-  const levels = new Set()
-
+test('Settlement streets and walking heights follow rendered globe triangles', () => {
   for (const region of regions.filter(({ water }) => water === false)) {
-    const { root } = createValley(region)
-    const ground = root.children[1].children.find(child => child.geometry?.attributes.color && child.geometry.type === 'PlaneGeometry')
-    const { geometry: { attributes: { position, color } } } = ground
-    const middle = Math.floor(position.count / 2)
+    const { details, terrain } = createValley(region)
+    const road = details.children.find(child => child.isMesh && child.geometry.type === 'BufferGeometry' && child.isInstancedMesh === undefined)
+    const { position } = road.geometry.attributes
+    const point = new Vector3()
+    const heights = new Set()
 
-    levels.add(region.floor)
-    assert.ok(root.position.length() > region.floor)
-    assert.equal(position.getY(middle), 0)
-    assert.equal(color.getW(0), 0)
-    assert.ok(position.array.every(Number.isFinite))
-    assert.ok(color.array.every(Number.isFinite))
+    for (let i = 0; i < position.count; i += 31) {
+      const x = position.getX(i)
+      const z = position.getZ(i)
+      const y = terrain.level(x, z)
+      const world = details.localToWorld(point.set(x, y, z))
+      const radius = world.length()
+
+      assert.ok(Math.abs(radius - groundRadius(world.normalize())) < .0001)
+      assert.ok(position.getY(i) > y && position.getY(i) < y + .07)
+      heights.add(y.toFixed(2))
+    }
+    assert.ok(heights.size > 5)
+  }
+})
+
+test('Hillside houses have individual level footings and a resident follows the slope', () => {
+  const region = { ...regions[2], residents: [] }
+  const person = addResident(region.residents, 'София')
+  const { details, villagers, terrain } = createValley(region)
+  const bases = details.children.find(mesh => mesh.instanceMatrix?.count === huts.length + 1)
+  const levels = new Set()
+  const offsets = []
+
+  for (const [i, { x, z }] of huts.entries()) {
+    const { array } = bases.instanceMatrix
+    const y = array[i * 16 + 13]
+    const half = array[i * 16 + 5] / 2
+
+    levels.add(y.toFixed(2))
+    for (const dx of [-1.49, 1.49]) {
+      for (const dz of [-1.49, 1.49]) {
+        const floor = terrain.level(x + dx, z + dz)
+
+        assert.ok(floor < y + half && floor > y - half)
+      }
+    }
   }
   assert.ok(levels.size > 1)
+  for (const x of [0, 3, 9]) {
+    person.x = x
+    person.z = 0
+    villagers.draw(region.residents, 0)
+    offsets.push(villagers.mesh.instanceMatrix.array[13] - terrain.level(x, 0))
+  }
+  assert.ok(Math.max(...offsets) - Math.min(...offsets) < .00001)
 })

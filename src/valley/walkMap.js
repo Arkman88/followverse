@@ -1,4 +1,3 @@
-import { landscape } from './landscape.js'
 import { hearth, plaza, huts, pier, sites } from './layout.js'
 
 const STEP = .5
@@ -15,8 +14,7 @@ const queue = new Uint16Array(SIZE)
 const previous = new Int16Array(SIZE)
 const maps = new WeakMap()
 
-const createMap = ({ water, axis, growth, coastAngle }, plots, cabins) => {
-  const terrain = axis && water === false ? landscape(axis, coastAngle) : null
+const createMap = ({ water, growth }, plots, cabins) => {
   const buildings = growth?.plan.slice(0, plots) ?? []
   const homes = huts.slice(0, cabins)
   const trail = []
@@ -25,7 +23,7 @@ const createMap = ({ water, axis, growth, coastAngle }, plots, cabins) => {
   const open = points.map(({ x, z }, index) => {
     const column = index % WIDTH
     const dock = water === false && x < pier.edge + .3 && Math.abs(z - pier.z) < pier.length / 2 + .3
-    const shore = terrain ? terrain.bankX(z) + .35 : -5
+    const shore = water ? -5 : -3.5
     const clear = homes.every(center => {
       const radius = water ? 1.5 : 1.8
 

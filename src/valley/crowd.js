@@ -18,7 +18,7 @@ const skin = [0xb96843, 0xffc88c, 0x924833, 0xe5945c, 0xffd1aa]
 const hair = [0x472522, 0x29202b, 0xce6632, 0x61372b, 0xfac659, 0x302126]
 export const capacity = 1000
 
-export const crowd = (scene, terrain = {}, accent) => {
+export const crowd = (scene, terrain = {}, accent, walkHeight) => {
   const dancePose = {}
   const separate = personalSpace()
   const shape = new SphereGeometry(1, 8, 7)
@@ -97,7 +97,7 @@ export const crowd = (scene, terrain = {}, accent) => {
       const pulse = busy ? Math.sin(time * (drumming ? 11 : 5) + id) : 0
       const stride = dance ? 0 : moving ? swing * .105 : dancing ? swing * .046 : 0
       const crouch = gathering ? .038 * (1 + pulse) : 0
-      const deck = water === false && Math.abs(z - pier.z) <= pier.length / 2 && x >= pier.start - pier.radius
+      const deck = walkHeight ? walkHeight(x, z) : water === false && Math.abs(z - pier.z) <= pier.length / 2 && x >= pier.start - pier.radius
         ? (pier.y + pier.radius) * Math.min(1, Math.max(0, (pier.edge + .45 - x) / .45))
         : 0
       const y = deck - crouch + (dance ? dance.rise : moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
@@ -191,8 +191,8 @@ export const crowd = (scene, terrain = {}, accent) => {
         cargo.put(x + dz * .26, y + .37, z + dx * .26, .4, .28, .27, 0xc58542, angle)
       }
       if (asleep) {
-        lieDown.makeRotationX(Math.PI / 2).setPosition(x, .23 + .008 * swing, z)
-        lieDown.multiply(pivot.makeTranslation(-x, -.48, -z))
+        lieDown.makeRotationX(Math.PI / 2).setPosition(x, deck + .23 + .008 * swing, z)
+        lieDown.multiply(pivot.makeTranslation(-x, -.48 - deck, -z))
         outfit.mesh.getMatrixAt(slot, part)
         outfit.mesh.setMatrixAt(slot, part.premultiply(lieDown))
         for (let i = mesh.count - parts; i < mesh.count; i++) {

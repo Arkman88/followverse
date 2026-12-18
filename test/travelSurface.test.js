@@ -33,25 +33,21 @@ test('Traveler stays above actual globe triangles and boards a boat even on rais
   assert.ok(raisedWater && steepGround)
 })
 
-test('Local ground, river, pier and port override the global coastline', () => {
-  const region = regions.find(item => item.water === false)
-  const port = regions.find(item => item.maritime)
-  const village = createValley(region)
-  const harbor = createValley(port)
-  const sample = travelSurface(new Map([[region, village], [port, harbor]]))
-  const local = (root, x, z) => new Vector3(x, 0, z).applyQuaternion(root.quaternion).add(root.position)
-  const { root, terrain } = village
-  const deck = local(harbor.root, 2, 1)
-  const bank = local(root, 3, 0)
-  const dock = local(root, pier.start, pier.z)
-  const river = local(root, terrain.bankX(pier.z) - 2, pier.z)
+test('Only the pier changes a traveler’s footing at the natural coastline', () => {
+  const region = regions[3]
+  const harbor = createValley(region)
+  const { terrain, details } = harbor
+  const sample = travelSurface(new Map([[region, harbor]]))
+  const natural = travelSurface(new Map())
+  const landing = details.localToWorld(new Vector3(terrain.dockStart, terrain.deck, pier.z))
+  const heading = landing.clone().normalize()
+  const dock = sample(heading)
 
-  for (const point of [deck, bank, dock]) {
-    const { water, radius } = sample(point.clone().normalize())
+  assert.equal(dock.water, false)
+  assert.ok(dock.radius >= landing.length() - .001)
+  for (const x of [terrain.dockStart - 3, 0, 7]) {
+    const point = details.localToWorld(new Vector3(x, terrain.level(x, pier.z), pier.z)).normalize()
 
-    assert.equal(water, false)
-    assert.ok(radius >= point.length() - .001)
+    assert.deepEqual(sample(point), natural(point))
   }
-  assert.equal(sample(river.normalize()).water, true)
-  assert.equal(sample(local(harbor.root, -8, pier.z).normalize()).water, true)
 })

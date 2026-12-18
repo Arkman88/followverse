@@ -43,7 +43,7 @@ const arrive = (person, now) => {
   person.carrying = false
   person.wait = period ? Infinity : 3 + Math.random() * 6
   person.work = task.model ?? task.models?.[0]
-  person.activity = task.activity
+  person.activity = task === sites[0] && region?.hasPier === false ? 'Чинит рыболовные сети' : task.activity
   person.mood = task.mood
   person.angle = task === sites[0] && person.water === false
     ? -Math.PI / 2

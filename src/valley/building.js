@@ -1,7 +1,7 @@
 import { sites } from './layout.js'
 import { shelter, SHELTER_STAGES } from './shelter.js'
 
-export const building = (scene, dwelling = shelter) => {
+export const building = (scene, dwelling = shelter, plot = sites[2]) => {
   const build = dwelling(scene, 1, 16)
   let stage = 0
 
@@ -9,7 +9,7 @@ export const building = (scene, dwelling = shelter) => {
     const next = Math.min(SHELTER_STAGES, Math.floor(deliveries / 8))
 
     if (next > stage) {
-      build(sites[2], 1.21, 2.36, 1, stage, next)
+      build(plot, 1.21, 2.36, 1, stage, next)
       stage = next
     }
   }

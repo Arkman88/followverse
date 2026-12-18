@@ -3,7 +3,7 @@ import { walkMap } from './walkMap.js'
 
 const spacing = .36
 
-export const fishingTrail = (scene, sphere, path, region) => {
+export const fishingTrail = (scene, sphere, path, region, level) => {
   const marks = batch(scene, sphere, 64)
   const { residents, water } = region
   let previous
@@ -29,7 +29,10 @@ export const fishingTrail = (scene, sphere, path, region) => {
         for (let i = 1; i <= steps; i++) {
           const t = i / steps
 
-          marks.put(x + dx * t, -.042, z + dz * t, .72, .065, .72, path)
+          const u = x + dx * t
+          const v = z + dz * t
+
+          marks.put(u, level(u, v) - .042, v, .72, .065, .72, path)
         }
         x = point.x
         z = point.z

@@ -66,21 +66,4 @@ for (const [name, coordinates, modern, cityId] of initial) {
   regions.push(region)
 }
 
-export const surface = direction => {
-  const natural = size + relief(elevation(direction))
-  let weightedHeight = 0
-  let weight = 0
-
-  for (const region of regions) {
-    const gap = direction.distanceToSquared(region.axis) * size * size
-
-    if (gap < 23 ** 2) {
-      const t = Math.min(1, (23 - Math.sqrt(gap)) / 8)
-      const influence = t * t * (3 - 2 * t)
-
-      weightedHeight += region.floor * influence
-      weight += influence
-    }
-  }
-  return (weightedHeight + natural * Math.max(0, 1 - weight)) / Math.max(1, weight)
-}
+export const surface = direction => size + relief(elevation(direction))

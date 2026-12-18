@@ -1,8 +1,9 @@
 import { BoxGeometry, CylinderGeometry, Group, Vector3 } from 'three'
 
 import { cityCoordinates } from '../geography/cityCoordinates.js'
-import { directionOf, projectRegion, settlementRadius } from '../world/regions.js'
+import { directionOf, projectRegion } from '../world/regions.js'
 import { archCourse } from './archCourse.js'
+import { terrainFrame } from './terrainFrame.js'
 import { excavation } from './excavation.js'
 import { batch } from './batch.js'
 import { COLOSSEUM_BLOCKS } from './colosseumProgress.js'
@@ -26,7 +27,7 @@ export const colosseum = scene => {
   // Project Madrid independently of population order without adding a settlement.
   const madrid = directionOf(cityCoordinates({ id: 3117735 }))
   const region = projectRegion('Madrid', madrid, madrid, [])
-  const { axis, coastAngle } = region
+  const { height, center, rotation } = terrainFrame(region, region.coastAngle)
   const root = new Group()
   const arena = new Group()
   const stone = 0xffdfa9
@@ -40,16 +41,15 @@ export const colosseum = scene => {
   let stage = -1
   let label = ''
 
-  root.position.copy(axis).multiplyScalar(settlementRadius(region))
-  root.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis)
-  root.rotateY(coastAngle ?? 0)
-  arena.position.set(2, .12, 15.6)
+  root.position.copy(center)
+  root.quaternion.copy(rotation)
+  arena.position.set(2, height(2, 15.6) + .12, 15.6)
   arena.scale.z = .69
   root.add(arena)
   scene.add(root)
   arena.getWorldPosition(target)
 
-  const pit = excavation(arena, BAYS)
+  const pit = excavation(arena, BAYS, height)
   const update = count => {
     const built = Math.floor(count / COLOSSEUM_BLOCKS * FINISH)
     const row = Math.floor((built - BASE) / BAYS)

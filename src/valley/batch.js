@@ -5,12 +5,16 @@ const color = new Color()
 
 export const batch = (scene, geometry, limit, material = new MeshStandardMaterial()) => {
   const mesh = new InstancedMesh(geometry, material, limit)
+  let base = 0
   let updateColors = true
 
+  const setBase = height => {
+    base = height
+  }
   const put = (x, y, z, w, h, d, tint, yaw = 0, tilt = 0, pitch = 0) => {
     const index = mesh.count++
 
-    pose.position.set(x, y, z)
+    pose.position.set(x, base + y, z)
     pose.rotation.set(pitch, yaw, tilt, 'YXZ')
     pose.scale.set(w, h, d)
     pose.updateMatrix()
@@ -54,5 +58,5 @@ export const batch = (scene, geometry, limit, material = new MeshStandardMateria
   mesh.castShadow = true
   mesh.receiveShadow = true
   scene.add(mesh)
-  return { mesh, put, begin, finish }
+  return { mesh, setBase, put, begin, finish }
 }

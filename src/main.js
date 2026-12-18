@@ -29,6 +29,7 @@ import { moves, people, replay, saveDevelopment, saveLocalMoves, settle, updateL
 import { requestWorld, shared, snapshot } from './app/sharedWorld.js'
 import { createValley } from './app/valley.js'
 import { cityName } from './geography/cityName.js'
+import { plaza } from './valley/layout.js'
 import { capacity } from './valley/crowd.js'
 import { projectName } from './valley/projectName.js'
 import { describeGrowth } from './valley/development.js'
@@ -36,7 +37,7 @@ import { DANCE_STEP_SECONDS, describeDance, spreadDance } from './valley/fireDan
 import { advanceSettlement } from './app/advanceSettlement.js'
 import { frameClock } from './app/frameClock.js'
 import { vegetation } from './world/vegetation.js'
-import { planet, prepareSettlement } from './world/planet.js'
+import { planet } from './world/planet.js'
 import { clockText } from './world/solarClock.js'
 import { solarSystem } from './world/solarSystem.js'
 import { caveFootprints } from './cave/caveFootprints.js'
@@ -127,10 +128,13 @@ const overview = () => {
 const showSettlementHint = ({ name, residents }) => {
   hint.textContent = name + ' · Жителей: ' + residents.length
 }
-const visitSettlement = ({ root, region }) => {
+const visitSettlement = ({ region, details, terrain }) => {
+  const center = details.localToWorld(focusPoint.set(plaza.x, terrain.level(plaza.x, plaza.z), plaza.z))
+
+
   clearSelection()
   visited = region
-  navigation.fly(root.position, 38)
+  navigation.fly(center, Math.max(8, 38 * terrain.scale))
   showSettlementHint(region)
 }
 const cave = caveEntrance()
@@ -155,7 +159,9 @@ const locate = (point, person, height) => {
   const { region, x, z, fromX = x, fromZ = z, shiftX, shiftZ, id } = person
   const { blend = 1 } = region
   const journey = journeys.routes.get(person)
-  const { root } = settlements.get(region)
+  const { details, terrain } = settlements.get(region)
+  const localX = fromX + (x - fromX) * blend + shiftX
+  const localZ = fromZ + (z - fromZ) * blend + shiftZ
 
   if (journey) {
     return point.copy(journey.position)
@@ -163,7 +169,7 @@ const locate = (point, person, height) => {
   if (traveler?.id === id) {
     return point.copy(route.position)
   }
-  return point.set(fromX + (x - fromX) * blend + shiftX, height, fromZ + (z - fromZ) * blend + shiftZ).applyQuaternion(root.quaternion).add(root.position)
+  return details.localToWorld(point.set(localX, terrain.walkHeight(localX, localZ) + height, localZ))
 }
 const professionBonus = document.querySelector('#profession-bonus')
 const showProjects = ({ region, site }) => {
@@ -236,11 +242,7 @@ const register = (region, added = false) => {
     const settlement = createValley(region, epochProgress)
 
     if (added) {
-      prepareSettlement(region.axis)
       sky.clearTrees(region.axis)
-    }
-    if (settlement.root.position.distanceToSquared(monument.target) < 30 ** 2) {
-      monument.pit.cut(settlement.land)
     }
     labels.add(settlement)
     settlements.set(region, settlement)

@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
-import { landscape } from '../src/valley/landscape.js'
+import { elevation, relief } from '../src/world/terrain.js'
 import { createValley } from '../src/app/valley.js'
 import { regions, settlementRadius, size, surface } from '../src/world/regions.js'
 import { orbit } from '../src/world/orbit.js'
@@ -154,22 +154,15 @@ test('Rotation refits the globe during overview and preserves a close view', () 
   assert.ok(Math.abs(resizeAndUpdate(2) - landscape) < 1e-6)
 })
 
-test('Land blends into the globe and local waterways have distinct banks and rounded ends', () => {
-  const channels = new Set()
+test('A settlement preserves natural relief throughout its footprint', () => {
+  for (const { axis } of regions) {
+    const direction = axis.clone()
 
-  for (const region of regions.filter(({ water, axis }) => water === false && landscape(axis).coastal === false)) {
-    const { root } = createValley(region)
-    const [land, channel] = root.children[1].children.slice(-2)
-    const { color, position } = land.geometry.attributes
-    const waves = channel.geometry.getAttribute('position')
-    const middle = Math.floor(position.count / 2)
-
-    assert.equal(color.getW(middle), 1)
-    assert.equal(color.getW(0), 0)
-    assert.ok(color.array.some((value, index) => index % 4 === 3 && value > 0 && value < 1))
-    assert.ok(Math.abs(waves.getX(0) - waves.getX(1)) < .01)
-    assert.ok(waves.array.every(Number.isFinite))
-    channels.add(waves.getX(Math.floor(waves.count / 2)))
+    for (let offset = -22; offset <= 22; offset++) {
+      direction.copy(axis)
+      direction.x += offset / size
+      direction.normalize()
+      assert.equal(surface(direction), size + relief(elevation(direction)))
+    }
   }
-  assert.ok(channels.size > 1)
 })

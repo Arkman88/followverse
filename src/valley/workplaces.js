@@ -1,5 +1,6 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 
+import { foundation } from './foundation.js'
 import { convertedPlots } from './convertedPlots.js'
 import { batch } from './batch.js'
 import { drawDistrict } from './drawDistrict.js'
@@ -7,10 +8,12 @@ import { drawStoneProject } from './drawStoneProject.js'
 import { stretchedHide } from './stretchedHide.js'
 import { thatchBatch } from './thatchBatch.js'
 
-export const workplaces = (scene, { growth, water }) => {
+export const workplaces = (scene, { growth, water }, levelAt) => {
   const boards = batch(scene, new BoxGeometry(), 256)
   const posts = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 336)
   const goods = batch(scene, new SphereGeometry(1, 10, 7), 320)
+  const bases = levelAt && batch(scene, new BoxGeometry(), 16)
+  const heights = []
   const groups = [boards, posts, goods]
   const { accent, material, symbol } = growth
   const parts = { boards, posts, goods, water, accent, material, symbol }
@@ -19,6 +22,17 @@ export const workplaces = (scene, { growth, water }) => {
   let converted = -1
   let built = -1
   let fraction = -1
+
+  const place = project => {
+    if (bases) {
+      const y = foundation(bases, levelAt, project, 1.24)
+
+      heights[project.plot] = y
+      for (const group of groups) {
+        group.setBase(y)
+      }
+    }
+  }
 
   return (epochProgress = 1) => {
     const { plan, level, progress } = growth
@@ -41,12 +55,14 @@ export const workplaces = (scene, { growth, water }) => {
       for (const group of groups) {
         group.begin()
       }
+      bases?.begin()
       for (let i = 0; i < level; i++) {
         const project = plan[i]
 
         completed[project.plot] = project
       }
       for (const project of completed) {
+        place(project)
         if (project.plot < visible) {
           drawDistrict(parts, project)
         } else {
@@ -56,6 +72,14 @@ export const workplaces = (scene, { growth, water }) => {
       if (stage > 0) {
         const base = next.z + (next.upgraded ? .96 : 0)
 
+        if (next.upgraded && bases) {
+          const y = heights[next.plot]
+
+          boards.setBase(y)
+          posts.setBase(y)
+        } else {
+          place(next)
+        }
         for (let i = 0; i < stage; i++) {
           posts.put(next.x, .105 + i * .182, base, .107, 1.67, .107, wood, 0, Math.PI / 2)
           for (const side of [-1, 1]) {
@@ -66,6 +90,7 @@ export const workplaces = (scene, { growth, water }) => {
           boards.put(next.x + side * .61, stage * .1, base, .063, stage * .2, .23, 0xc6a574)
         }
       }
+      bases?.finish()
       for (const group of groups) {
         group.finish()
       }

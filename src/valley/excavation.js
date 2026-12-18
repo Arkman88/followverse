@@ -12,10 +12,10 @@ const RINGS = [
   [4.95, .67, 0, 0xb37b4e], [5.25, .38, 0, 0x8d492e],
   [5.58, .36, 0, 0xc58a56], [5.97, .1, 0, 0x855035],
   [6.17, 0, .02, 0x785036], [6.75, 0, .035, 0xb98a55],
-  [7.35, 0, -.38, 0x947047], [8.7, 0, -3.8, 0x786343]
+  [7.35, 0, .04, 0x947047], [8.7, 0, -.35, 0x786343]
 ]
 
-export const excavation = (arena, bays) => {
+export const excavation = (arena, bays, height) => {
   const geometry = new BufferGeometry()
   const ground = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true }))
   const stakes = batch(arena, new CylinderGeometry(.76, 1, 1, 8), 32)
@@ -23,6 +23,7 @@ export const excavation = (arena, bays) => {
   const debris = batch(arena, new IcosahedronGeometry(1, 0), 180)
   const positions = new Float32BufferAttribute(new Float32Array(SEGMENTS * RINGS.length * 3), 3)
   const colors = new Float32BufferAttribute(new Float32Array(positions.count * 3), 3)
+  const rim = new Float32Array(positions.count)
   const triangles = []
   const color = new Color()
   const planes = [new Plane(new Vector3(0, -1, 0), -5)]
@@ -67,7 +68,7 @@ export const excavation = (arena, bays) => {
         for (const [ring, [radius, scale, offset]] of RINGS.entries()) {
           const index = ring * SEGMENTS + i
           const r = radius + (ring > 0 ? noise : 0)
-          const y = offset - scale * (ring < 2 ? depth : sideDepth) + (ring > 0 ? noise * .45 : 0)
+          const y = rim[index] + offset - scale * (ring < 2 ? depth : sideDepth) + (ring > 0 ? noise * .45 : 0)
 
           positions.setXYZ(index, x * r, y, z * r)
         }
@@ -118,10 +119,17 @@ export const excavation = (arena, bays) => {
   for (const plane of planes) {
     plane.applyMatrix4(arena.matrixWorld)
   }
-  for (const [ring, [, , , tint]] of RINGS.entries()) {
+  for (const [ring, [radius, , , tint]] of RINGS.entries()) {
     for (let i = 0; i < SEGMENTS; i++) {
       const index = ring * SEGMENTS + i
+      const angle = i * STEP
 
+      if (radius > 7) {
+        const x = arena.position.x + Math.sin(angle) * radius
+        const z = arena.position.z + Math.cos(angle) * radius * arena.scale.z
+
+        rim[index] = height(x, z) - arena.position.y
+      }
       color.setHex(tint).multiplyScalar(1 + Math.sin(index * 41) * .12)
       colors.setXYZ(index, color.r, color.g, color.b)
     }

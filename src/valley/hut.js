@@ -12,11 +12,13 @@ export const hut = (scene, limit, sides) => {
   const frame = batch(scene, new CylinderGeometry(.74, 1, 1, 8), limit * (POLES + 4))
   const cover = thatchBatch(scene, sides, limit, ENTRANCE)
 
-  return ({ x, z, yaw }, radius, height, variant, start = 0, end = SHELTER_STAGES) => {
+  return ({ x, z, yaw, base = 0 }, radius, height, variant, start = 0, end = SHELTER_STAGES) => {
     const peak = height * .94
     const step = Math.PI * 2 / sides
     const spacing = (Math.PI * 2 - 2 * ENTRANCE) / (POLES - 1)
 
+    frame.setBase(base)
+    cover.setBase(base)
     for (let stage = start; stage < end; stage++) {
       if (stage < POLES) {
         // Alternate the two halves of the frame so the first poles cross.

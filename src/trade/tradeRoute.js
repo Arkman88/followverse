@@ -44,9 +44,14 @@ export const tradeRoute = (space, camera, settlements) => {
   let trail
   const inverse = new Quaternion()
   const camp = (point, region) => {
-    const { root } = settlements.get(region)
+    const { root, details, terrain } = settlements.get(region)
+    const x = plaza.x - 1.4
 
-    return point.set(plaza.x - 1.4, 0, plaza.z).applyQuaternion(root.quaternion).add(root.position).normalize()
+    if (terrain && details) {
+      return details.localToWorld(point.set(x, terrain.level(x, plaza.z), plaza.z)).normalize()
+    }
+
+    return point.set(x, 0, plaza.z).applyQuaternion(root.quaternion).add(root.position).normalize()
   }
   const intersect = ray => {
     if (party.visible) {
