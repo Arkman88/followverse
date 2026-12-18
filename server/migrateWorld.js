@@ -8,6 +8,18 @@ export const migrateWorld = data => {
 
   if ((version === 0 || version === 1) && Array.isArray(records) &&
       growth && typeof growth === 'object' && Array.isArray(growth) === false) {
+    // Legacy settlements acquire an empty profession ledger on load. Keep it absent on disk until the first delivery.
+    for (const { trades } of Object.values(growth)) {
+      if (trades !== undefined) {
+        const valid = trades && typeof trades === 'object' && Array.isArray(trades) === false &&
+          Object.entries(trades).every(([profession, count]) => Number.isSafeInteger(count) && count >= 0 &&
+            sites.some(site => site.profession === profession))
+
+        if (valid !== true) {
+          throw new Error('Invalid profession deliveries')
+        }
+      }
+    }
     // Older worlds have no overrides and keep deterministic automatic assignments.
     if (data.professions !== undefined) {
       const { professions } = data
@@ -36,7 +48,10 @@ export const migrateWorld = data => {
     if (trade?.trip?.pauses !== undefined) {
       validateTravel(trade.trip)
     }
-    for (const { cityEdit } of records) {
+    for (const { cityEdit, initialProfession } of records) {
+      if (initialProfession !== undefined && sites.some(site => site.profession === initialProfession) === false) {
+        throw new Error('Invalid initial profession')
+      }
       if (cityEdit !== undefined) {
         validateCityEdit(cityEdit ?? {})
       }

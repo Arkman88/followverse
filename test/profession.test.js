@@ -57,15 +57,30 @@ test('Every project has a specialist and double contributions stop exactly at co
 
     assert.ok(site)
     contribute(region, site)
-    assert.equal(growth.experience, 2)
-    growth.experience = project.training
-    contribute(region, site)
     assert.equal(growth.progress, 2)
     growth.progress = project.cost - 1
     contribute(region, site)
     assert.equal(growth.level, level + 1)
     assert.equal(growth.progress, 0)
   }
+})
+
+test('Profession levels belong to the city and only increase their own deliveries', () => {
+  const region = { growth: development(false, { level: 4 }) }
+  const other = { growth: development(true, { level: 4 }) }
+  const philosopher = sites.find(site => site.profession === 'philosopher')
+  const potter = sites.find(site => site.profession === 'potter')
+
+  for (let i = 0; i < 10; i++) {
+    contribute(region, philosopher)
+  }
+  assert.equal(region.growth.progress, 11)
+  contribute(region, potter)
+  assert.equal(region.growth.progress, 12)
+  contribute(other, philosopher)
+  assert.equal(other.growth.progress, 1)
+  assert.deepEqual(region.growth.trades, { philosopher: 10, potter: 1 })
+  assert.deepEqual(other.growth.trades, { philosopher: 1 })
 })
 
 test('Local selection changes actual work and survives a browser storage reload', async () => {
@@ -89,4 +104,41 @@ test('Local selection changes actual work and survives a browser storage reload'
 
   assert.equal(people[0].site.profession, 'scribe')
   assert.equal(people[0].professionRevision, 1)
+  people[0].region.residents.length = 0
+})
+
+test('Old assignments survive alongside new professions and independently saved city ranks', () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'polis-')), 'world.json')
+  const [region] = regions
+  const key = region.legacyAxis.toArray().join(',')
+  const city = { id: 524901, label: 'Moscow, RU', ancient: [40.3897, 49.6964] }
+  const records = Array.from({ length: 9 }, (_, index) => ({ name: 'old' + index, city }))
+  const growth = { [key]: { level: 4, progress: 3, experience: 8 } }
+
+  writeFileSync(path, JSON.stringify({ records, growth }))
+  const server = world(path)
+
+  assert.equal(region.residents[8].site.profession, 'fisher')
+  assert.equal(server.join({ name: 'new', cityId: city.id }), null)
+  assert.equal(region.residents[9].site.profession, 'astronomer')
+  assert.equal(server.editProfession({ id: 1, name: 'old1', profession: 'philosopher', revision: 0 }), null)
+  for (let i = 0; i < 12; i++) {
+    contribute(region, region.residents[1].site)
+  }
+  contribute(region, region.residents[9].site)
+  server.save()
+  const before = server.snapshot(10)
+
+  assert.deepEqual(before.growth[0].trades, { philosopher: 12, astronomer: 1 })
+  region.residents.length = 0
+  const restored = world(path)
+
+  assert.deepEqual(restored.snapshot(10), before)
+  assert.equal(region.residents[1].site.profession, 'philosopher')
+  assert.equal(region.residents[8].site.profession, 'fisher')
+  assert.equal(region.residents[9].site.profession, 'astronomer')
+  assert.deepEqual(restored.snapshot(0).records.slice(0, 9), records)
+  assert.throws(() => migrateWorld({ records, growth: { [key]: { trades: { philosopher: -1 } } } }))
+  assert.throws(() => migrateWorld({ records, growth: { [key]: { trades: { unknown: 1 } } } }))
+  region.residents.length = 0
 })

@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
-import { regions } from '../src/world/regions.js'
+import { regions, size } from '../src/world/regions.js'
 
 test('Local moves persist across reloads, protect the original record and reject stale edits', async () => {
-  const storage = new Map()
+  const storage = new Map([['newearth.people.v2', JSON.stringify([{ name: 'guest' }])]])
   const localStorage = {
     getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value)
@@ -14,8 +14,7 @@ test('Local moves persist across reloads, protect the original record and reject
   const initialCount = regions.length
 
   Object.defineProperty(globalThis, 'localStorage', { value: localStorage, configurable: true })
-  const { settle, editLocalCity, moves, saveLocalMoves } = await import('../src/app/population.js')
-  const person = settle('guest')
+  const { settle, editLocalCity, moves, saveLocalMoves, people: [person] } = await import('../src/app/population.js')
   const { region } = person
 
   editLocalCity(person, nearby, 0)
@@ -31,12 +30,12 @@ test('Local moves persist across reloads, protect the original record and reject
   assert.equal(target.residents.length, 0)
   assert.deepEqual(moves.arrivals(event.end - 1), [])
   assert.throws(() => editLocalCity(person, nearby, 2))
-  settle('second')
+  settle('second', nearby)
   saveLocalMoves(moves.arrivals(event.end))
   assert.equal(person.region, target)
   assert.equal(person.city.id, city.id)
   assert.deepEqual(moves.arrivals(event.end), [])
-  assert.deepEqual(JSON.parse(storage.get('newearth.people.v2')), [{ name: 'guest' }, { name: 'second' }])
+  assert.deepEqual(JSON.parse(storage.get('newearth.people.v2')), [{ name: 'guest' }, { name: 'second', city: nearby, placementRadius: size }])
   for (const item of regions) {
     item.residents.length = 0
     delete item.former

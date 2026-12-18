@@ -30,7 +30,7 @@ export const ground = (scene, { position: center, quaternion }, { base, bank, wi
 
     // Fade onto the shared globe before the local mesh reaches the next settlement.
     position.setY(i, MathUtils.lerp(depth, slope + .25, edge))
-    terrainTint(metersAt(axis), color, dry)
+    terrainTint(metersAt(axis), color, dry, axis)
     color.lerp(base, 1 - edge).multiplyScalar(shade)
     color.lerp(bank, (1 - MathUtils.smoothstep(stream, -.3, .65)) * (1 - edge))
     if (coastal) {

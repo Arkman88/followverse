@@ -113,13 +113,15 @@ export const spreadDance = async (regions, time, meetings = false) => {
   }
 }
 
-export const describeDance = ({ residents, social, former }) => {
+export const describeDance = ({ residents, social, former }, progress = 1) => {
   const tradition = social?.dance
 
   if (tradition) {
     const author = residents.find(person => person.id === tradition.author) ?? former?.get(tradition.author)
 
-    return ' · Танец @' + author.name + ' · Освоили ' + tradition.learned.length
+    const title = progress === 1 ? 'Античный хоровод' : 'Танец'
+
+    return ' · ' + title + ' @' + author.name + ' · Освоили ' + tradition.learned.length
   }
   return ''
 }

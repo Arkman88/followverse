@@ -1,28 +1,29 @@
+import { deliveryValue } from './deliveryValue.js'
 import { settlementPlan } from './settlementPlan.js'
 
 const milestones = [
   {
-    population: 4, cost: 6,
+    cost: 6,
     land: ['Агора', 'Расставляет корзины с оливками', '🫒', 'market'],
     sea: ['Портовый рынок', 'Взвешивает улов', '🐟', 'market']
   },
   {
-    population: 8, cost: 18,
+    cost: 18,
     land: ['Гончарный двор', 'Расписывает амфоры', '🏺', 'pottery'],
     sea: ['Амфорная мастерская', 'Запечатывает амфоры для плавания', '🏺', 'pottery']
   },
   {
-    population: 15, cost: 40,
+    cost: 40,
     land: ['Общественный фонтан', 'Набирает воду из фонтана', '💧', 'fountain'],
     sea: ['Цистерна пресной воды', 'Наполняет кувшины', '💧', 'fountain']
   },
   {
-    population: 25, cost: 90,
+    cost: 90,
     land: ['Мраморная мастерская', 'Обтёсывает мрамор', '🗿', 'stonework'],
     sea: ['Двор скульпторов', 'Вырезает морские узоры', '🐚', 'stonework']
   },
   {
-    population: 50, cost: 220,
+    cost: 220,
     land: ['Храм покровителя', 'Приносит в храм оливковую ветвь', '🌿', 'temple'],
     sea: ['Храм моря', 'Оставляет подношение моряков', '🐚', 'temple']
   }
@@ -34,7 +35,7 @@ export const development = (water, saved, key = '') => {
   const progress = Number.isInteger(saved?.progress) && saved.progress >= 0 && saved.progress < plan[level]?.cost ? saved.progress : 0
   const experience = Number.isSafeInteger(saved?.experience) && saved.experience >= 0 ? saved.experience : 0
 
-  return { plan, specialty, material, symbol, roofSides, accent, chore, level, progress, experience, dirty: false }
+  return { plan, specialty, material, symbol, roofSides, accent, chore, level, progress, experience, trades: { ...saved?.trades }, dirty: false }
 }
 
 const festivals = [
@@ -52,26 +53,26 @@ export const festival = ({ plan, level, experience }) => {
   }
 }
 
-export const canBuild = ({ length }, { plan, level, experience }) => {
+export const contribute = ({ growth }, { profession, models }) => {
+  const { plan, level, trades } = growth
   const next = plan[level]
+  const deliveries = (trades[profession] ?? 0) + 1
 
-  return Boolean(next && (length >= next.population || experience >= next.training))
-}
-
-export const contribute = ({ residents, growth }, site) => {
-  const next = growth.plan[growth.level]
-  const amount = next && site?.models.includes(next.model) ? 2 : 1
-
+  trades[profession] = deliveries
   growth.dirty = true
-  if (canBuild(residents, growth)) {
-    growth.progress = Math.min(next.cost, growth.progress + amount)
-    if (growth.progress === next.cost) {
+  if (next) {
+    const amount = deliveryValue(deliveries, models, next)
+
+    growth.progress += amount
+    // Old training counts towards the unfinished project only. Never award it again.
+    if (growth.progress + growth.experience >= next.cost) {
       growth.level++
       growth.progress = 0
       growth.experience = 0
     }
   } else {
-    growth.experience = next ? Math.min(next.training, growth.experience + amount) : growth.experience + 1
+    // The final stage keeps the existing festival clock.
+    growth.experience++
   }
 }
 
@@ -85,11 +86,9 @@ export const describeGrowth = ({ residents, growth, water }) => {
   const prefix = rank + ' · ' + specialty + ' · Жителей ' + residents.length + ' · ' + current
 
   if (next) {
-    const goal = canBuild(residents, growth)
-      ? 'строительство ' + progress + ' из ' + next.cost
-      : 'опыт ' + experience + '/' + next.training + ' или ' + next.population + ' жителей'
+    const completed = Math.min(next.cost - 1, progress + experience)
 
-    return prefix + ' → ' + next.name + ' · ' + goal
+    return prefix + ' → ' + next.name + ' · строительство ' + completed + ' из ' + next.cost
   }
 
   return prefix + ' · ' + (event ? event.name : 'Подготовка к празднику ' + experience % cycle + '/' + preparation) + ' №' + round

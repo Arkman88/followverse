@@ -3,7 +3,7 @@ import { relocations } from '../relocation/relocations.js'
 import { updateSettlementName } from '../geography/updateSettlementName.js'
 import { placement } from '../geography/placement.js'
 import { development } from '../valley/development.js'
-import { huts } from '../valley/layout.js'
+import { huts, originalSites, sites } from '../valley/layout.js'
 import { socialMemory } from '../valley/socialMemory.js'
 import { addResident } from '../valley/life.js'
 import { originalRadius, regions } from '../world/regions.js'
@@ -28,9 +28,10 @@ export const createPopulation = (records, savedGrowth, social = {}, events = [],
   }
   const moves = relocations(people, prepare)
   // Replay each arrival on the globe that was in use when it was recorded.
-  const place = ({ name, city, cityEdit, placementRadius = originalRadius }) => {
+  const place = ({ name, city, cityEdit, initialProfession, placementRadius = originalRadius }) => {
     const region = placement(regions, city, placementRadius)
-    const person = addResident(people, name, region.water)
+    const site = initialProfession ? sites.find(item => item.profession === initialProfession) : originalSites[people.length % originalSites.length]
+    const person = addResident(people, name, region.water, site)
     const current = cityEdit?.city ?? city
 
     prepare(region)

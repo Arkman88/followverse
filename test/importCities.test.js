@@ -22,13 +22,16 @@ test('Mixed city imports validate the whole batch and preserve the first city ac
   assert.equal(readFileSync(path, 'utf8'), initial)
   assert.deepEqual(server.importResidents([first, duplicate, 'Bob']), { added: 2 })
   assert.deepEqual(server.importResidents([duplicate, { name: 'Cat', cityId: 1496153 }]), { added: 1 })
+  const assigned = server.snapshot(0).records[1].city
+
+  assert.ok(assigned.ancient)
   for (const region of regions) {
     region.residents.length = 0
   }
   const { records } = world(path).snapshot(0)
 
   assert.deepEqual(records.map(({ name, city }) => [name, city?.id]), [
-    ['Alice', 524901], ['Bob', undefined], ['Cat', 1496153]
+    ['Alice', 524901], ['Bob', assigned.id], ['Cat', 1496153]
   ])
   assert.equal(records[0].placementRadius, size)
   assert.ok(records[2].city.ancient)

@@ -6,6 +6,7 @@ import { test } from 'node:test'
 
 import { world } from '../server/world.js'
 import { describeSocial } from '../src/app/describeSocial.js'
+import { speechText } from '../src/app/speechText.js'
 import { speechSymbol } from '../src/app/speechSymbol.js'
 import { spreadDance } from '../src/valley/fireDance.js'
 import { addResident, advance } from '../src/valley/life.js'
@@ -48,6 +49,12 @@ test('Friendship, walks, gifts and dance survive saving a legacy world twice', a
     const { text: call } = first.encounter
     const { text: answer } = second.encounter
 
+    for (const { id, encounter } of residents) {
+      assert.notEqual(speechText(encounter, id, 0), encounter.word)
+      assert.match(speechText(encounter, id, 1 / 3), /^\S+$/u)
+      assert.match(speechText(encounter, id, 2 / 3), /^\S+ \S+/u)
+      assert.equal(speechText(encounter, id, 1), encounter.text)
+    }
     assert.match(call, /[А-Яа-я]/)
     assert.match(answer, /[А-Яа-я]/)
     assert.notEqual(call, answer)

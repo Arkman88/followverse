@@ -1,3 +1,5 @@
+import { epochClock } from './app/epochClock.js'
+import { professionSummary } from './app/professionSummary.js'
 import { assignProfession } from './valley/assignProfession.js'
 import { setupProfession } from './app/setupProfession.js'
 import { cityCoordinates } from './geography/cityCoordinates.js'
@@ -54,6 +56,7 @@ const nicknames = residentLabels(document.querySelector('#resident-labels'), cam
 const card = document.querySelector('article')
 const editCity = document.querySelector('#edit-city')
 const title = document.querySelector('h1')
+const showMastery = professionSummary(document.querySelector('#profession-rank'), document.querySelector('#city-professions'))
 const growthLabel = document.querySelector('#growth')
 const stageCount = document.querySelector('#stages')
 const progressTitle = document.querySelector('#progress-title')
@@ -73,6 +76,11 @@ const historyList = document.querySelector('article section')
 const form = document.querySelector('form')
 const picker = cityPicker(city, document.querySelector('#cities'), hint)
 const tradeKey = 'newearth.trade.v1'
+const epoch = document.querySelector('#epoch')
+const epochGoal = document.querySelector('#epoch-goal')
+const epochEvent = document.querySelector('#epoch-event')
+const clock = epochClock()
+let epochProgress = clock.update(Date.now())
 const route = tradeRoute(space, camera, settlements)
 const journeys = moveRoutes(space, camera, settlements)
 let commerce = shared ? snapshot.trade ?? {} : JSON.parse(localStorage.getItem(tradeKey) ?? '{}')
@@ -143,7 +151,8 @@ const locate = (point, person, height) => {
   }
   return point.set(x + shiftX, height, z + shiftZ).applyQuaternion(root.quaternion).add(root.position)
 }
-const describeOrigin = ({ region, city, cityRevision, move, site, name }) => {
+const describeOrigin = person => {
+  const { region, city, cityRevision, move, site, name } = person
   const { water, axis } = region
   const place = water ? 'Плавучее поселение' : 'Полис'
   const point = city ? cityCoordinates(city) : null
@@ -152,8 +161,9 @@ const describeOrigin = ({ region, city, cityRevision, move, site, name }) => {
   const projects = region.growth.plan.filter(({ model }) => site.models.includes(model)).map(({ name }) => name)
   const grouped = point && axis.angleTo(directionOf(point)) > .001
 
+  showMastery(person)
   card.querySelector('strong').textContent = '@' + name + ' · ' + site.role
-  document.querySelector('#profession-bonus').textContent = '×2 к опыту и стройке · ' + projects.join(', ')
+  document.querySelector('#profession-bonus').textContent = 'Двойной вклад · ' + projects.join(', ')
   document.querySelector('#profession').value = site.profession
   document.querySelector('#profession-status').textContent = ''
   editCity.disabled = Boolean(move)
@@ -179,6 +189,7 @@ const track = () => {
     const { mood, activity } = encounter ?? selected
     const social = describeSocial(selected, people)
 
+    showMastery(selected)
     profile.textContent = social.profile
     memories.textContent = social.memories
     if (selected.move) {
@@ -188,7 +199,7 @@ const track = () => {
 
       info.textContent = selected.mood === '😴' ? '😴 ' + activity
         : selected.mood === '🌅' ? '🌅 ' + selected.activity
-        : '🧺 ' + commerce.trip.offer + ' ⇄ ' + commerce.trip.payment + ' · ' + destination.name
+        : (route.transport.visible ? 'Едет на повозке · ' : '🧺 ') + commerce.trip.offer + ' ⇄ ' + commerce.trip.payment + ' · ' + destination.name
     } else {
       info.textContent = clockText(selected.minutes) + ' · ' + mood + ' ' + activity
     }
@@ -198,7 +209,7 @@ const track = () => {
 }
 const register = (region, added = false) => {
   if (settlements.has(region) === false) {
-    const settlement = createValley(region)
+    const settlement = createValley(region, epochProgress)
 
     if (added) {
       prepareSettlement(region.axis)
@@ -210,8 +221,23 @@ const register = (region, added = false) => {
   }
 }
 
+const updateEpoch = () => {
+  const goal = clock.countdown()
+
+  if (epochProgress === 1) {
+    epoch.textContent = 'Античность'
+    epochGoal.hidden = true
+    epochEvent.hidden = false
+    setTimeout(() => {
+      epochEvent.hidden = true
+    }, 6000)
+  } else if (epochGoal.textContent !== goal) {
+    epochGoal.textContent = goal
+  }
+}
+
 const updateDevelopmentBar = local => {
-  const label = local ? 'Этапы полиса' : 'Этапы мира'
+  const label = local ? (epochProgress === 1 ? 'Этапы полиса' : 'Этапы поселения') : 'Этапы мира'
   let completed = 0
   let total = 0
 
@@ -230,6 +256,8 @@ const updateDevelopmentBar = local => {
   }
 }
 
+epoch.textContent = epochProgress === 1 ? 'Античность' : 'Каменный век'
+epochGoal.hidden = epochProgress === 1
 sky.clearTrees(cave.axis)
 space.add(planet, cave.root, caveFootprints(cave.root))
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
@@ -427,7 +455,7 @@ form.onsubmit = async event => {
       return
     }
     if (shared) {
-      const publicInfo = '@' + name + (origin ? ' · ' + origin.label : '')
+      const publicInfo = '@' + name + ' · ' + (origin ? origin.label : 'случайный крупный город')
 
       if (window.confirm('Опубликовать в общем мире ' + publicInfo + '? Данные будут видны всем.') === false) {
         return
@@ -468,7 +496,7 @@ const renderWorld = (altitude, timestampMs) => {
   for (const [region, settlement] of settlements) {
     const distance = settlement.root.position.distanceTo(camera.position)
 
-    settlement.update(camera.position, time, traveler, commerce.stocks?.[region.key])
+    settlement.update(camera.position, time, traveler, commerce.stocks?.[region.key], epochProgress)
     if (distance < closest) {
       local = region
       closest = distance
@@ -476,8 +504,11 @@ const renderWorld = (altitude, timestampMs) => {
     }
   }
   if (time >= nextStatus || title.textContent !== regionName) {
-    const status = local ? describeGrowth(local) + describeDance(local) : ''
+    const status = local ? describeGrowth(local) + describeDance(local, epochProgress) : ''
 
+    if (epochGoal.hidden === false) {
+      updateEpoch()
+    }
     updateDevelopmentBar(local)
     nextStatus = time + .5
     if (growthLabel.textContent !== status) {
@@ -489,7 +520,7 @@ const renderWorld = (altitude, timestampMs) => {
   }
   labels.update()
   renderer.render(space, camera)
-  nicknames.update(settlements, selected)
+  nicknames.update(settlements, selected, epochProgress)
 }
 
 renderer.setAnimationLoop(now => {
@@ -524,8 +555,9 @@ renderer.setAnimationLoop(now => {
     refreshJournal(commerce, timestampMs)
     nextTrade = time + .25
   }
-  journeys.update(timestampMs, time)
-  route.update(commerce.trip, traveler, destination, timestampMs, time)
+  epochProgress = clock.update(timestampMs)
+  journeys.update(timestampMs, time, epochProgress)
+  route.update(commerce.trip, traveler, destination, timestampMs, time, false, epochProgress)
   for (const { residents, axis } of regions) {
     advance(residents, dt, localMinutes(axis, timestampMs), elapsed > 30, commerce.trip, timestampMs)
   }

@@ -13,7 +13,7 @@ const createLandscape = axis => {
   const meters = metersAt(axis)
   const dry = groundDryness(Math.atan2(axis.x, axis.z) * 180 / Math.PI, Math.asin(axis.y) * 180 / Math.PI, meters)
   const { trees } = vegetation(axis)
-  const base = terrainTint(meters, new Color(), dry)
+  const base = terrainTint(meters, new Color(), dry, axis)
   const upland = MathUtils.smoothstep(meters, 800, 1900)
   const shore = 1 - MathUtils.smoothstep(meters, 0, 120)
   const stone = new Color(0x918879)
@@ -49,7 +49,7 @@ const createLandscape = axis => {
 
   return {
     base, path, foliage, bank, water, trees, dry, river, yaw, coastal, width, start, end, bankX, distanceToWater,
-    density: (1 - .65 * upland - .5 * shore) * (1 - .8 * dry)
+    density: trees.length === 0 ? 0 : (1 - .65 * upland - .5 * shore) * (1 - .8 * dry)
   }
 }
 

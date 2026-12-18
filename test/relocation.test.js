@@ -40,17 +40,26 @@ test('Two one-way journeys cross paths while other residents trade independently
   const target = settlements.get(third.region).root.position
   const origin = settlements.get(region).root.position
   let boat = false
-  let walking = false
+  let riding = false
+
+  journeys.update(start, 0, 0)
+  assert.equal(route.transport.visible, false)
+  assert.match(journeys.status(first), /пешком/)
 
   for (let i = 0; i <= 100; i++) {
     journeys.update(start + (event.end - start) * i / 100, i)
     boat ||= route.boat.visible
-    walking ||= route.boat.visible === false
+    riding ||= route.transport.visible
+    if (route.boat.visible) {
+      assert.equal(route.transport.visible, false)
+    }
     if (i === 0) {
+      assert.match(journeys.status(first), /верхом/)
       assert.ok(route.position.distanceTo(origin) < 3)
     }
   }
-  assert.ok(boat && walking)
+  assert.ok(boat && riding)
+  assert.equal(route.transport.visible, false)
   assert.ok(route.position.distanceTo(target) < 3)
   assert.equal(journeys.routes.size, 2)
   for (const arrival of moves.arrivals(Math.max(event.end, fourth.move.event.end))) {

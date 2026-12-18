@@ -49,7 +49,7 @@ export const environment = scene => {
     scene.fog.color.copy(horizon).lerp(dusk, twilight * .32)
     scene.fog.density = air * .018
     clouds.rotation.y = time * .005 / globeScale
-    clouds.material.opacity = .94 - .78 * (1 - MathUtils.smoothstep(Math.abs(height - cloudHeight), 0, 10))
+    clouds.material.opacity = MathUtils.lerp(.09, .56, MathUtils.smoothstep(Math.abs(height - cloudHeight), 0, 10))
     details(axis, altitude)
   }
   return { update, clearTrees }

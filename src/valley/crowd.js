@@ -1,6 +1,8 @@
 import { goods } from '../trade/goods.js'
 import { BoxGeometry, CylinderGeometry, Matrix4, MeshStandardMaterial, SphereGeometry } from 'three'
 
+import { antiqueDance } from './antiqueDance.js'
+import { hideGeometry } from './hideGeometry.js'
 import { tunicGeometry } from './tunicGeometry.js'
 import { personalSpace } from './personalSpace.js'
 import { pier } from './layout.js'
@@ -9,6 +11,7 @@ import { residentLook } from './residentLook.js'
 import { sleeping } from './schedule.js'
 import { batch } from './batch.js'
 
+const pelt = hideGeometry()
 const tunic = tunicGeometry()
 const linenMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 1 })
 const skin = [0xb96843, 0xffc88c, 0x924833, 0xe5945c, 0xffd1aa]
@@ -16,6 +19,7 @@ const hair = [0x472522, 0x29202b, 0xce6632, 0x61372b, 0xfac659, 0x302126]
 export const capacity = 1000
 
 export const crowd = (scene, terrain = {}, accent) => {
+  const dancePose = {}
   const separate = personalSpace()
   const shape = new SphereGeometry(1, 8, 7)
   const parts = 21
@@ -27,9 +31,14 @@ export const crowd = (scene, terrain = {}, accent) => {
   const body = batch(scene, shape, parts)
   const { mesh, put, begin } = body
   const tunics = batch(scene, tunic, 1, linenMaterial)
+  const hides = batch(scene, pelt, 1, linenMaterial)
+  const tunicOwners = []
+  const hideOwners = []
   const looks = []
-  const draw = (people, time, stock) => {
+  const draw = (people, time, stock, progress = 1) => {
     const pearls = (stock?.[goods['Ловцы жемчуга'][0]] ?? 0) + (stock?.[goods['Ловцы жемчуга'][1]] ?? 0)
+    let wardrobeChanged
+    let tunicCount = 0
     let colorsChanged = looks.length !== people.length
 
     // Body colors depend on resident identity, even when the pose changes.
@@ -41,20 +50,30 @@ export const crowd = (scene, terrain = {}, accent) => {
         looks[i] = residentLook(people[i], terrain)
         colorsChanged = true
       }
+      if (progress >= looks[i].tunicAt) {
+        tunicCount++
+      }
     }
     looks.length = people.length
     begin(people.length * parts, colorsChanged)
-    tunics.begin(people.length, colorsChanged)
+    wardrobeChanged = colorsChanged || tunics.mesh.count !== tunicCount
+
+    tunics.begin(tunicCount, wardrobeChanged)
+    hides.begin(people.length - tunicCount, wardrobeChanged)
     cargo.begin(people.length * 2)
     props.begin(people.length * 3 + Math.min(people.length, pearls))
     separate(people, time)
     for (let i = 0; i < people.length; i++) {
       const person = people[i]
-      const { cold, turn, length, cloth, paint } = looks[i]
-      const { id, water, angle, wait, period, carrying, encounter = null } = person
+      const { cold, turn, length, cloth, paint, tunicAt } = looks[i]
+      const dressed = progress >= tunicAt
+      const outfit = dressed ? tunics : hides
+      const owners = dressed ? tunicOwners : hideOwners
+      const slot = outfit.mesh.count
+      const { id, water, wait, period, carrying, mounted, driving, rowingReach, encounter = null } = person
       const { mood } = encounter ?? person
-      const x = person.x + person.shiftX
-      const z = person.z + person.shiftZ
+      const originX = person.x + person.shiftX
+      const originZ = person.z + person.shiftZ
       const moving = wait === 0 && encounter === null
       const asleep = sleeping(period) && wait > 0
       const together = mood === DANCE_MOOD
@@ -66,15 +85,20 @@ export const crowd = (scene, terrain = {}, accent) => {
       const gathering = work === 'market' || work === 'fish'
       const crafting = work === 'kiln' || work === 'stonework' || work === 'art' || work === 'pottery' || work === 'library'
       const dancing = torch || together || mood === '💃'
+      const dance = dressed && dancing && busy
+        ? antiqueDance(dancePose, time, originX, originZ, person.angle, together) : null
+      const angle = dance?.angle ?? person.angle
+      const x = dance?.x ?? originX
+      const z = dance?.z ?? originZ
       const playing = mood === '🎶'
       const swing = Math.sin(time * (moving ? 9 : dancing ? 7 : 3) + (together ? 0 : id))
       const pulse = busy ? Math.sin(time * (drumming ? 11 : 5) + id) : 0
-      const stride = moving ? swing * .105 : dancing ? swing * .046 : 0
+      const stride = dance ? 0 : moving ? swing * .105 : dancing ? swing * .046 : 0
       const crouch = gathering ? .038 * (1 + pulse) : 0
       const deck = water === false && Math.abs(z - pier.z) <= pier.length / 2 && x >= pier.start - pier.radius
         ? (pier.y + pier.radius) * Math.min(1, Math.max(0, (pier.edge + .45 - x) / .45))
         : 0
-      const y = deck - crouch + (moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
+      const y = deck - crouch + (dance ? dance.rise : moving ? Math.abs(stride) * .48 : dancing ? .12 * Math.abs(swing) : swing * .014) + .03
       const dx = Math.cos(angle)
       const dz = Math.sin(angle)
       const face = skin[id % skin.length]
@@ -87,22 +111,27 @@ export const crowd = (scene, terrain = {}, accent) => {
       put(x - dz * .035, y + .8, z - dx * .035, .222, .15, .215, top)
       put(x - dz * .15, y + .758, z - dx * .15, .153, .127, .102, top, angle)
       // Keep the shoulder anchored when changing the length of the cloth.
-      tunics.put(x, y + .54 * (1 - length), z, 1, length, 1, cloth, angle + turn)
+      owners[slot] = i
+      outfit.put(x, y + .54 * (1 - length), z, 1, length, 1, cloth, angle + turn)
       for (let side = -1; side <= 1; side += 2) {
         const step = side * stride
-        const footX = x + side * .082 * dx + step * dz
-        const footZ = z - side * .082 * dz + step * dx
+        const stance = mounted ? .237 : dance?.stance ?? .082
+        const lift = dance?.leading === side ? dance.lift : 0
+        const ankle = y + lift - (dance?.rise ?? 0)
+        const footX = x + side * stance * dx + step * dz
+        const footZ = z - side * stance * dz + step * dx
         const workingReach = drumming ? 1.44 + side * pulse * .38
           : torch && side === 1 ? 2.13 + swing * .26
           : weaving ? 1.36 + side * pulse * .27
           : gathering ? .92 - pulse * .51
           : crafting ? 1.48 + pulse * .46 * side
           : .23 + swing * .14
-        const reach = encounter ? 1 + swing * .32 : moving ? (carrying ? 1.26 : -step * 5)
-          : playing ? 2.03 : workingReach
-        const spread = side * (drumming || weaving ? -.18
+        const reach = rowingReach ?? (driving ? 1.48 : mounted ? 1.17 : encounter ? 1 + swing * .32 : moving ? (carrying ? 1.26 : -step * 5)
+          : playing ? 2.03 : workingReach)
+        const spread = side * (mounted || driving || drumming || weaving ? -.18
           : torch && side === 1 ? .51
           : encounter && mood === '👋' && side === 1 ? 2.3 + swing * .4
+          : dance ? dance.arms + side * dance.sway
           : dancing ? 2.1 + swing * .64 : .19)
         const outward = Math.sin(spread)
         const forward = Math.cos(spread) * Math.sin(reach)
@@ -121,9 +150,9 @@ export const crowd = (scene, terrain = {}, accent) => {
           props.put(handX, handY + .346, handZ, .061, .1, .061, 0x452816)
           props.put(handX, handY + .46, handZ, .066, .18 + .043 * pulse, .066, 0xff9c21, angle, swing * .19)
         }
-        put(footX - step * dz * .5, y + .145 + crouch * .5, footZ - step * dx * .5,
-          .067, .126 - crouch * .44, .072, cold ? cloth : face, angle, 0, -step * 4.5)
-        put(footX + .026 * dz, y + .032 + crouch, footZ + .026 * dx, .075, .058, .108, cold ? belt : face, angle)
+        put(footX - step * dz * .5, (y + ankle) * .5 + .145 + crouch * .5, footZ - step * dx * .5,
+          .067, .126 - crouch * .44, .072, cold ? cloth : face, angle, mounted ? side * .38 : dance ? side * (stance - .082) * 3 : 0, -step * 4.5)
+        put(footX + .026 * dz, ankle + .032 + crouch, footZ + .026 * dx, .075, .058, .108, cold ? belt : face, angle)
         put(shoulderX + armX * .061, y + .47 + armY * .061, shoulderZ + armZ * .061,
           .077, .105, .078, face, angle, spread, -reach)
         put(shoulderX + armX * .195, y + .47 + armY * .195, shoulderZ + armZ * .195,
@@ -162,14 +191,15 @@ export const crowd = (scene, terrain = {}, accent) => {
       if (asleep) {
         lieDown.makeRotationX(Math.PI / 2).setPosition(x, .23 + .008 * swing, z)
         lieDown.multiply(pivot.makeTranslation(-x, -.48, -z))
-        tunics.mesh.getMatrixAt(i, part)
-        tunics.mesh.setMatrixAt(i, part.premultiply(lieDown))
+        outfit.mesh.getMatrixAt(slot, part)
+        outfit.mesh.setMatrixAt(slot, part.premultiply(lieDown))
         for (let i = mesh.count - parts; i < mesh.count; i++) {
           mesh.getMatrixAt(i, part)
           mesh.setMatrixAt(i, part.premultiply(lieDown))
         }
       }
     }
+    hides.finish()
     tunics.finish()
     body.finish()
     cargo.finish()
@@ -182,5 +212,12 @@ export const crowd = (scene, terrain = {}, accent) => {
     return point.setFromMatrixPosition(part)
   }
 
-  return { mesh, draw, parts, garments: tunics.mesh, headPosition }
+  const ownerIndex = ({ object, instanceId }) => {
+    if (object === mesh) {
+      return Math.floor(instanceId / parts)
+    }
+    return object === tunics.mesh ? tunicOwners[instanceId] : hideOwners[instanceId]
+  }
+
+  return { mesh, draw, parts, garments: tunics.mesh, targets: [mesh, tunics.mesh, hides.mesh], ownerIndex, headPosition }
 }

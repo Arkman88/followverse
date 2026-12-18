@@ -29,5 +29,8 @@ test('Import saves unique names once and rejects invalid or oversized batches wi
   assert.ok(server.importResidents(['valid', '<bad>']).error)
   assert.ok(server.importResidents(oversized).error)
   assert.equal(server.snapshot(0).total, 2)
-  assert.deepEqual(JSON.parse(readFileSync(path)).records, [{ name: 'Alpha' }, { name: 'BETA' }])
+  const { records } = JSON.parse(readFileSync(path))
+
+  assert.deepEqual(records.map(({ name }) => name), ['Alpha', 'BETA'])
+  assert.ok(records.every(({ city }) => city.ancient.length === 2))
 })

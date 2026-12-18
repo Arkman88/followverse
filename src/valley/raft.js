@@ -2,12 +2,11 @@ import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 
 import { batch } from './batch.js'
 import { huts } from './layout.js'
-import { shelter } from './shelter.js'
+import { housing } from './housing.js'
 
-export const raft = (scene, residents, { roofSides }) => {
+export const raft = (scene, residents, growth, { addHome } = housing(scene, { growth, water: true })) => {
   const { put: plank } = batch(scene, new BoxGeometry(), 300)
   const poles = batch(scene, new CylinderGeometry(1, 1, 1, 12), 100)
-  const addShelter = shelter(scene, huts.length, roofSides)
   const bridges = batch(scene, new BoxGeometry(), 32)
   const roundParts = batch(scene, new SphereGeometry(1, 12, 8), huts.length * 2 + 48)
   let cabins = 0
@@ -40,7 +39,7 @@ export const raft = (scene, residents, { roofSides }) => {
       const dockX = side === 1 ? 15.5 : -7.5
       const dockZ = -8 + Math.floor(cabins / 2) * 8
 
-      addShelter(huts[cabins], 1.29, 2.34 + cabins % 2 * .16, cabins)
+      addHome()
       bridges.put(dockX, -.1, dockZ, 3.2, .23, 1.6, 0xe2ad6a)
       roundParts.put(dockX + side * 2.3, -.55, dockZ, .73, .42, 2.1, 0x743d23)
       roundParts.put(dockX + side * 2.3, -.31, dockZ, .52, .22, 1.61, 0xe7b66f)

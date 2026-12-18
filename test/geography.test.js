@@ -48,7 +48,7 @@ test('Modern and reconstructed coordinates are distinct, with matching terrain a
   }
 })
 
-test('A new floating village attracts an unlocated subscriber and survives reload', async () => {
+test('Explicit arrivals share a floating village across reloads', async () => {
   const storage = new Map()
   const localStorage = {
     getItem: key => storage.get(key) ?? null,
@@ -65,7 +65,7 @@ test('A new floating village attracts an unlocated subscriber and survives reloa
   assert.equal(region.water, true)
   assert.equal(region.residents.length, 1)
   view.update(view.root.position, 0)
-  assert.equal(settle('second').region, region)
+  assert.equal(settle('second', rome).region, region)
   assert.equal(settle('third', rome).region, region)
   view.update(view.root.position, 2)
   assert.equal(view.villagers.mesh.count, 3 * view.villagers.parts)

@@ -51,7 +51,7 @@ test('Old world survives restart in transit and after arrival without a second c
   const server = world(path)
 
   for (let i = 0; i < 55; i++) {
-    assert.equal(server.join({ name: 'person' + i }), null)
+    assert.equal(server.join({ name: 'person' + i, cityId: i % 4 < 2 ? 524901 : 1796236 }), null)
   }
   server.save()
   const before = read()

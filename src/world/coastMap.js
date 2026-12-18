@@ -20,7 +20,7 @@ export const coastMap = () => {
       const longitude = (x + .5) * 360 / width - 270
       const meters = heightAt(longitude, latitude)
 
-      pixels[y * width + x] = mapPixel(meters, groundDryness(longitude, latitude, meters))
+      pixels[y * width + x] = mapPixel(meters, groundDryness(longitude, latitude, meters), longitude, latitude)
     }
   }
   map.colorSpace = SRGBColorSpace

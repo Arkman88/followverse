@@ -39,6 +39,9 @@ def verify(before, after):
     if len(after['growth']) < len(before['growth']):
         raise RuntimeError('Missing settlements')
     for old, new in zip(before['growth'], after['growth']):
+        for profession, deliveries in old.get('trades', {}).items():
+            if new.get('trades', {}).get(profession, 0) < deliveries:
+                raise RuntimeError('Profession progress decreased')
         if new['level'] < old['level'] or (new['level'] == old['level'] and
                 (new['progress'] < old['progress'] or new['experience'] < old['experience'])):
             raise RuntimeError('Settlement progress decreased')

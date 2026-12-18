@@ -18,19 +18,19 @@ export const moveRoutes = (space, camera, settlements) => {
       idle.push(current)
     }
   }
-  const update = (now, time) => {
+  const update = (now, time, epochProgress) => {
     for (const [person, route] of routes) {
       const { move: { event, target } } = person
 
-      route.update(event, person, target, now, time, true)
+      route.update(event, person, target, now, time, true, epochProgress)
     }
   }
   const status = person => {
     const { move: { event } } = person
     const { progress, asleep, waiting } = travelClock(event, Date.now())
-    const { boat } = routes.get(person)
+    const { boat, transport } = routes.get(person)
     const activity = asleep ? (boat.visible ? 'Спит в лодке' : 'Ночует у костра')
-      : waiting ? 'Ждёт рассвета' : boat.visible ? 'Плывёт на лодке' : 'Идёт пешком'
+      : waiting ? 'Ждёт рассвета' : boat.visible ? 'Плывёт на лодке' : transport.visible ? 'Едет верхом' : 'Идёт пешком'
 
     return 'Переселение · ' + activity + ' · ' + Math.floor(progress * 100) + '%'
   }

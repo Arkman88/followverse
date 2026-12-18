@@ -42,7 +42,7 @@ const server = createServer(async (request, response) => {
     }
   } else if (path === '/api/world' && Number.isSafeInteger(offset) && offset >= 0) {
     if (method === 'GET') {
-      send(200, snapshot(offset))
+      send(200, { ...snapshot(offset), serverMs: Date.now() })
     } else if (method === 'POST' && headers.origin === origin &&
         headers['content-type'] === 'application/json' && Number(headers['content-length']) <= 65536) {
       if (active(headers)) {
@@ -73,7 +73,7 @@ const server = createServer(async (request, response) => {
             if (editing || added > 0) {
               arrivals.add(address)
             }
-            send(added > 0 ? 201 : 200, { ...snapshot(offset), added })
+            send(added > 0 ? 201 : 200, { ...snapshot(offset), serverMs: Date.now(), added })
           }
         }
       } else {

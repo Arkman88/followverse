@@ -10,6 +10,7 @@ export const requestWorld = async (offset, record) => {
   const result = await response.json()
 
   if (response.ok) {
+    result.receivedMs = Date.now()
     snapshot = result
     return result
   }

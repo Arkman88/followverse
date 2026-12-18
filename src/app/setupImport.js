@@ -34,7 +34,7 @@ export const setupImport = (open, synchronize, showArrival) => {
     const assigned = names.filter(name => review.cities.has(name)).length
     const pending = names.filter(name => review.pending.has(name)).length
     const summary = source.hidden ? '' : ' · С городом — ' + assigned + ' · Проверить — ' + pending +
-      ' · Без города — ' + (names.length - assigned - pending)
+      ' · Случайный город — ' + (names.length - assigned - pending)
 
     preview.textContent = source.hidden ? names.map(name => '@' + name).join(', ') : ''
     status.textContent = 'Новых — ' + names.length + repeats + errors + limit + summary
@@ -111,7 +111,7 @@ export const setupImport = (open, synchronize, showArrival) => {
     input.hidden = fromInstagram
     source.hidden = fromInstagram === false
     title.textContent = fromInstagram ? 'Новые подписчики' : 'Заселение списком'
-    help.textContent = fromInstagram ? 'Проверьте города. В выделенных строках выберите город или нажмите «Без города» для автоматического заселения.' : manualHelp
+    help.textContent = fromInstagram ? 'Проверьте города. В выделенных строках выберите город или нажмите «Случайный город» для заселения в крупный город мира.' : manualHelp
     refresh()
     dialog.showModal()
   }

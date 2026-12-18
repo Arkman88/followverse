@@ -1,4 +1,3 @@
-import { canBuild } from './development.js'
 import { landscape } from './landscape.js'
 import { plaza, huts, pier, sites } from './layout.js'
 
@@ -136,7 +135,7 @@ const createMap = ({ water, axis, growth }, plots, cabins) => {
 
 export const walkMap = (people, region, water) => {
   const { growth, residents = people } = region ?? {}
-  const plots = growth ? growth.level + Number(canBuild(residents, growth)) : 0
+  const plots = growth ? growth.level + Number(growth.progress > 0) : 0
   const cabins = water ? Math.min(huts.length, Math.ceil(residents.length / 4)) : huts.length
   const key = growth ?? people
   const cached = maps.get(key)

@@ -59,7 +59,7 @@ test('A legacy city label stays put until a move. The trip and arrival survive s
   assert.equal(delta.total, 2)
   assert.equal(travelClock(trip, now).remaining, 9 * 60_000)
   assert.equal(travelClock(trip, now).asleep, true)
-  assert.equal(server.join({ name: 'new' }), null)
+  assert.equal(server.join({ name: 'new', cityId: city.id }), null)
   const before = server.snapshot(0)
 
   server = restart()

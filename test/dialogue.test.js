@@ -34,3 +34,17 @@ test('Gift exchanges refer to the actual gift and keep the recipient icon', () =
     assert.ok(response && answer)
   }
 })
+
+test('Rare exchanges about the world alternate with everyday life and support emerging speech', () => {
+  const lines = Array.from({ length: 44 }, (_, i) => dialogue({ id: 0 }, 1, 3 + i * 2))
+  const mysteries = lines.filter(([, call]) => /создал|наблюдают|над нами|игра/.test(call))
+
+  assert.ok(lines.some(([, call]) => call.includes('дороже золота')))
+  assert.equal(mysteries.length, 4)
+  assert.ok(mysteries.some(([, , , reply]) => reply.includes('Аркадий')))
+  for (const [, , , , first, second, question, answer] of mysteries) {
+    assert.match(first, /^\S+$/)
+    assert.match(second, /^\S+$/)
+    assert.ok(question.includes(' ') && answer.includes(' '))
+  }
+})

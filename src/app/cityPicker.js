@@ -27,11 +27,11 @@ export const cityPicker = (field, list, hint, onEdit) => {
 
       hint.textContent = mode + ' · ≈ ' + lat.toFixed(1) + '°, ' + lon.toFixed(1) + '°'
     } else if (selected) {
-      hint.textContent = onEdit ? 'Нет координат. Выберите другой город.' : 'Нет реконструкции для этого города. Очистите поле для автоподселения.'
+      hint.textContent = onEdit ? 'Нет координат. Выберите другой город.' : 'Нет реконструкции для этого города. Очистите поле для выбора случайного крупного города.'
     } else if (query) {
       hint.textContent = search ? 'Выберите город из списка с учётом страны' : 'Загружаю каталог городов…'
     } else {
-      hint.textContent = onEdit ? 'Выберите город для переселения.' : 'Без города место для жителя выберется автоматически'
+      hint.textContent = onEdit ? 'Выберите город для переселения.' : 'Если оставить поле пустым, игра выберет случайный крупный город.'
     }
     if (onEdit) {
       onEdit(selected?.ancient ? selected : null)
@@ -45,7 +45,7 @@ export const cityPicker = (field, list, hint, onEdit) => {
 
         search = citySearch(rows)
       } catch {
-        hint.textContent = onEdit ? 'Каталог недоступен. Попробуйте позже.' : 'Каталог недоступен. Можно заселить без города.'
+        hint.textContent = onEdit ? 'Каталог недоступен. Попробуйте позже.' : 'Каталог недоступен. Можно выбрать случайный крупный город.'
         return
       }
     }

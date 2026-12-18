@@ -1,4 +1,8 @@
+import { horse } from './horse.js'
+import { horseCart } from './horseCart.js'
+import { residentTiming } from '../valley/residentTiming.js'
 import { boatGeometry } from './boatGeometry.js'
+import { boatRig, waterline } from './boatRig.js'
 import { travelClock } from './travelClock.js'
 import { travelFraction } from './travelFraction.js'
 import { night } from '../valley/schedule.js'
@@ -13,7 +17,6 @@ import { travelSurface } from './travelSurface.js'
 const steps = 256
 const hull = boatGeometry()
 const timber = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9 })
-const waterline = .13
 
 export const tradeRoute = (space, camera, settlements) => {
   const sample = travelSurface(settlements)
@@ -27,7 +30,12 @@ export const tradeRoute = (space, camera, settlements) => {
   const logs = batch(bivouac, new CylinderGeometry(1, 1, 1, 6), 10)
   const animateFire = campfire(bivouac, stones.put, logs.put, .55)
   const members = []
-  const model = crowd(party)
+  const passenger = new Group()
+  const transport = new Group()
+  const model = crowd(passenger)
+  let rig
+  let trot
+  let roll
   const up = new Vector3(0, 1, 0)
   const origin = new Vector3()
   const goal = new Vector3()
@@ -48,8 +56,9 @@ export const tradeRoute = (space, camera, settlements) => {
     }
   }
   let departure
-  const update = (trip, traveler, destination, now, time, oneWay = false) => {
+  const update = (trip, traveler, destination, now, time, oneWay = false, epochProgress = 1) => {
     party.visible = Boolean(traveler && destination)
+    transport.visible = false
     line.visible = party.visible
     if (party.visible) {
       const { start } = trip
@@ -58,6 +67,8 @@ export const tradeRoute = (space, camera, settlements) => {
       const fraction = travelFraction(progress, oneWay)
       const returning = oneWay === false && progress >= .5
       const resting = fraction === 1
+      const equipped = epochProgress >= residentTiming(id)
+      const moving = asleep === false && waiting === false && resting === false
       let ground
 
       if (departure !== start || members[0]?.id !== id) {
@@ -79,20 +90,46 @@ export const tradeRoute = (space, camera, settlements) => {
       party.quaternion.setFromUnitVectors(up, direction)
       forward.applyQuaternion(inverse.copy(party.quaternion).invert())
       members[0].angle = resting ? 0 : Math.atan2(forward.x, forward.z) + (returning !== (fraction >= .999) ? Math.PI : 0)
+      transport.visible = ground.water === false && moving && equipped
+      passenger.position.y = 0
+      passenger.rotation.y = 0
+      members[0].mounted = transport.visible && oneWay
+      members[0].driving = transport.visible && oneWay === false
+      if (transport.visible) {
+        const { angle } = members[0]
+
+        trot ??= horse(transport, oneWay === false)
+        transport.rotation.y = angle
+        passenger.rotation.y = angle
+        members[0].angle = 0
+        if (oneWay) {
+          passenger.position.y = .71 + trot(time)
+        } else {
+          roll ??= horseCart(transport)
+          trot(time)
+          roll(time)
+          passenger.position.y = .46
+        }
+      }
       members[0].period = asleep ? night : null
-      members[0].wait = asleep || waiting || resting || ground.water ? 1 : 0
-      members[0].mood = asleep ? '😴' : waiting ? '🌅' : resting && trip.allied ? '💃' : ground.water || resting ? '🎁' : '🧺'
+      members[0].wait = asleep || waiting || resting || ground.water || transport.visible ? 1 : 0
+      members[0].mood = asleep ? '😴' : waiting ? '🌅' : resting && trip.allied ? '💃' : transport.visible ? '🐎' : ground.water || resting ? '🎁' : '🧺'
 
       boat.visible = ground.water
       boat.rotation.y = asleep ? 0 : members[0].angle
+      members[0].rowingReach = undefined
+      if (boat.visible && (equipped || rig)) {
+        rig ??= boatRig(boat)
+        members[0].rowingReach = rig(time, equipped, moving)
+      }
       party.position.copy(direction).multiplyScalar(ground.radius + (boat.visible ? waterline : .04))
-      party.scale.setScalar(Math.max(1, camera.position.distanceTo(party.position) * .025))
+      party.scale.setScalar(transport.visible ? 1 : Math.max(1, camera.position.distanceTo(party.position) * .025))
       boat.scale.setScalar(1 / party.scale.x)
       bivouac.visible = asleep && ground.water === false && party.scale.x === 1
       if (bivouac.visible) {
         animateFire(time)
       }
-      model.draw(members, time)
+      model.draw(members, time, undefined, epochProgress)
     }
   }
 
@@ -100,8 +137,8 @@ export const tradeRoute = (space, camera, settlements) => {
   boat.castShadow = true
   boat.receiveShadow = true
   bivouac.position.x = .95
-  party.add(boat, bivouac)
+  party.add(passenger, transport, boat, bivouac)
   party.visible = line.visible = false
   space.add(line, party)
-  return { update, intersect, position: party.position, boat, bivouac }
+  return { update, intersect, position: party.position, boat, bivouac, transport }
 }

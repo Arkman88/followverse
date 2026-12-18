@@ -25,11 +25,11 @@ export const pickTarget = (ray, settlements, route, traveler, moves = []) => {
       }
     }
     if (villagers.mesh.parent.visible) {
-      const { mesh, garments, parts } = villagers
-      const [hit] = ray.intersectObjects([mesh, garments])
+      const { targets, ownerIndex } = villagers
+      const [hit] = ray.intersectObjects(targets)
 
       if (hit && hit.distance < nearest) {
-        const index = hit.object === garments ? hit.instanceId : Math.floor(hit.instanceId / parts)
+        const index = ownerIndex(hit)
 
         nearest = hit.distance
         target = { resident: residents[index] }

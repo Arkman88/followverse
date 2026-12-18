@@ -1,3 +1,4 @@
+import { residentTiming } from './residentTiming.js'
 import { residentSeed } from './residentSeed.js'
 
 const tunics = [0xfff4d7, 0xffe4ad, 0xfff9ef, 0xf3cda4, 0xfff1d5]
@@ -13,6 +14,7 @@ export const residentLook = ({ name, id, water }, { trees = [], dry = 0 }) => {
 
   return {
     id, name, water, cold,
+    tunicAt: residentTiming(id),
     turn: seed % 2 * Math.PI,
     length: cold ? 1.14 : .92 + (seed >>> 6) % 3 * .08,
     cloth: palette[(seed >>> 4) % palette.length],

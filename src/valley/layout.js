@@ -18,15 +18,28 @@ export const plots = rows.flatMap(z => columns
 export const avenues = columns.slice(1).map((x, i) => (x + columns[i]) / 2)
 export const streets = rows.slice(1).map((z, i) => (z + rows[i]) / 2)
 
-export const sites = [
+// Earlier worlds assigned these eight professions by arrival number.
+export const originalSites = [
   { x: -3.35, z: 6, activity: 'Ловит рыбу', role: 'Рыбак', mood: '🐟', profession: 'fisher', models: ['fish', 'market'] },
   { x: 8, z: -5, activity: 'Лепит амфору', role: 'Гончар', mood: '🏺', profession: 'potter', models: ['pottery', 'kiln'] },
-  { ...annex, activity: 'Сверяет чертёж портика', role: 'Зодчий', mood: '📐', profession: 'architect', models: ['fountain', 'aqueduct'] },
+  { ...annex, activity: 'Сверяет чертёж портика', role: 'Зодчий', buildsHomes: true, mood: '📐', profession: 'architect', models: ['fountain', 'aqueduct'] },
   { x: -2, z: -5, activity: 'Взвешивает товары', role: 'Купец', mood: '⚖️', profession: 'merchant', models: ['barter', 'stores'] },
   { x: 5, z: -3, activity: 'Переписывает свиток', role: 'Писец', mood: '📜', profession: 'scribe', models: ['library', 'council'] },
   { x: 1, z: 5, activity: 'Высекает бюст', role: 'Скульптор', mood: '🗿', profession: 'sculptor', models: ['stonework', 'art'] },
   { x: 7, z: 2, activity: 'Возжигает благовония', role: 'Жрец', mood: '🔥', profession: 'priest', models: ['hearth', 'temple'] },
   { x: 0, z: 2, activity: 'Играет на свирели', role: 'Музыкант', mood: '🎶', profession: 'musician', models: ['theatre'] }
+]
+
+export const sites = [
+  ...originalSites,
+  { x: 3, z: 2, activity: 'Рассуждает о справедливости', role: 'Философ', mood: '🏛️', profession: 'philosopher', models: ['council', 'library'] },
+  { x: 9, z: -8, activity: 'Измеряет высоту Солнца', role: 'Астроном', mood: '🌠', profession: 'astronomer', models: ['temple', 'hearth'] },
+  { x: 1, z: -3, activity: 'Чертит треугольники на песке', role: 'Математик', buildsHomes: true, mood: '📐', profession: 'mathematician', models: ['aqueduct', 'fountain'] },
+  { x: 5, z: -7, activity: 'Ведёт летопись полиса', role: 'Историк', mood: '📚', profession: 'historian', models: ['library', 'council'] },
+  { x: 1, z: 4, activity: 'Слагает стихи о море', role: 'Поэт', mood: '🪶', profession: 'poet', models: ['theatre', 'art'] },
+  { x: -2, z: 4, activity: 'Изучает целебные травы', role: 'Лекарь', mood: '🌿', profession: 'healer', models: ['fountain', 'stores'] },
+  { x: 5, z: 0, activity: 'Выступает перед горожанами', role: 'Оратор', mood: '🗣️', profession: 'orator', models: ['market', 'council'] },
+  { x: 5, z: 4, activity: 'Репетирует трагедию', role: 'Актёр', mood: '🎭', profession: 'actor', models: ['theatre', 'art'] }
 ]
 
 export const pier = { start: -5, logs: 12, spacing: .26, radius: .16, length: 3.7, y: .01, z: sites[0].z }

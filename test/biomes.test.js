@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three'
 
 import { groundRadius } from '../src/world/biomes.js'
+import { cloudHeight } from '../src/world/cloudLayer.js'
 import { environment } from '../src/world/environment.js'
 import { orbit } from '../src/world/orbit.js'
 import { planet } from '../src/world/planet.js'
@@ -32,18 +33,35 @@ test('Close zoom approaches the horizon and clears the rendered terrain', () => 
 
 test('Clouds remain outside the planet and air replaces the space background during descent', () => {
   const scene = new Scene()
-  const update = environment(scene).update
+  const { update } = environment(scene)
   const point = new Vector3(0, 0, size + 450)
   const clouds = scene.getObjectByName('clouds')
   const center = new Vector3()
-  const { geometry: { attributes: { position } } } = clouds
+  const { geometry: { attributes: { position, color } }, material } = clouds
+  let transparentEdges = 0
+  let peak = 0
 
   update(450, 0, point)
   assert.equal(scene.fog.density, 0)
+  assert.ok(material.transparent && material.vertexColors)
+  assert.equal(color.count, position.count)
   for (let i = 0; i < position.count; i++) {
+    const opacity = color.getW(i) * material.opacity
+
     center.fromBufferAttribute(position, i)
+    peak = Math.max(peak, opacity)
+    if (opacity === 0) {
+      transparentEdges++
+    }
+    if (Math.abs(center.y / center.length()) > .97) {
+      assert.ok(opacity < .25)
+    }
     assert.ok(center.length() > size + 25 && center.length() < size + 30)
   }
+  assert.ok(transparentEdges > 0)
+  assert.ok(peak > .2 && peak < .65)
+  update(cloudHeight, 4, point.setLength(size + cloudHeight))
+  assert.ok(material.opacity < peak)
   update(2, 5, point.setLength(size + 2))
   assert.ok(scene.fog.density > 0)
   assert.ok(clouds.visible)

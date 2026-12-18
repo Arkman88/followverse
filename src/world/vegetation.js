@@ -1,8 +1,11 @@
 import { climateAt } from '../geography/climateAt.js'
 import { heightAt } from '../geography/heightAt.js'
 
+import { snowCover } from './snowCover.js'
 import { dryness } from './dryness.js'
 
+const glacier = { name: 'Ледник', density: 0, trees: [] }
+const seaIce = { name: 'Морской лёд', density: 0, trees: [] }
 const water = { name: 'Океан', density: 0, trees: [] }
 const shore = { name: 'Побережье', density: .09, trees: ['cycad', 'bennettite', 'conifer'] }
 const upland = { name: 'Высокогорье', density: .065, trees: ['conifer'] }
@@ -19,6 +22,9 @@ export const vegetation = ({ x, y, z }) => {
   const meters = heightAt(longitude, latitude)
   const { rainMm, soilC } = climateAt(longitude, latitude, climate)
 
+  if (snowCover(longitude, latitude, meters) >= .5) {
+    return meters < 0 ? seaIce : glacier
+  }
   if (meters < 0) {
     return water
   }

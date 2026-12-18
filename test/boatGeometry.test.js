@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { Mesh, Raycaster, Vector3 } from 'three'
+import { Matrix4, Mesh, Raycaster, Vector3 } from 'three'
 
+import { boatRig, waterline } from '../src/trade/boatRig.js'
 import { boatGeometry } from '../src/trade/boatGeometry.js'
 
 test('The open hull has a level passenger floor and solid gunwales on both sides', () => {
@@ -25,4 +26,48 @@ test('The open hull has a level passenger floor and solid gunwales on both sides
       assert.ok(ray.intersectObject(hull)[0].point.y > .1)
     }
   }
+})
+
+test('The paired blades enter and clear the water, then stow alongside the hull', () => {
+  const boat = new Mesh(boatGeometry())
+  const animate = boatRig(boat)
+  const blade = new Matrix4()
+  const left = new Vector3()
+  const right = new Vector3()
+  let lowest = Infinity
+  let highest = -Infinity
+
+  animate(0, false, true)
+  assert.equal(boat.children.length, 0)
+  animate(0, true, true)
+  const oars = boat.getObjectByName('oars')
+  const sail = boat.getObjectByName('sail')
+
+  for (let i = 0; i < 60; i++) {
+    const reach = animate(i / 20, true, true)
+
+    assert.ok(Number.isFinite(reach))
+    oars.getMatrixAt(1, blade)
+    left.setFromMatrixPosition(blade)
+    oars.getMatrixAt(4, blade)
+    right.setFromMatrixPosition(blade)
+    assert.ok(left.x < -.5 && right.x > .5)
+    assert.ok(Math.abs(left.x + right.x) < 1e-6)
+    assert.equal(left.z, right.z)
+    assert.equal(left.y, right.y)
+    lowest = Math.min(lowest, left.y)
+    highest = Math.max(highest, left.y)
+  }
+  assert.ok(lowest < -waterline && highest > -waterline)
+  assert.equal(sail.scale.y, 1)
+  assert.equal(animate(4, true, false), undefined)
+  const resting = oars.instanceMatrix.array.slice()
+
+  animate(5, true, false)
+  assert.deepEqual(oars.instanceMatrix.array, resting)
+  assert.ok(sail.scale.y < .15)
+  animate(6, false, true)
+  assert.equal(boat.children.length, 0)
+  animate(7, true, true)
+  assert.equal(boat.getObjectByName('sail'), sail)
 })

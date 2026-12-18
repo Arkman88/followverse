@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { Group, Matrix4 } from 'three'
 
 import { contribute, development } from '../src/valley/development.js'
+import { sites } from '../src/valley/layout.js'
 import { addResident, advance } from '../src/valley/life.js'
 import { workplaces } from '../src/valley/workplaces.js'
 
@@ -16,7 +17,7 @@ const village = (count, water) => {
   return region
 }
 
-test('Population gates each project and the last delivery unlocks the workplace', () => {
+test('Each workplace opens on the final delivery without a population gate', () => {
   for (const water of [false, true]) {
     const region = village(1, water)
     const { growth, residents } = region
@@ -26,16 +27,12 @@ test('Population gates each project and the last delivery unlocks the workplace'
     for (const project of growth.plan) {
       const { level } = growth
 
-      residents.length = project.population - 1
-      contribute(region)
-      assert.equal(growth.progress, 0)
-      residents.length++
-      for (let i = 1; i < project.cost; i++) {
-        contribute(region)
-      }
+      const worker = sites.find(site => site.models.includes(project.model) === false)
+
+      growth.progress = project.cost - 1
       update()
       assert.equal(growth.level, level)
-      contribute(region)
+      contribute(region, worker)
       update()
       assert.equal(growth.level, level + 1)
       assert.equal(growth.progress, 0)
@@ -43,7 +40,7 @@ test('Population gates each project and the last delivery unlocks the workplace'
     for (const mesh of scene.children) {
       assert.ok(mesh.count <= mesh.instanceMatrix.count)
     }
-    contribute(region)
+    contribute(region, residents[0].site)
     assert.equal(growth.level, 25)
   }
 })
@@ -59,7 +56,8 @@ test('Daytime trips build different workplaces on land and water, with no delive
         actions.add(activity)
       }
     }
-    assert.equal(growth.level, 2)
+    assert.ok(growth.level >= 2)
+    const daytime = growth.progress
     assert.ok(actions.has(water ? 'Запечатывает амфоры для плавания' : 'Расписывает амфоры'))
     assert.ok(actions.has(water ? 'Взвешивает улов' : 'Расставляет корзины с оливками'))
     assert.ok(actions.has('Несёт материалы на площадь'))
@@ -72,7 +70,7 @@ test('Daytime trips build different workplaces on land and water, with no delive
     assert.ok(actions.has('Танцует на площади'))
     advance(residents, .1, 1380, true)
     assert.ok(residents.every(person => person.mood === '😴'))
-    assert.equal(growth.progress, 0)
+    assert.equal(growth.progress, daytime)
   }
 })
 
@@ -91,7 +89,7 @@ test('Reload restores completed projects and partial deliveries for each settlem
     settle('person' + i, { id: 524901, ancient: [40.3897, 49.6964] })
   }
   for (let i = 0; i < 9; i++) {
-    contribute(regions[0])
+    contribute(regions[0], sites[2])
   }
   saveDevelopment()
   for (const region of regions) {
@@ -101,6 +99,7 @@ test('Reload restores completed projects and partial deliveries for each settlem
   await import('../src/app/population.js?restore')
   assert.equal(regions[0].growth.level, 1)
   assert.equal(regions[0].growth.progress, 3)
+  assert.deepEqual(regions[0].growth.trades, { architect: 9 })
   assert.equal(regions[1].growth.progress, 0)
 })
 
@@ -112,7 +111,7 @@ test('A lone resident unlocks every workplace and celebrates without population 
     const activities = new Set()
 
     // A large time step covers a walk or a wait in one tick.
-    const trips = growth.plan.reduce((total, project) => total + project.training + project.cost, 0)
+    const trips = growth.plan.reduce((total, project) => total + project.cost, 0)
 
     for (let i = 0; i < (trips + 800) * 4; i++) {
       advance(residents, 100, 560)
@@ -128,25 +127,20 @@ test('A lone resident unlocks every workplace and celebrates without population 
   }
 })
 
-test('Training survives reload and empty-handed arrivals cannot build', () => {
+test('Old training benefits only the current project and empty-handed arrivals cannot build', () => {
   const region = village(2, false)
-  const { residents, growth } = region
-  const [first, second] = residents
+  const { residents } = region
+  const growth = development(false, { level: 0, progress: 1, experience: 4 })
 
-  advance(residents, .1, 560)
-  while (growth.experience < growth.plan[0].training - 1) {
-    contribute(region)
-  }
-  region.growth = development(false, JSON.parse(JSON.stringify(growth)))
-  for (const person of [first, second]) {
-    person.wait = 0
-    advance([person], 100, 560)
-  }
-  first.wait = 0
-  second.wait = 0
+  region.growth = growth
   advance(residents, 100, 560)
-  assert.equal(region.growth.experience, growth.plan[0].training)
-  assert.equal(region.growth.progress, 0)
+  assert.equal(growth.progress, 1)
+  assert.deepEqual(growth.trades, {})
+  contribute(region, sites[2])
+  assert.equal(growth.level, 1)
+  assert.equal(growth.experience, 0)
+  contribute(region, sites[2])
+  assert.equal(growth.progress, 1)
 })
 
 test('Coordinates preserve local crafts and plots across upgrades and reloads', () => {
@@ -237,6 +231,8 @@ test('Each early workplace appears on its assigned plot and survives a reload', 
       assert.ok(added > 0)
     }
     const restored = new Group()
+    growth.progress = 7
+    update()
     const saved = { level: growth.level, progress: 7, experience: 14 }
     const loaded = development(water, saved)
 

@@ -1,7 +1,9 @@
+import { growthSnapshot } from '../valley/growthSnapshot.js'
+import { arrivalRecord } from '../geography/arrivalRecord.js'
 import { assignProfession } from '../valley/assignProfession.js'
 import { sites } from '../valley/layout.js'
 import { socialSnapshot } from '../valley/socialSnapshot.js'
-import { regions, size } from '../world/regions.js'
+import { regions } from '../world/regions.js'
 import { planMove } from '../relocation/planMove.js'
 import { createPopulation } from './createPopulation.js'
 import { shared, snapshot } from './sharedWorld.js'
@@ -38,7 +40,7 @@ export const editLocalProfession = ({ id, name, profession, revision }) => {
 }
 
 export const settle = (name, city) => {
-  const record = city ? { name, city, placementRadius: size } : { name, city }
+  const record = arrivalRecord(name, city, records.length)
 
   localStorage.setItem(peopleKey, JSON.stringify([...records, record]))
   records.push(record)
@@ -46,11 +48,7 @@ export const settle = (name, city) => {
 }
 
 export const settleMany = (names, showArrival, cities) => {
-  const entries = names.map(name => {
-    const city = cities.get(name)
-
-    return city ? { name, city, placementRadius: size } : { name }
-  })
+  const entries = names.map((name, index) => arrivalRecord(name, cities.get(name), records.length + index))
 
   localStorage.setItem(peopleKey, JSON.stringify([...records, ...entries]))
   records.push(...entries)
@@ -98,8 +96,8 @@ export const saveDevelopment = () => {
     }
   }
   if (changed.length > 0) {
-    for (const { key, growth: { level, progress, experience } } of changed) {
-      savedGrowth[key] = { level, progress, experience }
+    for (const { key, growth } of changed) {
+      savedGrowth[key] = growthSnapshot(growth)
     }
     localStorage.setItem(progressKey, JSON.stringify(savedGrowth))
     for (const { growth } of changed) {

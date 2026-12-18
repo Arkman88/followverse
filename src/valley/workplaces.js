@@ -1,10 +1,9 @@
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
 
 import { batch } from './batch.js'
-import { canBuild } from './development.js'
 import { drawDistrict } from './drawDistrict.js'
 
-export const workplaces = (scene, { growth, residents, water }) => {
+export const workplaces = (scene, { growth, water }) => {
   const boards = batch(scene, new BoxGeometry(), 256)
   const posts = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 112)
   const goods = batch(scene, new SphereGeometry(1, 10, 7), 64)
@@ -19,7 +18,7 @@ export const workplaces = (scene, { growth, residents, water }) => {
   return () => {
     const { plan, level, progress } = growth
     const next = plan[level]
-    const stage = canBuild(residents, growth) ? 1 + Math.floor(progress * 3 / next.cost) : 0
+    const stage = next && progress > 0 ? 1 + Math.floor(progress * 3 / next.cost) : 0
 
     if (built !== level || fraction !== stage) {
       const completed = []

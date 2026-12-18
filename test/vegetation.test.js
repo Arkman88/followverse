@@ -25,11 +25,11 @@ test('The current shoreline excludes forests even where another climate slice ha
   for (let latitude = -87; latitude <= 87; latitude += 3) {
     for (let longitude = -179; longitude < 180; longitude += 3) {
       const axis = directionOf([longitude, latitude])
-      const { trees, density } = vegetation(axis)
-      const land = metersAt(axis) >= 0
+      const { trees, density, name } = vegetation(axis)
+      const forestable = metersAt(axis) >= 0 && name !== 'Ледник'
 
-      assert.equal(density > 0, land)
-      assert.equal(trees.length > 0, land)
+      assert.equal(density > 0, forestable)
+      assert.equal(trees.length > 0, forestable)
       for (const species of trees) {
         models.add(species)
       }

@@ -70,7 +70,7 @@ test('An old active trip acquires a night stop and survives a restart on a world
   const server = restart()
 
   for (let i = 0; i < 4; i++) {
-    assert.equal(server.join({ name: 'test' + i }), null)
+    assert.equal(server.join({ name: 'test' + i, cityId: i % 4 < 2 ? 524901 : 1796236 }), null)
   }
   await server.tick()
   const saved = read()
@@ -117,6 +117,7 @@ test('The traveler stays in place with a fire on land and without fire aboard th
     const traveler = { name: 'traveler', id: 0, region, water: region.water }
 
     route.update(trip, traveler, regions[4], hour, 1)
+    assert.equal(route.transport.visible, false)
     point.copy(route.position)
     camera.position.copy(point).multiplyScalar(2)
     route.update(trip, traveler, regions[4], hour, 1)
@@ -135,5 +136,27 @@ test('The traveler stays in place with a fire on land and without fire aboard th
     route.update(trip, traveler, regions[4], wake + 1000, 3)
     assert.equal(route.bivouac.visible, false)
     assert.ok(route.position.distanceTo(point) > .01)
+    assert.equal(route.transport.visible, route.boat.visible === false)
+    if (route.transport.visible) {
+      const wheels = []
+
+      route.transport.traverse(part => {
+        if (part.geometry?.type === 'TorusGeometry') {
+          wheels.push(part)
+        }
+        if (part.isInstancedMesh) {
+          assert.ok(part.count <= part.instanceMatrix.count)
+          assert.ok(part.instanceMatrix.array.every(Number.isFinite))
+        }
+      })
+      assert.equal(wheels.length, 2)
+      const { parent } = wheels[0]
+      const { x } = parent.rotation
+
+      route.update(trip, traveler, regions[4], wake + 1100, 3.1)
+      assert.notEqual(parent.rotation.x, x)
+      route.update(trip, traveler, regions[4], 8 * hour + duration / 2, 4)
+      assert.equal(route.transport.visible, false)
+    }
   }
 })

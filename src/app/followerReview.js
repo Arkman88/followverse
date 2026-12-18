@@ -56,7 +56,7 @@ export const followerReview = (panel, refresh) => {
           pending.delete(name)
         }
         field.setAttribute('aria-invalid', String(Boolean(unresolved)))
-        field.placeholder = unresolved ? 'Проверьте город' : 'Без города'
+        field.placeholder = unresolved ? 'Проверьте город' : 'Случайный город'
       }
       let options = []
 
@@ -103,7 +103,7 @@ export const followerReview = (panel, refresh) => {
         }
         row.hidden = filter.checked && pending.has(name) === false
       }
-      reset.textContent = 'Без города'
+      reset.textContent = 'Случайный город'
       reset.onclick = () => {
         field.value = ''
         decision.textContent = 'Город убран вручную'

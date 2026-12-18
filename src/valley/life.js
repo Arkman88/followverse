@@ -1,5 +1,5 @@
 import { tradePhase } from '../trade/tradePhase.js'
-import { canBuild, contribute, festival } from './development.js'
+import { contribute, festival } from './development.js'
 import { plaza, huts, sites } from './layout.js'
 import { remember } from './remember.js'
 import { personality } from './personality.js'
@@ -27,17 +27,15 @@ const arrive = person => {
   const event = resting && period === null && region ? festival(region.growth) : undefined
   const task = resting ? event ?? atFire : sleeping(period) ? period : destination
 
-  if (period === null && destination === sites[2]) {
+  if (period === null && destination.buildsHomes) {
     person.deliveries += 2
   }
-  if (period === null && resting && region && region.remote !== true) {
-    if (person.carrying || canBuild(region.residents, region.growth) === false) {
-      const { level, plan } = region.growth
+  if (period === null && resting && person.carrying && region && region.remote !== true) {
+    const { level, plan } = region.growth
 
-      contribute(region, site)
-      if (region.social && region.growth.level > level) {
-        remember(region, [person.id], '@' + person.name + ' завершает строительство · ' + plan[level].name)
-      }
+    contribute(region, person.deliverySite)
+    if (region.social && region.growth.level > level) {
+      remember(region, [person.id], '@' + person.name + ' завершает строительство · ' + plan[level].name)
     }
   }
   person.carrying = false
@@ -80,15 +78,15 @@ const arrive = person => {
       }
     } else {
       person.destination = plaza
-      person.carrying = Boolean(growth && canBuild(region.residents, growth))
+      person.carrying = Boolean(growth)
+      person.deliverySite = site
     }
     person.phase = id + Math.random() * 6
   }
 }
 
-export const addResident = (people, name, water = false) => {
+export const addResident = (people, name, water = false, site = sites[people.length % sites.length]) => {
   const id = people.length
-  const site = sites[id % sites.length]
   const t = Math.random()
   const person = {
     shiftX: 0, shiftZ: 0, trait: personality(name), contacts: new Map(), pendingGifts: new Set(), encounter: null, availableAt: 0,

@@ -1,8 +1,8 @@
 import { sites } from './layout.js'
 import { shelter, SHELTER_STAGES } from './shelter.js'
 
-export const building = scene => {
-  const build = shelter(scene, 1, 16)
+export const building = (scene, dwelling = shelter) => {
+  const build = dwelling(scene, 1, 16)
   let stage = 0
 
   return deliveries => {

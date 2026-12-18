@@ -1,3 +1,5 @@
+import { snowCover } from './snowCover.js'
+
 const palette = [
   [-5000, 0x084479], [-1100, 0x0776a7], [-230, 0x119dc1],
   [-55, 0x28c6c6], [-12, 0x78e3d2], [-2, 0xd5fff0],
@@ -36,11 +38,33 @@ const shades = Array.from({ length: levels + 1 }, (_, i) => createPalette(.8 * i
 
 const paletteIndex = meters => Math.max(0, Math.min(8400, Math.round(meters) + 5000))
 
-export const mapPixel = (meters, dry) => shades[Math.round(dry * levels)].colors[paletteIndex(meters)]
+const rgba = new Uint8Array(4)
+const pixel = new Uint32Array(rgba.buffer)
+rgba[3] = 255
 
-export const terrainTint = (meters, color, dry) => {
-  const offset = paletteIndex(meters) * 4
-  const { ramp } = shades[Math.round(dry * levels)]
+export const mapPixel = (meters, dry, longitude, latitude) => {
+  const cover = snowCover(longitude, latitude, meters)
+  const { colors, ramp } = shades[Math.round(dry * levels)]
+  const index = paletteIndex(meters)
 
-  return color.setRGB(ramp[offset] / 255, ramp[offset + 1] / 255, ramp[offset + 2] / 255).convertSRGBToLinear()
+  if (cover > 0) {
+    const offset = index * 4
+    const depth = meters < 0 ? 0 : Math.min(1, meters / 3200)
+    const red = meters < 0 ? 186 + 31 * cover : 216 + 33 * depth
+    const green = meters < 0 ? 231 + 13 * cover : 238 + 14 * depth
+
+    rgba[0] = Math.round(ramp[offset] * (1 - cover) + red * cover)
+    rgba[1] = Math.round(ramp[offset + 1] * (1 - cover) + green * cover)
+    rgba[2] = Math.round(ramp[offset + 2] * (1 - cover) + 255 * cover)
+    return pixel[0]
+  }
+  return colors[index]
+}
+
+export const terrainTint = (meters, color, dry, { x, y, z }) => {
+  const longitude = Math.atan2(x, z) * 180 / Math.PI
+  const latitude = Math.asin(Math.max(-1, Math.min(1, y))) * 180 / Math.PI
+
+  pixel[0] = mapPixel(meters, dry, longitude, latitude)
+  return color.setRGB(rgba[0] / 255, rgba[1] / 255, rgba[2] / 255).convertSRGBToLinear()
 }

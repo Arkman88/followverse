@@ -5,17 +5,15 @@ import { treeGeometry } from '../world/treeGeometry.js'
 import { batch } from './batch.js'
 import { fishingTrail } from './fishingTrail.js'
 import { huts, pier } from './layout.js'
-import { shelter } from './shelter.js'
 
 const fern = frondGeometry(7, 1, .19, .69, .36)
 const barkAndLeaves = new MeshStandardMaterial({ vertexColors: true })
 
 export const scenery = (scene, { density, foliage, path, bank, width, trees, dry, coastal, bankX, distanceToWater, start, end }, region) => {
-  const { growth: { plan, roofSides } } = region
+  const { growth: { plan } } = region
   const sphere = new SphereGeometry(1, 14, 10)
   const { put: ball } = batch(scene, sphere, 1400)
   const { put: pole } = batch(scene, new CylinderGeometry(.9, 1, 1, 12), 112)
-  const addShelter = shelter(scene, huts.length, roofSides)
   const ferns = batch(scene, fern, 270)
   const [species] = trees
   const glints = batch(scene, sphere, 118, new MeshBasicMaterial())
@@ -63,15 +61,12 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
   for (let j = 0; j < pier.logs; j++) {
     pole(pier.start + j * pier.spacing, pier.y, pier.z, pier.radius, pier.length, pier.radius, 0xb67846, 0, 0, Math.PI / 2)
   }
-  for (const [index, home] of huts.entries()) {
-    addShelter(home, 1.49, 2.72 + index % 3 * .13, index)
-  }
   for (let i = 0; i < 16; i++) {
     const z = start + (i + .5) * (end - start) / 16
     const x = bankX(z) + (coastal || i % 2 ? .18 : -2 * width - .18)
     const height = .35 + .25 * Math.sin(i * 4) ** 2
 
-    if (Math.abs(z - pier.z) > pier.length / 2 + .2) {
+    if (density > 0 && Math.abs(z - pier.z) > pier.length / 2 + .2) {
       pole(x, height / 2, z, .038, height, .038, 0x577236)
       ferns.put(x, height * .42, z, .18, .09, .18, 0x7da141, i)
       ferns.put(x, height * .73, z, .12, .06, .12, 0x90b349, i)
@@ -86,7 +81,9 @@ export const scenery = (scene, { density, foliage, path, bank, width, trees, dry
     for (const side of [-1, 1]) {
       ball(x, height * .49, z + side * .337, .083, height * .62, .093, 0xe3cfa3, 0, 0, side * .78)
     }
-    ferns.put(x, .02, z - .51, .53, .72, .52, 0x658641, i)
+    if (density > 0) {
+      ferns.put(x, .02, z - .51, .53, .72, .52, 0x658641, i)
+    }
   }
   glints.mesh.castShadow = false
   return (time, minutes) => {

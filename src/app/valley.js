@@ -1,7 +1,6 @@
 import { ConeGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
 
-import { cityStreets } from '../valley/cityStreets.js'
-import { building } from '../valley/building.js'
+import { housing } from '../valley/housing.js'
 import { crowd } from '../valley/crowd.js'
 import { ground } from '../valley/ground.js'
 import { scenery } from '../valley/scenery.js'
@@ -15,7 +14,7 @@ const beacon = new SphereGeometry(4, 16, 10)
 const gold = new MeshBasicMaterial({ color: 0xffe477 })
 const cone = new ConeGeometry(3, 8, 12)
 
-export const createValley = region => {
+export const createValley = (region, progress = 1) => {
   const { axis, residents, water, floor, growth } = region
   const root = new Group()
   const details = new Group()
@@ -24,14 +23,14 @@ export const createValley = region => {
   const terrain = landscape(axis)
   const villagers = crowd(details, terrain, growth.accent)
   const projects = workplaces(details, { growth, residents, water })
-  const build = water ? null : building(details)
-  const wind = water ? raft(details, residents, growth) : scenery(details, terrain, region)
+  const homes = housing(details, region, progress)
+  const wind = water ? raft(details, residents, growth, homes) : scenery(details, terrain, region)
   let land
   let present = residents
   let lastTraveler
   let lastCount = 0
   let lastVersion
-  const update = (cameraPosition, time, traveler, stock) => {
+  const update = (cameraPosition, time, traveler, stock, fraction = progress) => {
     const distance = root.position.distanceTo(cameraPosition)
     const scale = MathUtils.smoothstep(distance, 110, 340) +
       (globeScale - 1) * MathUtils.smoothstep(distance, 340, 340 * globeScale)
@@ -45,7 +44,8 @@ export const createValley = region => {
       for (const person of residents) {
         deliveries += person.deliveries
       }
-      build?.(deliveries)
+      homes.upgrade(fraction)
+      homes.construct(deliveries)
       projects()
       if (lastTraveler !== traveler || lastCount !== residents.length || lastVersion !== region.membershipVersion) {
         lastVersion = region.membershipVersion
@@ -53,12 +53,11 @@ export const createValley = region => {
         lastCount = residents.length
         present = traveler?.region === region ? residents.filter(person => person !== traveler) : residents
       }
-      villagers.draw(present, time, stock)
+      villagers.draw(present, time, stock, fraction)
       wind(time, residents[0]?.minutes)
     }
   }
 
-  cityStreets(details, growth, water)
   root.position.copy(axis).multiplyScalar(settlementRadius({ water, floor }))
   root.quaternion.setFromUnitVectors(up, axis)
   pin.position.y = -6

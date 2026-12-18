@@ -1,6 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
+import { antiqueDance } from '../src/valley/antiqueDance.js'
+import { plaza } from '../src/valley/layout.js'
 import { describeDance, spreadDance } from '../src/valley/fireDance.js'
 import { DANCE_MOOD, addResident, advance } from '../src/valley/life.js'
 
@@ -52,4 +54,24 @@ test('Separate camps, meals and work cannot supply an audience', async () => {
   }
   await spreadDance(regions, 2)
   assert.ok(regions.every(region => describeDance(region) === ''))
+})
+
+test('Antique circle steps keep the supporting foot planted and reverse every two beats', () => {
+  const pose = {}
+  const feet = time => {
+    const { x, stance } = antiqueDance(pose, time, plaza.x, plaza.z - 1.5, 1, true)
+
+    return [x - stance, x + stance]
+  }
+
+  for (const [beat, support] of [0, 1, 1, 0].entries()) {
+    const start = feet(beat * .5)
+    const middle = feet(beat * .5 + .25)
+    const end = feet((beat + 1) * .5)
+
+    assert.ok(Math.abs(start[support] - middle[support]) < 1e-8)
+    assert.ok(Math.abs(start[support] - end[support]) < 1e-8)
+    assert.ok(Math.abs(start[1 - support] - end[1 - support]) > .1)
+  }
+  assert.deepEqual(feet(0), feet(2))
 })

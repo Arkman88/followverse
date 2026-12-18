@@ -13,9 +13,13 @@ const eligible = ({ period, encounter, availableAt, mood, activity, carrying }, 
 
 const face = (person, other, activity, mood, time, lines, reply = false) => {
   const { angle, trait } = person
-  const offset = reply ? 2 : 0
+  const speaker = Number(reply)
+  const offset = speaker * 2
 
-  person.encounter = { activity, mood, remaining: TALK_SECONDS, reply, symbol: lines[offset], text: lines[offset + 1], angle, partner: other.id }
+  person.encounter = {
+    activity, mood, remaining: TALK_SECONDS, reply, angle, partner: other.id,
+    symbol: lines[offset], text: lines[offset + 1], word: lines[4 + speaker], phrase: lines[6 + speaker]
+  }
   person.angle = Math.atan2(other.x - person.x, other.z - person.z)
   person.availableAt = time + trait.pause
   person.history.unshift(activity)
