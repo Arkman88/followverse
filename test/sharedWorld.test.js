@@ -5,17 +5,23 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { world } from '../server/world.js'
+import { ANTIQUITY_START_MS, TRANSITION_MS } from '../src/valley/antiquityProgress.js'
 import { regions } from '../src/world/regions.js'
 
-test('Shared settlement persists across restarts and rejects duplicate or invalid arrivals', () => {
+test('Shared settlement persists across restarts and rejects duplicate or invalid arrivals', t => {
+  const constructionEpochMs = ANTIQUITY_START_MS + TRANSITION_MS
+
   const path = join(mkdtempSync(join(tmpdir(), 'followverse-')), 'world.json')
+  let server
+
+  t.mock.method(Date, 'now', () => constructionEpochMs)
   writeFileSync(path, JSON.stringify({ records: [], growth: {} }))
-  const server = world(path)
+  server = world(path)
 
   assert.equal(server.snapshot(0).total, 0)
   server.tick()
   server.save()
-  assert.deepEqual(JSON.parse(readFileSync(path)), { version: 1, records: [], growth: {} })
+  assert.deepEqual(JSON.parse(readFileSync(path)), { version: 1, records: [], growth: {}, constructionEpochMs })
   assert.equal(server.join({ name: 'Тест', cityId: 1796236 }), null)
   assert.ok(server.join({ name: 'тест' }))
   assert.ok(server.join({ name: '<bad>' }))

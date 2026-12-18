@@ -1,3 +1,4 @@
+import { CONSTRUCTION_EPOCHS_MS } from '../src/valley/antiquityProgress.js'
 import { sites } from '../src/valley/layout.js'
 import { validateTravel } from './validateTravel.js'
 import { validateCityEdit } from './validateCityEdit.js'
@@ -8,6 +9,10 @@ export const migrateWorld = data => {
 
   if ((version === 0 || version === 1) && Array.isArray(records) &&
       growth && typeof growth === 'object' && Array.isArray(growth) === false) {
+    // Version 1 saves without this marker still belong to the first construction cycle.
+    if (data.constructionEpochMs !== undefined && CONSTRUCTION_EPOCHS_MS.includes(data.constructionEpochMs) === false) {
+      throw new Error('Unknown construction epoch')
+    }
     // Legacy settlements acquire an empty profession ledger on load. Keep it absent on disk until the first delivery.
     for (const { trades } of Object.values(growth)) {
       if (trades !== undefined) {

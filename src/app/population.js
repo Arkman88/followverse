@@ -1,3 +1,4 @@
+import { advanceConstructionEpoch } from '../valley/advanceConstructionEpoch.js'
 import { growthSnapshot } from '../valley/growthSnapshot.js'
 import { arrivalRecord } from '../geography/arrivalRecord.js'
 import { assignProfession } from '../valley/assignProfession.js'
@@ -13,7 +14,8 @@ const socialKey = 'newearth.social.v1'
 const savedSocial = shared ? undefined : JSON.parse(localStorage.getItem(socialKey) ?? '{}')
 const peopleKey = 'newearth.people.v2'
 const progressKey = 'newearth.development.v2'
-const savedGrowth = snapshot?.growth ?? JSON.parse(localStorage.getItem(progressKey) ?? '{}')
+const { constructionEpochMs, ...savedGrowth } = shared ? {} : JSON.parse(localStorage.getItem(progressKey) ?? '{}')
+const localConstruction = { growth: savedGrowth, constructionEpochMs }
 const records = snapshot?.records ?? JSON.parse(localStorage.getItem(peopleKey) ?? '[]')
 const movesKey = 'newearth.moves.v1'
 const events = shared ? snapshot.moves : JSON.parse(localStorage.getItem(movesKey) ?? '[]')
@@ -21,7 +23,7 @@ const events = shared ? snapshot.moves : JSON.parse(localStorage.getItem(movesKe
 const professionsKey = 'newearth.professions.v1'
 const professions = shared ? snapshot.professions : JSON.parse(localStorage.getItem(professionsKey) ?? '{}')
 
-export const { people, place, moves, replay } = createPopulation(records, savedGrowth, savedSocial, events, professions)
+export const { people, place, moves, replay } = createPopulation(records, snapshot?.growth ?? savedGrowth, savedSocial, events, professions)
 
 export const editLocalProfession = ({ id, name, profession, revision }) => {
   const person = people[id]
@@ -87,6 +89,22 @@ export const editLocalCity = (person, city, revision, trip) => {
   }
 }
 
+const persistConstruction = changed => {
+  for (const { key, growth } of changed) {
+    savedGrowth[key] = growthSnapshot(growth)
+  }
+  localStorage.setItem(progressKey, JSON.stringify({ ...savedGrowth, constructionEpochMs: localConstruction.constructionEpochMs }))
+  for (const { growth } of changed) {
+    growth.dirty = false
+  }
+}
+
+export const updateLocalConstruction = nowMs => {
+  if (advanceConstructionEpoch(localConstruction, regions, nowMs)) {
+    persistConstruction(regions.filter(region => region.key))
+  }
+}
+
 export const saveDevelopment = () => {
   const changed = shared ? [] : regions.filter(({ growth }) => growth.dirty)
 
@@ -97,12 +115,6 @@ export const saveDevelopment = () => {
     }
   }
   if (changed.length > 0) {
-    for (const { key, growth } of changed) {
-      savedGrowth[key] = growthSnapshot(growth)
-    }
-    localStorage.setItem(progressKey, JSON.stringify(savedGrowth))
-    for (const { growth } of changed) {
-      growth.dirty = false
-    }
+    persistConstruction(changed)
   }
 }

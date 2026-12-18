@@ -23,7 +23,7 @@ import { residentLabels } from './app/residentLabels.js'
 import { settlementLabels } from './app/settlementLabels.js'
 import { setupImport } from './app/setupImport.js'
 import { pickTarget } from './app/pickTarget.js'
-import { moves, people, replay, saveDevelopment, saveLocalMoves, settle } from './app/population.js'
+import { moves, people, replay, saveDevelopment, saveLocalMoves, settle, updateLocalConstruction } from './app/population.js'
 import { requestWorld, shared, snapshot } from './app/sharedWorld.js'
 import { createValley } from './app/valley.js'
 import { cityName } from './geography/cityName.js'
@@ -552,6 +552,8 @@ const renderFrame = elapsed => {
   if (time >= nextTrade) {
     if (localWrites) {
       const changes = resettle(commerce.trip, timestampMs)
+
+      updateLocalConstruction(timestampMs)
 
       if (moves.active.size) {
         changes.push(...moves.arrivals(timestampMs))

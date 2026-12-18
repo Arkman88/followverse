@@ -1,3 +1,4 @@
+import { advanceConstructionEpoch } from '../src/valley/advanceConstructionEpoch.js'
 import { settleUnassigned } from '../src/relocation/settleUnassigned.js'
 import { growthSnapshot } from '../src/valley/growthSnapshot.js'
 import { arrivalRecord } from '../src/geography/arrivalRecord.js'
@@ -68,8 +69,9 @@ export const world = path => {
     const arrivals = moves.arrivals(now)
     const departures = resettle(trade.trip, now)
     const corrections = restore(trade.trip, now)
+    const changedEpoch = advanceConstructionEpoch(data, regions, now)
 
-    if (departures.length || arrivals.length || corrections.length) {
+    if (changedEpoch || departures.length || arrivals.length || corrections.length) {
       save([...departures, ...arrivals, ...corrections])
     }
     if (advanceTrade(trade, regions, now)) {
