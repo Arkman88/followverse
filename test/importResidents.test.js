@@ -33,4 +33,12 @@ test('Import saves unique names once and rejects invalid or oversized batches wi
 
   assert.deepEqual(records.map(({ name }) => name), ['Alpha', 'BETA'])
   assert.ok(records.every(({ city }) => city.ancient.length === 2))
+  assert.equal(records[0].city.id, records[1].city.id)
+  assert.deepEqual(server.importResidents(['third', 'fourth', 'fifth']), { added: 3 })
+  const cities = server.snapshot(0).records.map(({ city }) => city.id)
+
+  assert.equal(new Set(cities.slice(0, 4)).size, 1)
+  assert.notEqual(cities[4], cities[0])
+  assert.equal(server.join({ name: 'sixth' }), null)
+  assert.equal(server.snapshot(5).records[0].city.id, cities[4])
 })

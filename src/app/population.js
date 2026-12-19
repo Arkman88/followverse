@@ -1,5 +1,6 @@
 import { advanceConstructionEpoch } from '../valley/advanceConstructionEpoch.js'
 import { growthSnapshot } from '../valley/growthSnapshot.js'
+import { placement } from '../geography/placement.js'
 import { arrivalRecord } from '../geography/arrivalRecord.js'
 import { assignProfession } from '../valley/assignProfession.js'
 import { sites } from '../valley/layout.js'
@@ -51,7 +52,21 @@ export const settle = (name, city) => {
 }
 
 export const settleMany = (names, showArrival, cities) => {
-  const entries = names.map((name, index) => arrivalRecord(name, cities.get(name), records.length + index))
+  // Preview the same placements as the server without changing the world before storage succeeds.
+  const preview = regions.map(({ axis, legacyAxis, maritime, residents, destinations, incoming }) => ({
+    axis, legacyAxis, maritime, residents: residents.slice(), destinations, incoming
+  }))
+  const entries = names.map((name, index) => {
+    const entry = arrivalRecord(name, cities.get(name), records.length + index, preview)
+    const { city, placementRadius } = entry
+    const target = placement(preview, city, placementRadius)
+
+    if (preview.includes(target) === false) {
+      preview.push(target)
+    }
+    target.residents.push({ city, placementCityId: city.id })
+    return entry
+  })
 
   localStorage.setItem(peopleKey, JSON.stringify([...records, ...entries]))
   records.push(...entries)

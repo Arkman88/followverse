@@ -540,7 +540,7 @@ form.onsubmit = async event => {
       return
     }
     if (shared) {
-      const publicInfo = '@' + name + ' · ' + (origin ? origin.label : 'случайный крупный город')
+      const publicInfo = '@' + name + ' · ' + (origin ? origin.label : 'автоподбор города')
 
       if (window.confirm('Опубликовать в общем мире ' + publicInfo + '? Данные будут видны всем.') === false) {
         return

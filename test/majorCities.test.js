@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 
 import rows from '../public/cities.json' with { type: 'json' }
+import { arrivalCity } from '../src/geography/arrivalCity.js'
 import { arrivalRecord } from '../src/geography/arrivalRecord.js'
 import majorCities from '../src/geography/majorCities.json' with { type: 'json' }
 import { placement } from '../src/geography/placement.js'
@@ -46,10 +47,12 @@ test('Local single and bulk arrivals retain their cities alongside legacy reside
 
   settle('single', null)
   random.mock.mockImplementation(() => .99999)
-  settleMany(['bulk', 'manual'], () => {}, new Map([['manual', chosen]]))
+  settleMany(['bulk', 'fourth', 'next', 'manual', 'neighbor'], () => {}, new Map([['manual', chosen]]))
   const keys = people.map(({ region }) => region.key)
 
-  assert.deepEqual(people.map(({ city }) => city?.id), [undefined, majorCities[0].id, majorCities.at(-1).id, chosen.id])
+  assert.deepEqual(people.map(({ city }) => city?.id), [
+    undefined, majorCities[0].id, majorCities[0].id, majorCities[0].id, majorCities.at(-1).id, chosen.id, chosen.id
+  ])
   assert.deepEqual(JSON.parse(storage.get(key))[0], { name: 'legacy' })
   for (const region of regions) {
     region.residents.length = 0
@@ -60,4 +63,18 @@ test('Local single and bulk arrivals retain their cities alongside legacy reside
 
   assert.deepEqual(restored.people.map(({ region }) => region.key), keys)
   assert.deepEqual(restored.people.map(({ city }) => city), people.map(({ city }) => city))
+})
+
+test('Automatic arrivals count incoming residents and combined settlements before opening another city', () => {
+  const [first, second, third] = majorCities
+  const mixed = {
+    residents: [first, first, second].map(city => ({ city, placementCityId: city.id })),
+    incoming: new Map([[9, second]])
+  }
+  const small = { residents: [], incoming: new Map([[10, third]]) }
+
+  assert.equal(arrivalCity([mixed, small]), third)
+  assert.ok([first, second].includes(arrivalCity([mixed])) === false)
+  mixed.incoming.clear()
+  assert.equal(arrivalCity([mixed]), first)
 })
