@@ -4,7 +4,7 @@ import { delegation } from './delegation.js'
 import { dailyGames } from './dailyGames.js'
 import { gameProgram } from './gameProgram.js'
 import { gameScene } from './gameScene.js'
-import { flightSeconds, journeySeconds, lanes, raceStart, releaseSeconds, throwSeconds } from './gameSchedule.js'
+import { approachSeconds, flightSeconds, journeySeconds, lanes, raceStart, releaseSeconds, throwSeconds } from './gameSchedule.js'
 
 const storageKey = 'newearth.olympics.v1'
 const medals = ['🥇', '🥈', '🥉', '4.']
@@ -119,14 +119,14 @@ export const games = ({ root, camera, navigation, people, regions, clock, olympu
       watching = ready && away
       nextText = 0
     }
-    draw(timestampMs)
+    return draw(timestampMs)
   }
   const draw = now => {
     const seconds = away ? (now - official.start) / 1000 : 0
-    const stage = away && seconds >= 0 ? program.stages.find(item => seconds < item.until) : undefined
+    const stage = away && seconds >= -approachSeconds ? program.stages.find(item => seconds < item.until) : undefined
     const time = stage ? seconds - stage.from : seconds
 
-    guests.draw(seconds + journeySeconds, stage, away, ready && watching && seconds < 0, program?.participants, now / 1000)
+    guests.draw(seconds + journeySeconds, stage, away, ready && watching && stage === undefined, program?.participants, now / 1000)
     if (stage) {
       scene.draw(stage, time, ready && watching, guests.travelers)
     } else {
@@ -148,6 +148,7 @@ export const games = ({ root, camera, navigation, people, regions, clock, olympu
       }
       nextText = now + (away ? 100 : 1000)
     }
+    return away ? seconds : undefined
   }
 
   board.append(...rows)

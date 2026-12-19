@@ -4,7 +4,7 @@ import { olympicCrowd } from './olympicCrowd.js'
 import { festival } from './festival.js'
 import { laurelGeometry } from './laurelGeometry.js'
 import { batch } from '../valley/batch.js'
-import { flightSeconds, openingSeconds, raceStart, releaseSeconds, throwSeconds } from './gameSchedule.js'
+import { approachSeconds, flightSeconds, openingSeconds, raceStart, releaseSeconds, throwSeconds } from './gameSchedule.js'
 import { finishZ, javelinX, laneWidth, podium, podiumZ, startZ, summit, trackX } from './layout.js'
 
 const colors = [0xf84f47, 0x3097ff, 0x20cc8e, 0xffaf21]
@@ -65,7 +65,7 @@ export const gameScene = (root, camera, people) => {
     const arena = kind === 'javelin' ? javelinX : trackX
     const running = seconds - raceStart
     const progress = MathUtils.clamp(running / 8, 0, 1)
-    const parade = MathUtils.smoothstep(seconds, 0, openingSeconds - 2)
+    const parade = MathUtils.smoothstep(seconds, -approachSeconds, 0)
     const attempt = Math.min(count - 1, Math.floor(seconds / throwSeconds))
     const flight = MathUtils.clamp((seconds % throwSeconds - releaseSeconds) / flightSeconds, 0, 1)
     let leader = startZ
@@ -90,8 +90,9 @@ export const gameScene = (root, camera, people) => {
       if (kind === 'opening') {
         actor.angle = Math.PI
         actor.x = (i % 3 - 1) * 1.15
-        actor.z = 22 - 14 * parade + Math.floor(i / 3) * 1.35
+        actor.z = 22 - 16.5 * parade + Math.floor(i / 3) * 1.35
         actor.wait = parade < 1 ? 0 : 1
+        actor.rowingReach = parade < 1 ? undefined : 2.55 + .35 * Math.sin(seconds * 5 + i)
       } else if (celebrating) {
         const angle = podium[i].x * .24 + .09 * Math.sin(seconds * 3)
 
@@ -140,7 +141,12 @@ export const gameScene = (root, camera, people) => {
     pins.finish()
     if (follow) {
       if (kind === 'opening') {
-        shoot(1.6, 5 * zoom, 16 - 14 * parade, 0, .68, 23 - 14 * parade)
+        const pan = MathUtils.smoothstep(seconds, 0, openingSeconds)
+        const reveal = MathUtils.smoothstep(seconds, -4, 0)
+        const front = actors[0].z
+
+        shoot((pan - .5) * 3, (6 + reveal * 3) * zoom, front + 10 + reveal * 9 + (zoom - 1) * 5,
+          0, 1 + reveal * 2.6, front + 1 - reveal * 4)
       } else if (kind === 'awards') {
         shoot(0, 6.5 + (zoom - 1) * 9, -2.9, 0, 1.25, podiumZ + .6)
       } else if (kind === 'javelin') {

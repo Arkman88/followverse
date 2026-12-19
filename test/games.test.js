@@ -14,7 +14,7 @@ import { firstArrival, procession, seated } from '../src/olympus/procession.js'
 import { dailyGames } from '../src/olympus/dailyGames.js'
 import { gameProgram } from '../src/olympus/gameProgram.js'
 import { gameScene } from '../src/olympus/gameScene.js'
-import { dayMs, gameSchedule } from '../src/olympus/gameSchedule.js'
+import { approachSeconds, dayMs, gameSchedule } from '../src/olympus/gameSchedule.js'
 import { olympus } from '../src/olympus/olympus.js'
 import { regions } from '../src/world/regions.js'
 
@@ -281,4 +281,40 @@ test('Spectators face the medalists from the fire steps and avenue without dupli
     assert.ok(target.clone().sub(position).setY(0).normalize().dot(forward) > .999)
     assert.match(status, /огня/)
   }
+})
+
+test('The cauldron lights on arrival at game time and goes dark after the festival', () => {
+  const { root, update } = olympus()
+  const fire = root.getObjectByName('Olympic flame')
+  const camera = new PerspectiveCamera(43, 1.8)
+  const people = towns.flatMap(({ residents }) => residents)
+  const scene = gameScene(root, camera, people)
+  const { stages, duration } = gameProgram(dailyGames(towns, start))
+  const [opening] = stages
+
+  assert.equal(fire.visible, false)
+  scene.draw(opening, -approachSeconds, true)
+  assert.ok(scene.actors[0].z > 20)
+  update(5, -.001)
+  assert.equal(fire.visible, false)
+  for (const aspect of [1.8, .5]) {
+    camera.aspect = aspect
+    camera.updateProjectionMatrix()
+    for (const seconds of [0, .75, 2]) {
+      scene.draw(opening, seconds, true)
+      update(5, seconds)
+      assert.equal(fire.visible, true)
+      assert.ok(scene.actors[0].z > 5 && scene.actors[0].z < 6)
+      for (const { x, z } of scene.actors) {
+        const head = new Vector3(x, summit.y + .8, z).project(camera)
+
+        assert.ok(Math.max(Math.abs(head.x), Math.abs(head.y)) < 1)
+      }
+      assert.ok(new Vector3(0, summit.y + 11, 0).project(camera).y < 1)
+    }
+  }
+  update(5, duration - .1)
+  assert.ok(fire.visible && fire.scale.y > .8)
+  update(6)
+  assert.equal(fire.visible, false)
 })

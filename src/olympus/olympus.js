@@ -1,6 +1,6 @@
 import {
   BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry,
-  MeshBasicMaterial, OctahedronGeometry
+  MathUtils, MeshBasicMaterial, OctahedronGeometry
 } from 'three'
 
 import { batch } from '../valley/batch.js'
@@ -26,14 +26,23 @@ export const olympus = () => {
   const gem = instances(root, new OctahedronGeometry(), 240)
   const rock = instances(root, new IcosahedronGeometry(1, 0), 180)
   const flame = instances(fire, new OctahedronGeometry(), 9)
-  const update = time => {
-    fire.scale.y = 1 + .11 * Math.sin(time * 6) + .06 * Math.sin(time * 11)
-    fire.rotation.y = time * .58
+  const update = (time, gameSeconds = -1) => {
+    fire.visible = gameSeconds >= 0
+    if (fire.visible) {
+      const ignition = .12 + 1.16 * MathUtils.smoothstep(gameSeconds, 0, .75)
+        - .28 * MathUtils.smoothstep(gameSeconds, .75, 1.8)
+      const flicker = 1 + .11 * Math.sin(time * 6) + .06 * Math.sin(time * 11)
+
+      fire.scale.set(Math.min(1, ignition), ignition * flicker, Math.min(1, ignition))
+      fire.rotation.y = time * .58
+    }
     mist.rotation.y = Math.sin(time * .09) * .045
   }
 
   root.position.copy(summit)
   root.add(mist, fire)
+  fire.name = 'Olympic flame'
+  fire.visible = false
   fire.position.y = 4.1
   drum(0, -.09, 0, radius, .18, radius, 0x94c85d)
   for (let i = 0; i < 48; i++) {

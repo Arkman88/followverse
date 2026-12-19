@@ -571,16 +571,16 @@ form.onsubmit = async event => {
   }
 }
 const renderWorld = (altitude, timestampMs) => {
+  const gameSeconds = olympics.display()
   let closest = 65
   let local = null
   let regionName = altitude < 70 ? vegetation(target.copy(camera.position).normalize()).name : 'Земля'
 
-  olympics.display()
   updateSun(altitude, time, camera.position, timestampMs)
   sky.update(altitude, time, camera.position)
   island.root.visible = epochProgress === 1
   if (island.root.visible) {
-    island.update(time)
+    island.update(time, gameSeconds)
   }
   if (navigation.olympus.active) {
     regionName = 'Олимп'

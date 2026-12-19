@@ -5,6 +5,7 @@ export const moscowOffsetMs = 3 * 3600000
 export const firstGamesMs = ANTIQUITY_START_MS + dayMs
 export const lanes = 4
 export const journeySeconds = 10 * 60
+export const approachSeconds = 10
 export const openingSeconds = 12
 export const raceStart = 3
 export const releaseSeconds = 1
