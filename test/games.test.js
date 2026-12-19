@@ -15,20 +15,22 @@ import { dailyGames } from '../src/olympus/dailyGames.js'
 import { gameProgram } from '../src/olympus/gameProgram.js'
 import { gameScene } from '../src/olympus/gameScene.js'
 import { approachSeconds, dayMs, gameSchedule } from '../src/olympus/gameSchedule.js'
+import { medalStandings } from '../src/olympus/medalStandings.js'
 import { olympus } from '../src/olympus/olympus.js'
 import { regions } from '../src/world/regions.js'
 
-const start = Date.parse('2026-12-19T15:00:00+03:00')
+const start = Date.parse('2026-12-19T19:00:00+03:00')
 const departure = start - 600000
 const towns = Array.from({ length: 11 }, (_, i) => ({
   name: 'City ' + i, residents: [{ id: i * 2 }, { id: i * 2 + 1 }]
 }))
 
-test('Daily games use 15:00 Moscow, rotate one delegate per city and freeze the roster', () => {
+test('Daily games use 19:00 Moscow, rotate one delegate per city and freeze the roster', () => {
   const games = dailyGames(towns, start)
   const tomorrow = dailyGames(towns, start + dayMs, games)
 
   assert.equal(gameSchedule(start - 1), start)
+  assert.equal(gameSchedule(Date.parse('2026-12-20T00:00:00+03:00')), start + dayMs)
   assert.equal(dailyGames(towns, departure - 1), undefined)
   assert.equal(dailyGames(towns.slice(0, 1), start), undefined)
   assert.equal(dailyGames(towns, departure).start, start)
@@ -38,6 +40,19 @@ test('Daily games use 15:00 Moscow, rotate one delegate per city and freeze the 
   assert.deepEqual(dailyGames(towns, start + 7200000), games)
   assert.equal(tomorrow.start, start + dayMs)
   assert.ok(tomorrow.entrants.every(({ id }, i) => id !== games.entrants[i].id))
+})
+
+test('Medals accumulate once per podium and rank athletes by gold, silver and bronze', () => {
+  const podium = [2, 1, 3, 4].map(id => ({ id }))
+  const first = medalStandings([], podium)
+  const second = medalStandings(first, [{ id: 1 }, { id: 3 }, { id: 2 }])
+
+  assert.deepEqual(second, [
+    { id: 1, medals: [1, 1, 0] },
+    { id: 2, medals: [1, 0, 1] },
+    { id: 3, medals: [0, 1, 1] }
+  ])
+  assert.deepEqual(medalStandings([], podium), first)
 })
 
 test('Qualifiers run once and ties on points favor the faster final sprint', () => {
@@ -86,6 +101,35 @@ test('Old world keeps residents, progress and official results across a save and
   assert.deepEqual(server.snapshot(0), before)
   server.save()
   assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), data)
+
+  delete data.olympics.previousMedals
+  data.olympics.start = Date.parse('2026-12-19T15:00:00+03:00')
+  writeFileSync(path, JSON.stringify(data))
+  for (const region of regions) {
+    region.residents.length = 0
+  }
+  server = world(path)
+  assert.deepEqual(server.snapshot(0).olympics, data.olympics)
+  server.save()
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), data)
+
+  now = departure + dayMs
+  await server.tick()
+  await server.tick()
+  server.save()
+  const { olympics } = server.snapshot(2)
+  const expected = medalStandings([], gameProgram(data.olympics).standings)
+
+  assert.deepEqual(olympics.previousMedals, expected)
+  assert.throws(() => migrateWorld({ ...data, olympics: { ...olympics, previousMedals: [null] } }), /Olympic/)
+  for (const region of regions) {
+    region.residents.length = 0
+  }
+  server = world(path)
+  assert.deepEqual(server.snapshot(0).olympics, olympics)
+  now += dayMs
+  await server.tick()
+  assert.deepEqual(server.snapshot(2).olympics.previousMedals, medalStandings(expected, gameProgram(olympics).standings))
 })
 
 test('Game cameras have a clear view and replay poses stay finite without moving real residents', () => {

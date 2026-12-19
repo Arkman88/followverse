@@ -1,4 +1,6 @@
 import { residentSeed } from '../valley/residentSeed.js'
+import { gameProgram } from './gameProgram.js'
+import { medalStandings } from './medalStandings.js'
 import { dayMs, firstGamesMs, gameSchedule, journeySeconds } from './gameSchedule.js'
 
 export const dailyGames = (regions, now, previous) => {
@@ -22,7 +24,11 @@ export const dailyGames = (regions, now, previous) => {
       }
     }
     if (entrants.length >= 2) {
-      return { start, entrants }
+      const previousMedals = previous
+        ? medalStandings(previous.previousMedals ?? [], gameProgram(previous).standings)
+        : []
+
+      return { start, entrants, previousMedals }
     }
   }
   return previous

@@ -1,8 +1,10 @@
-import { gameSchedule } from '../src/olympus/gameSchedule.js'
+import { dayMs, gameSchedule } from '../src/olympus/gameSchedule.js'
 import { CONSTRUCTION_EPOCHS_MS } from '../src/valley/antiquityProgress.js'
 import { sites } from '../src/valley/layout.js'
 import { validateTravel } from './validateTravel.js'
 import { validateCityEdit } from './validateCityEdit.js'
+
+const FIRST_LEGACY_GAMES_MS = Date.parse('2026-12-19T15:00:00+03:00')
 
 export const migrateWorld = data => {
   const { version = 0, records, growth, moves = [], trade } = data
@@ -16,8 +18,15 @@ export const migrateWorld = data => {
     }
     // Older worlds acquire their first Olympic record at the next daily competition.
     if (data.olympics !== undefined) {
-      const { start, entrants } = data.olympics ?? {}
-      const valid = Number.isSafeInteger(start) && gameSchedule(start) === start &&
+      const { start, entrants, previousMedals = [] } = data.olympics ?? {}
+      const validMedals = Array.isArray(previousMedals) &&
+        previousMedals.every(entry => Number.isSafeInteger(entry?.id) && entry.id >= 0 && entry.id < records.length &&
+          Array.isArray(entry.medals) && entry.medals.length === 3 &&
+          entry.medals.every(count => Number.isSafeInteger(count) && count >= 0)) &&
+        new Set(previousMedals.map(({ id }) => id)).size === previousMedals.length
+      const legacy = Number.isSafeInteger(start) && start >= FIRST_LEGACY_GAMES_MS &&
+        (start - FIRST_LEGACY_GAMES_MS) % dayMs === 0
+      const valid = validMedals && Number.isSafeInteger(start) && (legacy || gameSchedule(start) === start) &&
         Array.isArray(entrants) && entrants.length >= 2 &&
         entrants.every(entry => Number.isSafeInteger(entry?.id) && entry.id >= 0 && entry.id < records.length &&
           typeof entry.city === 'string' && [entry.heat, entry.sprint, entry.javelin].every(value =>

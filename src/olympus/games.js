@@ -1,4 +1,5 @@
 import { shared, snapshot } from '../app/sharedWorld.js'
+import { medalTable } from './medalTable.js'
 import { pickVisitor } from './pickVisitor.js'
 import { delegation } from './delegation.js'
 import { dailyGames } from './dailyGames.js'
@@ -16,6 +17,7 @@ export const games = ({ root, camera, navigation, people, regions, clock, olympu
   const action = panel.querySelector('button')
   const message = panel.querySelector('output')
   const board = panel.querySelector('ol')
+  const updateMedals = medalTable(panel, people)
   const guests = delegation(root, camera, people)
   const scene = gameScene(root, camera, people)
   const visitors = { root, guests, scene }
@@ -63,6 +65,7 @@ export const games = ({ root, camera, navigation, people, regions, clock, olympu
     const button = watching ? 'Общий план' : 'Следить за играми'
     const text = storageWarning ? caption + ' · Не удалось сохранить игры' : caption
 
+    updateMedals(official, program, results)
     action.hidden = away === false
     if (action.textContent !== button) {
       action.textContent = button
@@ -138,7 +141,7 @@ export const games = ({ root, camera, navigation, people, regions, clock, olympu
     if (now >= nextText) {
       const live = stage?.kind === 'festival' ? '● Праздник на Олимпе' : '● Игры идут · На Олимп'
       const label = away ? now < official.start ? '● Все идут на Олимп' : live
-        : '♛ Олимп · Поход в 14:50 МСК'
+        : '♛ Олимп · Поход в 18:50 МСК'
 
       if (olympusButton.textContent !== label) {
         olympusButton.textContent = label

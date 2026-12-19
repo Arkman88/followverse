@@ -253,6 +253,12 @@ form:has(#names:not([hidden])) { border-radius: 20px }
 #games ol { list-style: none; padding: 0; margin: 5px 0 0; line-height: 1.6 }
 #games li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #games button { padding: 6px 12px; margin-top: 6px; background: #ffdc88 }
+#games details { margin-top: 9px; border-top: 1px solid #ffdc884d; padding-top: 8px }
+#games summary { color: #ffdf8e; cursor: pointer; font-weight: 700 }
+#games table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums }
+#games th, #games td { padding: 5px 2px; text-align: center; border-bottom: 1px solid #ffffff1a }
+#games th:first-child { text-align: left; overflow-wrap: anywhere }
+#games tbody tr:first-child { color: #ffdf8e }
 header.on-olympus > :is(div, h1, small) { display: none }
 @media (max-height: 540px) {
   #games { max-height: 68dvh; width: min(235px, 39vw) }
