@@ -3,7 +3,7 @@ import { Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, O
 const pose = new Object3D()
 const color = new Color()
 
-export const batch = (scene, geometry, limit, material = new MeshStandardMaterial()) => {
+export const batch = (scene, geometry, limit, material = new MeshStandardMaterial(), frame) => {
   const mesh = new InstancedMesh(geometry, material, limit)
   let base = 0
   let updateColors = true
@@ -18,6 +18,9 @@ export const batch = (scene, geometry, limit, material = new MeshStandardMateria
     pose.rotation.set(pitch, yaw, tilt, 'YXZ')
     pose.scale.set(w, h, d)
     pose.updateMatrix()
+    if (frame) {
+      pose.matrix.premultiply(frame)
+    }
     mesh.setMatrixAt(index, pose.matrix)
     if (updateColors) {
       mesh.setColorAt(index, color.set(tint))

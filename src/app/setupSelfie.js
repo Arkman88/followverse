@@ -1,6 +1,6 @@
 import { renderSelfie } from './renderSelfie.js'
 
-export const setupSelfie = (renderer, getSelected, settlements, clock) => {
+export const setupSelfie = (renderer, getSelected, settlements, clock, { scene, camera, olympics }) => {
   const button = document.querySelector('#selfie')
   const { textContent } = button
   const dialog = document.querySelector('#portrait')
@@ -18,12 +18,14 @@ export const setupSelfie = (renderer, getSelected, settlements, clock) => {
   }
   button.onclick = async () => {
     const person = getSelected()
-    const { terrain } = settlements.get(person.region)
+    const visitor = olympics.visitor(person.id)
+    const view = visitor ? { scene, camera, visitor } : undefined
+    const terrain = visitor ? undefined : settlements.get(person.region).terrain
 
     button.textContent = textContent
     button.disabled = true
     try {
-      const canvas = renderSelfie(renderer, person, terrain, clock.timestampMs)
+      const canvas = renderSelfie(renderer, person, terrain, clock.timestampMs, view)
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .94))
 
       if (blob === null) {

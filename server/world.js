@@ -1,3 +1,5 @@
+import { gameProgram } from '../src/olympus/gameProgram.js'
+import { dailyGames } from '../src/olympus/dailyGames.js'
 import { advanceConstructionEpoch } from '../src/valley/advanceConstructionEpoch.js'
 import { settleUnassigned } from '../src/relocation/settleUnassigned.js'
 import { growthSnapshot } from '../src/valley/growthSnapshot.js'
@@ -64,6 +66,16 @@ export const world = path => {
       data.moves = moves.events
     }
   }
+  let gamesEnd = data.olympics ? data.olympics.start + gameProgram(data.olympics).duration * 1000 : 0
+  const advanceGames = now => {
+    const games = dailyGames(regions, now, data.olympics)
+
+    if (games && games !== data.olympics) {
+      gamesEnd = games.start + gameProgram(games).duration * 1000
+      data.olympics = games
+      save()
+    }
+  }
   const tick = () => {
     const now = Date.now()
     const arrivals = moves.arrivals(now)
@@ -74,19 +86,24 @@ export const world = path => {
     if (changedEpoch || departures.length || arrivals.length || corrections.length) {
       save([...departures, ...arrivals, ...corrections])
     }
+    advanceGames(now)
     if (advanceTrade(trade, regions, now)) {
       data.trade = trade
       save()
     }
-    for (const { residents, axis } of regions) {
-      advance(residents, 1, localMinutes(axis, now), false, trade.trip, now)
+    if (now >= gamesEnd) {
+      for (const { residents, axis } of regions) {
+        advance(residents, 1, localMinutes(axis, now), false, trade.trip, now)
+      }
+      return spreadDance(regions, now / 1000, true)
     }
-    return spreadDance(regions, now / 1000, true)
+    return Promise.resolve()
   }
   const snapshot = offset => ({
     ...socialFields(),
     ...(data.professions ? { professions: data.professions } : {}),
     ...(data.trade ? { trade } : {}),
+    ...(data.olympics ? { olympics: data.olympics } : {}),
     records: records.slice(offset),
     ...(moves.events.length ? { moves: moves.events } : {}),
     total: records.length,

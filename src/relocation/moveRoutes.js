@@ -18,11 +18,11 @@ export const moveRoutes = (space, camera, settlements) => {
       idle.push(current)
     }
   }
-  const update = (now, time, epochProgress) => {
+  const update = (now, time, epochProgress, away = false) => {
     for (const [person, route] of routes) {
       const { move: { event, target } } = person
 
-      route.update(event, person, target, now, time, true, epochProgress)
+      route.update(event, away ? null : person, target, now, time, true, epochProgress)
     }
   }
   const status = person => {

@@ -1,3 +1,4 @@
+import { gameSchedule } from '../src/olympus/gameSchedule.js'
 import { CONSTRUCTION_EPOCHS_MS } from '../src/valley/antiquityProgress.js'
 import { sites } from '../src/valley/layout.js'
 import { validateTravel } from './validateTravel.js'
@@ -12,6 +13,20 @@ export const migrateWorld = data => {
     // Version 1 saves without this marker still belong to the first construction cycle.
     if (data.constructionEpochMs !== undefined && CONSTRUCTION_EPOCHS_MS.includes(data.constructionEpochMs) === false) {
       throw new Error('Unknown construction epoch')
+    }
+    // Older worlds acquire their first Olympic record at the next daily competition.
+    if (data.olympics !== undefined) {
+      const { start, entrants } = data.olympics ?? {}
+      const valid = Number.isSafeInteger(start) && gameSchedule(start) === start &&
+        Array.isArray(entrants) && entrants.length >= 2 &&
+        entrants.every(entry => Number.isSafeInteger(entry?.id) && entry.id >= 0 && entry.id < records.length &&
+          typeof entry.city === 'string' && [entry.heat, entry.sprint, entry.javelin].every(value =>
+            Number.isSafeInteger(value) && value > 0)) &&
+        new Set(entrants.map(({ id }) => id)).size === entrants.length
+
+      if (valid === false) {
+        throw new Error('Invalid Olympic results')
+      }
     }
     // Legacy settlements acquire an empty profession ledger on load. Keep it absent on disk until the first delivery.
     for (const { trades, colosseum = 0 } of Object.values(growth)) {

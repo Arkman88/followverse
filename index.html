@@ -13,7 +13,7 @@
     <div>◉ &nbsp; FOLLOWVERSE</div>
     <h1>Земля</h1>
     <small><span id="epoch"></span>　·　<b id="residents">0</b> жителей</small>
-    <section class="epoch-progress" aria-live="polite">
+    <section class="epoch-progress" aria-live="polite" hidden>
       <span><b id="progress-title"></b><strong id="stages"></strong></span>
       <progress max="1" value="0" aria-labelledby="progress-title"></progress>
     </section>
@@ -22,6 +22,13 @@
       <progress aria-label="Строительство Колизея"></progress>
       <small></small>
     </button>
+    <button id="olympus" hidden title="Подняться на Олимп над Северным полюсом">♛　Олимп</button>
+    <aside id="games" hidden>
+      <strong>Поход в 14:50 · Игры в 15:00 МСК</strong>
+      <output></output>
+      <ol></ol>
+      <button type="button" hidden></button>
+    </aside>
     <small id="epoch-goal"></small>
     <aside id="growth"></aside>
   </header>

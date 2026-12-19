@@ -15,12 +15,27 @@ export const residentLabels = (container, camera) => {
     height = h
   }
 
-  const place = (index, { id, name, encounter }, selected, progress) => {
+  const place = (index, { id, name, encounter }, selected, progress, role = '') => {
     const x = Math.round((point.x + 1) * width / 2)
-    const y = Math.round((1 - point.y) * height / 2)
     const label = pool[index] ?? { element: document.createElement('span') }
     const { element } = label
-    const symbol = speechSymbol(encounter)
+    const symbol = role ? undefined : speechSymbol(encounter)
+    let y = Math.round((1 - point.y) * height / 2)
+
+    if (role) {
+      const span = Math.min(164, 18 + name.length * 7)
+
+      // Stagger close runners without moving their labels away from their lane.
+      for (let i = 0; i < index; i++) {
+        const other = pool[i]
+
+        if (other.role && Math.abs(x - other.x) < (span + other.span) / 2 && Math.abs(y - other.y) < 17) {
+          y = other.y - 17
+          i = -1
+        }
+      }
+      label.span = span
+    }
 
     if (index === pool.length) {
       pool.push(label)
@@ -29,8 +44,10 @@ export const residentLabels = (container, camera) => {
     if (index >= active) {
       element.hidden = false
     }
-    if (label.name !== name) {
+    if (label.name !== name || label.role !== role) {
       element.textContent = '@' + name
+      element.dataset.role = role
+      label.role = role
       label.name = name
       label.encounter = null
     }
@@ -62,8 +79,35 @@ export const residentLabels = (container, camera) => {
     }
   }
 
-  const update = (settlements, selected, progress) => {
+  const update = (settlements, selected, progress, olympics) => {
+    const { scene } = olympics
+    const visitor = selected && olympics.visitor(selected.id)
     let count = 0
+
+    if (visitor && visitor.competing === false) {
+      point.copy(visitor.position).addScaledVector(visitor.up, visitor.labelHeight).project(camera)
+      if (Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1) {
+        place(count++, selected, true, progress, 'guest')
+      }
+    }
+    if (scene.group.visible) {
+      const { athletes, actors, group } = scene
+
+      for (let i = 0; i < actors.length; i++) {
+        const actor = actors[i]
+        const chosen = actor.id === selected?.id
+
+        athletes.headPosition(point, i)
+        point.y += .37
+        point.applyMatrix4(group.matrixWorld)
+        if (chosen || point.distanceToSquared(camera.position) < 28 ** 2) {
+          point.project(camera)
+          if (Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1) {
+            place(count++, actor, chosen, progress, 'athlete')
+          }
+        }
+      }
+    }
 
     for (const { details, villagers, residents } of settlements.values()) {
       if (details.visible) {

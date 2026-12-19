@@ -26,11 +26,12 @@ export const createValley = (region, progress = 1) => {
   const homes = housing(details, region, progress, terrain.coastal, terrain.level)
   const wind = scenery(details, terrain, region)
   let present = residents
+  let lastAway = false
   let lastTraveler
   let lastCount = 0
   let nextConstruction = 0
   let lastVersion
-  const update = (cameraPosition, time, traveler, stock, fraction = progress) => {
+  const update = (cameraPosition, time, traveler, stock, fraction = progress, away = false) => {
     const distance = root.position.distanceTo(cameraPosition)
     const scale = MathUtils.smoothstep(distance, 110, 340) +
       (globeScale - 1) * MathUtils.smoothstep(distance, 340, 340 * globeScale)
@@ -52,11 +53,12 @@ export const createValley = (region, progress = 1) => {
         projects(fraction)
         nextConstruction = time + 1
       }
-      if (lastTraveler !== traveler || lastCount !== residents.length || lastVersion !== region.membershipVersion) {
+      if (away !== lastAway || lastTraveler !== traveler || lastCount !== residents.length || lastVersion !== region.membershipVersion) {
         lastVersion = region.membershipVersion
         lastTraveler = traveler
         lastCount = residents.length
-        present = traveler?.region === region ? residents.filter(person => person !== traveler) : residents
+        lastAway = away
+        present = away ? [] : traveler?.region === region ? residents.filter(person => person !== traveler) : residents
       }
       villagers.draw(present, time, stock, fraction)
       wind(time, residents[0]?.minutes)

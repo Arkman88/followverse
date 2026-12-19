@@ -17,6 +17,8 @@ h1 { max-width: min(90vw, 640px); overflow-wrap: anywhere; max-height: 18dvh; ov
 nav { top: 4%; right: 4%; display: flex; gap: 6px }
 button, input { border: none; color: inherit; background: transparent; font: inherit; padding: 11px 17px; border-radius: 26px }
 button { background: #e0ff93; color: #1a3323; font-weight: 700; cursor: pointer }
+#olympus { pointer-events: auto; margin-top: 7px; padding: 7px 15px; font-size: 13px; color: #492d14; background: linear-gradient(#fff2b4, #ffc34c); box-shadow: 0 3px 12px #24194755 }
+#olympus:hover { filter: brightness(1.12) }
 #colosseum { display: block; pointer-events: auto; color: white; width: 228px; max-width: 90vw }
 #colosseum[hidden] { display: none }
 #colosseum:hover { background: #254958 }
@@ -244,3 +246,16 @@ form:has(#names:not([hidden])) { border-radius: 20px }
 #portrait a[download], #portrait button { display: inline-block; background: #e0ff93; color: #1a3323; border-radius: 22px; padding: 10px 12px; font-size: 14px; font-weight: 700; text-decoration: none }
 #portrait button[hidden] { display: none }
 #portrait #close-selfie { position: absolute; right: 18px; top: 18px; background: #112935cc; color: white; font-size: 20px; width: 44px }
+.on-olympus .epoch-progress, .on-olympus #colosseum, .on-olympus #olympus { display: none }
+#games { pointer-events: auto; margin-top: 8px; padding: 11px 14px; width: min(310px, 91vw); max-height: 38dvh; overflow-y: auto; border-radius: 16px; background: #0e2238ed; border: 1px solid #ffdc884d; font-size: 13px }
+#games strong { color: #ffdf8e }
+#games output { display: block; margin-top: 4px }
+#games ol { list-style: none; padding: 0; margin: 5px 0 0; line-height: 1.6 }
+#games li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#games button { padding: 6px 12px; margin-top: 6px; background: #ffdc88 }
+header.on-olympus > :is(div, h1, small) { display: none }
+@media (max-height: 540px) {
+  #games { max-height: 68dvh; width: min(235px, 39vw) }
+}
+#resident-labels span[data-role="athlete"] { max-width: 164px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 1px #ffe497aa }
+#resident-labels span[data-role="guest"] { box-shadow: 0 0 0 1px #fff9 }

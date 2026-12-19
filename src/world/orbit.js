@@ -1,12 +1,16 @@
 import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
+import { summitView } from '../olympus/summitView.js'
 import { groundRadius } from './biomes.js'
 import { globeScale, plateau, size, surface } from './regions.js'
 
 export const orbit = (camera, canvas) => {
   const proxy = new PerspectiveCamera()
-  const controls = new OrbitControls(proxy, canvas)
+  const controls = Object.assign(new OrbitControls(proxy, canvas), {
+    enablePan: false, minDistance: 1.85, maxDistance: 2600 * globeScale, zoomSpeed: 1.65
+  })
+  const olympus = summitView(camera, proxy, controls)
   const heldPosition = new Vector3()
   const projected = new Vector3()
   const direction = new Vector3()
@@ -35,7 +39,10 @@ export const orbit = (camera, canvas) => {
   let home = 480 * globeScale
 
   const fly = (point, altitude, person = null, onArrival = null, entrance = null) => {
-    const angle = proxy.position.angleTo(point)
+    let angle = 0
+
+    olympus.release()
+    angle = proxy.position.angleTo(point)
 
     held = false
     origin.copy(proxy.position).normalize()
@@ -48,6 +55,9 @@ export const orbit = (camera, canvas) => {
     tracking = person
     arrival = onArrival
     approach = entrance
+  }
+  const visitOlympus = () => {
+    fly(olympus.staging, 185, null, olympus.begin)
   }
   const hold = () => {
     heldPosition.copy(proxy.position)
@@ -172,7 +182,11 @@ export const orbit = (camera, canvas) => {
       camera.up.lerp(facing, progress).normalize()
       target.lerp(tracking, progress)
     }
+    if (arrival === olympus.begin) {
+      target.lerp(olympus.stairs, MathUtils.smoothstep(elapsed / duration, .24, .88))
+    }
     camera.lookAt(target)
+    olympus.blendExit(dt)
     camera.updateMatrixWorld()
     if (arrival && elapsed >= duration + (approach?.seconds ?? 0)) {
       const complete = arrival
@@ -184,6 +198,9 @@ export const orbit = (camera, canvas) => {
   }
 
   const update = dt => {
+    if (olympus.active) {
+      return olympus.update(dt)
+    }
     if (held && proxy.position.distanceToSquared(heldPosition) < 1e-10) {
       return proxy.position.length()
     }
@@ -191,11 +208,7 @@ export const orbit = (camera, canvas) => {
     return move(dt)
   }
 
-  controls.enablePan = false
-  controls.minDistance = 1.85
-  controls.maxDistance = 2600 * globeScale
-  controls.zoomSpeed = 1.65
   controls.addEventListener('start', hold)
   proxy.position.copy(initialDirection).multiplyScalar(home)
-  return { update, resize, overview, fly, hold, selectResident, controls, proxy }
+  return { update, resize, overview, fly, hold, selectResident, controls, proxy, olympus, visitOlympus }
 }

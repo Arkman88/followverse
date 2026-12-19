@@ -1,3 +1,5 @@
+import { games } from './olympus/games.js'
+import { olympus } from './olympus/olympus.js'
 import { colosseum } from './valley/colosseum.js'
 import { COLOSSEUM_BLOCKS, colosseumProgress } from './valley/colosseumProgress.js'
 import { setupSelfie } from './app/setupSelfie.js'
@@ -52,6 +54,8 @@ const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true })
 const camera = new PerspectiveCamera(43, 1, .08, 7000 * globeScale)
 const navigation = orbit(camera, canvas)
 const space = new Scene()
+const island = olympus()
+const olympusButton = document.querySelector('#olympus')
 const monument = colosseum(space)
 const monumentButton = document.querySelector('#colosseum')
 const monumentBar = monumentButton.querySelector('progress')
@@ -94,6 +98,7 @@ const epochGoal = document.querySelector('#epoch-goal')
 const epochEvent = document.querySelector('#epoch-event')
 const clock = epochClock()
 let epochProgress = clock.update(Date.now())
+const olympics = games({ root: island.root, camera, navigation, people, regions, clock, olympusButton })
 const route = tradeRoute(space, camera, settlements)
 const resettle = shared ? null : settleUnassigned(people)
 const journeys = moveRoutes(space, camera, settlements)
@@ -158,11 +163,15 @@ const resize = () => {
 const locate = (point, person, height) => {
   const { region, x, z, fromX = x, fromZ = z, shiftX, shiftZ, id } = person
   const { blend = 1 } = region
+  const visitor = olympics.away ? olympics.visitor(id) : undefined
   const journey = journeys.routes.get(person)
   const { details, terrain } = settlements.get(region)
   const localX = fromX + (x - fromX) * blend + shiftX
   const localZ = fromZ + (z - fromZ) * blend + shiftZ
 
+  if (visitor) {
+    return point.copy(visitor.position).addScaledVector(visitor.up, height)
+  }
   if (journey) {
     return point.copy(journey.position)
   }
@@ -201,14 +210,19 @@ const describeOrigin = person => {
     : cityRevision > 0 ? 'Город — ' + origin + ' · ' + place + ' «' + region.name + '»'
       : origin + coordinates + ' · ' + place + (grouped ? ' в соседнем районе' : '')
 }
-const selectResident = person => {
-  navigation.selectResident(locate(focusPoint, person, .48), person.move === undefined && selected?.region === person.region)
+const showResident = person => {
   visited = null
   selected = person
   refreshAt = 0
   card.hidden = false
   describeOrigin(person)
   hint.textContent = person.region.name
+}
+const selectResident = person => {
+  const switching = olympics.away === false && person.move === undefined && selected?.region === person.region
+
+  navigation.selectResident(locate(focusPoint, person, .48), switching)
+  showResident(person)
 }
 const refreshJournal = tradeJournal(regions, people, selectResident)
 const chooseResident = setupNicknameSearch(input, document.querySelector('#names'), people, selectResident)
@@ -217,12 +231,16 @@ const track = () => {
     const { history, encounter } = selected
     const { mood, activity } = encounter ?? selected
     const social = describeSocial(selected, people)
+    const visitor = olympics.visitor(selected.id)
 
     showMastery(selected)
     showProjects(selected)
     profile.textContent = social.profile
     memories.textContent = social.memories
-    if (selected.move) {
+
+    if (visitor) {
+      info.textContent = visitor.status
+    } else if (selected.move) {
       info.textContent = journeys.status(selected)
     } else if (selected === traveler) {
       const activity = route.boat.visible ? 'Спит в лодке' : 'Спит у походного костра'
@@ -283,22 +301,21 @@ const updateColosseum = () => {
 }
 
 const updateDevelopmentBar = local => {
-  const label = local ? (epochProgress === 1 ? 'Этапы полиса' : 'Этапы поселения') : 'Этапы мира'
-  let completed = 0
-  let total = 0
+  const { parentElement } = epochBar
 
-  for (const region of regions) {
-    if (local ? region === local : region.residents.length > 0) {
-      completed += region.growth.level
-      total += region.growth.plan.length
+  if (local && local.growth.plan.length > 0) {
+    const { growth: { level, plan } } = local
+    const label = epochProgress === 1 ? 'Этапы полиса' : 'Этапы поселения'
+
+    if (parentElement.hidden || progressTitle.textContent !== label || epochBar.max !== plan.length || epochBar.value !== level) {
+      progressTitle.textContent = label
+      stageCount.textContent = level + ' / ' + plan.length
+      epochBar.max = plan.length
+      epochBar.value = level
+      parentElement.hidden = false
     }
-  }
-  if (progressTitle.textContent !== label || epochBar.max !== Math.max(1, total) || epochBar.value !== completed || epochBar.parentElement.hidden !== (total === 0)) {
-    progressTitle.textContent = label
-    stageCount.textContent = completed + ' / ' + total
-    epochBar.parentElement.hidden = total === 0
-    epochBar.max = Math.max(1, total)
-    epochBar.value = completed
+  } else if (parentElement.hidden === false) {
+    parentElement.hidden = true
   }
 }
 
@@ -307,7 +324,7 @@ epochGoal.hidden = epochProgress === 1
 sky.clearTrees(cave.axis)
 sky.clearTrees(monument.target.clone().normalize())
 monument.pit.cut(planet)
-space.add(planet, cave.root, caveFootprints(cave.root))
+space.add(planet, island.root, cave.root, caveFootprints(cave.root))
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = PCFSoftShadowMap
@@ -327,6 +344,11 @@ residents.textContent = people.length
 showSearchHint()
 window.addEventListener('pagehide', saveDevelopment)
 world.onclick = overview
+olympusButton.onclick = () => {
+  clearSelection()
+  navigation.visitOlympus()
+  hint.textContent = 'Олимп · Северный полюс'
+}
 monumentButton.onclick = () => {
   clearSelection()
   navigation.fly(monument.target, Math.max(25, 20 / camera.aspect))
@@ -339,7 +361,9 @@ document.querySelector('#close').onclick = () => {
 
   navigation.hold()
   clearSelection()
-  if (region && visibleSettlement(region)) {
+  if (navigation.olympus.active) {
+    hint.textContent = 'Олимп · Северный полюс'
+  } else if (region && visibleSettlement(region)) {
     visited = region
     showSettlementHint(region)
   }
@@ -385,10 +409,12 @@ canvas.onclick = ({ clientX, clientY }) => {
   if (dragged === false && pointer.set(clientX, clientY).distanceToSquared(start) < 25) {
     pointer.set((clientX - left) * 2 / width - 1, 1 - (clientY - top) * 2 / height)
     ray.setFromCamera(pointer, camera)
-    const hit = pickTarget(ray, settlements.values(), route, traveler, journeys.routes)
+    const hit = pickTarget(ray, settlements.values(), route, traveler, journeys.routes, olympics.pick(ray))
 
     if (camera.position.dot(cave.axis) > cave.root.position.length() && ray.intersectObject(cave.root).length) {
       enterCave()
+    } else if (hit?.olympic) {
+      showResident(hit.resident)
     } else if (hit?.resident) {
       selectResident(hit.resident)
     } else if (hit?.settlement) {
@@ -474,7 +500,7 @@ if (shared === false || admin.hidden === false) {
   setupProfession(() => selected, synchronize, describeOrigin)
 }
 
-setupSelfie(renderer, () => selected, settlements, clock)
+setupSelfie(renderer, () => selected, settlements, clock, { scene: space, camera, olympics })
 
 const poll = async () => {
   try {
@@ -549,14 +575,22 @@ const renderWorld = (altitude, timestampMs) => {
   let local = null
   let regionName = altitude < 70 ? vegetation(target.copy(camera.position).normalize()).name : 'Земля'
 
+  olympics.display()
   updateSun(altitude, time, camera.position, timestampMs)
   sky.update(altitude, time, camera.position)
+  island.root.visible = epochProgress === 1
+  if (island.root.visible) {
+    island.update(time)
+  }
+  if (navigation.olympus.active) {
+    regionName = 'Олимп'
+  }
   cave.update(camera, time)
   for (const [region, settlement] of settlements) {
     const distance = settlement.root.position.distanceTo(camera.position)
 
-    settlement.update(camera.position, time, traveler, commerce.stocks?.[region.key], epochProgress)
-    if (settlement.root.visible && distance < closest) {
+    settlement.update(camera.position, time, traveler, commerce.stocks?.[region.key], epochProgress, olympics.away)
+    if (navigation.olympus.active === false && settlement.root.visible && distance < closest) {
       local = region
       closest = distance
       regionName = region.name
@@ -564,6 +598,9 @@ const renderWorld = (altitude, timestampMs) => {
   }
   if (time >= nextStatus || title.textContent !== regionName) {
     const status = local ? describeGrowth(local, epochProgress) + describeDance(local, epochProgress) : ''
+
+    olympusButton.hidden = epochProgress < 1
+    olympusButton.parentElement.classList.toggle('on-olympus', navigation.olympus.active)
 
     if (epochGoal.hidden === false) {
       updateEpoch()
@@ -580,7 +617,7 @@ const renderWorld = (altitude, timestampMs) => {
   }
   labels.update()
   renderer.render(space, camera)
-  nicknames.update(settlements, selected, epochProgress)
+  nicknames.update(settlements, selected, epochProgress, olympics)
 }
 
 const renderFrame = elapsed => {
@@ -620,12 +657,15 @@ const renderFrame = elapsed => {
     nextTrade = time + .25
   }
   epochProgress = clock.update(timestampMs)
-  journeys.update(timestampMs, time, epochProgress)
-  route.update(commerce.trip, traveler, destination, timestampMs, time, false, epochProgress)
-  for (const settlement of settlements.values()) {
-    advanceSettlement(settlement, dt, elapsed > 30, commerce.trip, timestampMs)
+  olympics.advance()
+  journeys.update(timestampMs, time, epochProgress, olympics.away)
+  route.update(commerce.trip, olympics.away ? null : traveler, destination, timestampMs, time, false, epochProgress)
+  if (olympics.away === false) {
+    for (const settlement of settlements.values()) {
+      advanceSettlement(settlement, dt, elapsed > 30, commerce.trip, timestampMs)
+    }
   }
-  if (time >= nextDance) {
+  if (olympics.away === false && time >= nextDance) {
     nextDance = time + DANCE_STEP_SECONDS
     spreadDance(regions, time, true).catch(console.error)
   }
